@@ -1,5 +1,21 @@
+/**
+ * The reasons why single tests of a file are blocked, by test name.
+ */
 export type BlockReasonByTestName = Record<string, string>;
-export type Blocklist = Record<string, string | BlockReasonByTestName>;
+/**
+ * A pattern for the names of tests to block, and the reason. Use it for many tests of a file that
+ * fail for the same reason.
+ */
+export type BlockedTestPattern = [pattern: RegExp, reason: string];
+/**
+ * The tests of a file to block: by exact name, or by pattern.
+ */
+export type BlockedTests = BlockReasonByTestName | BlockedTestPattern[];
+/**
+ * What to block, by path: a directory or file, with the reason as a string, or single tests of a
+ * file.
+ */
+export type Blocklist = Record<string, string | BlockedTests>;
 const blocklist: Blocklist = {
 	'dom/abort': 'AbortController not implemented',
 	'dom/collections': 'This implementation uses arrays instead of collection types',

@@ -6,15 +6,13 @@ import { readFileSync } from 'fs';
 import { basename, dirname, relative, resolve } from 'path';
 
 import './stubs';
-import blocklist, { BlockReasonByTestName } from './blocklist';
+import blocklist, { BlockedTests } from './blocklist';
 
 /**
- * Returns the reason why a test file is blocked, or the reasons for its single tests, or null if
- * nothing in the file is blocked. An entry for a directory blocks every file in it.
+ * Returns the reason why a test file is blocked, or its blocked tests, or null if nothing in the
+ * file is blocked. An entry for a directory blocks every file in it.
  */
-export function checkBlocklist(
-	normalizedRelativePath: string
-): string | BlockReasonByTestName | null {
+export function checkBlocklist(normalizedRelativePath: string): string | BlockedTests | null {
 	const parts = normalizedRelativePath.split('/');
 	for (let i = 1; i <= parts.length; ++i) {
 		const prefix = parts.slice(0, i).join('/');
@@ -25,6 +23,19 @@ export function checkBlocklist(
 	}
 
 	return null;
+}
+
+/**
+ * Returns the reason why a single test is blocked, or null if it is not blocked.
+ */
+export function getTestBlockReason(blockedTests: BlockedTests, testName: string): string | null {
+	if (Array.isArray(blockedTests)) {
+		const match = blockedTests.find(([pattern]) => pattern.test(testName));
+		return match ? match[1] : null;
+	}
+	return Object.prototype.hasOwnProperty.call(blockedTests, testName)
+		? blockedTests[testName]
+		: null;
 }
 
 type SlimdomTreeAdapterMap = TreeAdapterTypeMap<
@@ -191,7 +202,7 @@ export function runTest(
 	html: string,
 	htmlPath: string,
 	rootPath: string,
-	blockReasonByTestName: BlockReasonByTestName
+	blockedTests: BlockedTests
 ): void {
 	const document = parseTestFile(html, htmlPath);
 	const scripts = collectScripts(document, htmlPath, rootPath);
@@ -221,7 +232,7 @@ export function runTest(
 			const errors: string[] = [];
 			tests.forEach((test) => {
 				// Ignore results of blocked tests
-				if (!blockReasonByTestName[test.name]) {
+				if (getTestBlockReason(blockedTests, test.name) === null) {
 					if (test.status !== testStatus.OK) {
 						errors.push(`${test.name}: ${test.message}`);
 					}

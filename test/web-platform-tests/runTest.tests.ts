@@ -1,5 +1,6 @@
 import {
 	checkBlocklist,
+	getTestBlockReason,
 	collectScripts,
 	parseHtml,
 	parseTestFile,
@@ -26,6 +27,25 @@ describe('wpt: runTest helpers', () => {
 
 		it('returns null for a file that is not blocked', () => {
 			expect(checkBlocklist('dom/nodes/Node-lookupNamespaceURI.html')).toBe(null);
+		});
+	});
+
+	describe('getTestBlockReason', () => {
+		it('finds tests by exact name', () => {
+			const blockedTests = { 'a test': 'reason' };
+			expect(getTestBlockReason(blockedTests, 'a test')).toBe('reason');
+			expect(getTestBlockReason(blockedTests, 'a test 2')).toBe(null);
+			expect(getTestBlockReason(blockedTests, 'toString')).toBe(null);
+		});
+
+		it('finds tests by pattern', () => {
+			const blockedTests: [RegExp, string][] = [
+				[/, with selected /, 'selection'],
+				[/how NaN$/, 'conversion'],
+			];
+			expect(getTestBlockReason(blockedTests, 'x, with selected range')).toBe('selection');
+			expect(getTestBlockReason(blockedTests, 'context range 0, how NaN')).toBe('conversion');
+			expect(getTestBlockReason(blockedTests, 'x, with unselected range')).toBe(null);
 		});
 	});
 
