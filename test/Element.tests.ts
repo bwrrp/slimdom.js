@@ -108,6 +108,21 @@ describe('Element', () => {
 		expect(element.lookupNamespaceURI('unknown')).toBe(null);
 	});
 
+	it('can lookup the namespaces of the xml and xmlns prefixes without declarations', () => {
+		const parent = document.createElement('parent');
+		parent.appendChild(element);
+		expect(element.lookupNamespaceURI('xml')).toBe('http://www.w3.org/XML/1998/namespace');
+		expect(element.lookupNamespaceURI('xmlns')).toBe('http://www.w3.org/2000/xmlns/');
+		expect(parent.lookupNamespaceURI('xml')).toBe('http://www.w3.org/XML/1998/namespace');
+		expect(parent.lookupNamespaceURI('xmlns')).toBe('http://www.w3.org/2000/xmlns/');
+	});
+
+	it('can lookup the namespace of the xml prefix in a parsed document', () => {
+		const parsed = slimdom.parseXmlDocument('<root xml:lang="en"><child/></root>');
+		const child = parsed.documentElement!.firstElementChild!;
+		expect(child.lookupNamespaceURI('xml')).toBe('http://www.w3.org/XML/1998/namespace');
+	});
+
 	it('can check the default namespace', () => {
 		const element = document.createElementNS('http://www.w3.org/1999/xhtml', 'html');
 		expect(element.isDefaultNamespace('http://www.w3.org/2000/svg')).toBe(false);
