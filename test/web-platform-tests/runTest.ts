@@ -92,35 +92,50 @@ export function resolveAssetPath(relativePath: string, htmlPath: string, rootPat
 	return resolve(dirname(htmlPath), relativePath);
 }
 
+/**
+ * A script of a test file, and the file it comes from.
+ */
+type TestScript = { code: string; filename: string };
+
+/**
+ * Returns the code of each script in the document, in document order, with the file it comes from.
+ */
 export function collectScripts(
 	document: slimdom.Document,
 	htmlPath: string,
 	rootPath: string
-): string {
+): TestScript[] {
 	return Array.from(document.getElementsByTagName('script'), (script) => {
 		const src = script.getAttribute('src');
 		if (src) {
-			return readFileSync(resolveAssetPath(src, htmlPath, rootPath), 'utf-8');
+			const filename = resolveAssetPath(src, htmlPath, rootPath);
+			return { code: readFileSync(filename, 'utf-8'), filename };
 		}
 
-		return script.textContent;
-	}).join('\n');
+		return { code: script.textContent || '', filename: htmlPath };
+	});
 }
 
-type StubEnvironment = { global: any; onLoadCallbacks: Function[]; onErrorCallback?: Function };
+type StubEnvironment = {
+	global: any;
+	onLoadCallbacks: Function[];
+	onErrorCallbacks: Function[];
+};
 
+/**
+ * Adds the stubs of a browser window to global, which defaults to a new object.
+ */
 function createStubEnvironment(
 	document: slimdom.Document,
 	htmlPath: string,
-	rootPath: string
+	rootPath: string,
+	global: any = {}
 ): StubEnvironment {
 	const { document: _, ...domInterfaces } = slimdom;
-	const onLoadCallbacks: Function[] = [];
-	let onErrorCallback: Function | undefined = undefined;
-	let global: any = {
+	const environment: StubEnvironment = { global, onLoadCallbacks: [], onErrorCallbacks: [] };
+	const stubs = {
 		document,
 		location: { href: htmlPath },
-		window: null,
 
 		get frames() {
 			const iframes = document.getElementsByTagName('iframe');
@@ -142,22 +157,34 @@ function createStubEnvironment(
 		addEventListener(event: string, cb: Function) {
 			switch (event) {
 				case 'load':
-					onLoadCallbacks.push(cb);
+					environment.onLoadCallbacks.push(cb);
 					break;
 
 				case 'error':
-					onErrorCallback = cb;
+					environment.onErrorCallbacks.push(cb);
 					break;
 			}
 		},
 
 		...domInterfaces,
 	};
+	Object.defineProperties(global, Object.getOwnPropertyDescriptors(stubs));
 	global.window = global;
 	global.parent = global;
 	global.self = global;
 
-	return { global, onLoadCallbacks, onErrorCallback };
+	return environment;
+}
+
+/**
+ * Passes an uncaught error to the error listeners, like a browser does for an error in a script.
+ */
+function reportError(environment: StubEnvironment, error: unknown): void {
+	if (environment.onErrorCallbacks.length === 0) {
+		throw error;
+	}
+	const message = error instanceof Error ? error.message : String(error);
+	environment.onErrorCallbacks.forEach((cb) => cb({ error, message }));
 }
 
 export function runTest(
@@ -167,60 +194,64 @@ export function runTest(
 	blockReasonByTestName: BlockReasonByTestName
 ): void {
 	const document = parseTestFile(html, htmlPath);
-	const script = collectScripts(document, htmlPath, rootPath);
-	const scriptAsFunction = new Function('global', `with (global) { ${script} }`);
+	const scripts = collectScripts(document, htmlPath, rootPath);
 
 	const title = (document as any).title || basename(htmlPath);
 
-	let stubEnvironment: StubEnvironment;
-	beforeEach(() => {
-		stubEnvironment = createStubEnvironment(document, htmlPath, rootPath);
-	});
-
 	it(title, (done: Function) => {
-		try {
-			scriptAsFunction(stubEnvironment.global);
-			if (!stubEnvironment.global.add_completion_callback) {
-				// No test harness found, assume file is not really a test case
-				done();
-				return;
-			}
+		// Jest gives each test file its own global object, so the stubs can go there
+		const environment = createStubEnvironment(document, htmlPath, rootPath, globalThis);
 
-			stubEnvironment.global.add_completion_callback(function (
-				tests: any[],
-				testStatus: any
-			) {
-				const errors: string[] = [];
-				tests.forEach((test) => {
-					// Ignore results of blacklisted tests
-					if (!blockReasonByTestName[test.name]) {
-						if (test.status !== testStatus.OK) {
-							errors.push(`${test.name}: ${test.message}`);
-						}
+		// Like a browser, run each script separately in the global scope (see environment.cjs)
+		scripts.forEach(({ code, filename }) => {
+			try {
+				(globalThis as any).runWebPlatformTestScript(code, filename);
+			} catch (error) {
+				reportError(environment, error);
+			}
+		});
+
+		if (!environment.global.add_completion_callback) {
+			// No test harness found, assume file is not really a test case
+			done();
+			return;
+		}
+
+		environment.global.add_completion_callback(function (tests: any[], testStatus: any) {
+			const errors: string[] = [];
+			tests.forEach((test) => {
+				// Ignore results of blocked tests
+				if (!blockReasonByTestName[test.name]) {
+					if (test.status !== testStatus.OK) {
+						errors.push(`${test.name}: ${test.message}`);
 					}
-				});
+				}
+			});
+			// The harness calls this from within the test file's scripts, so a failed expectation
+			// must go to done instead of being thrown
+			try {
 				expect(errors.join('\n')).toBe('');
 				expect(testStatus.status).toBe(testStatus.OK);
 				done();
-			});
+			} catch (error) {
+				done(error);
+			}
+		});
 
-			stubEnvironment.onLoadCallbacks.forEach((cb) => cb({}));
-			if (typeof stubEnvironment.global.onload === 'function') {
-				stubEnvironment.global.onload({});
+		try {
+			environment.onLoadCallbacks.forEach((cb) => cb({}));
+			if (typeof environment.global.onload === 'function') {
+				environment.global.onload({});
 			}
 
 			// "Run" iframes
-			(stubEnvironment.global.frames as any[]).forEach((iframe) => {
+			(environment.global.frames as any[]).forEach((iframe) => {
 				if (iframe.onload) {
 					iframe.onload();
 				}
 			});
-		} catch (e) {
-			if (stubEnvironment.onErrorCallback) {
-				stubEnvironment.onErrorCallback(e);
-			} else {
-				throw e;
-			}
+		} catch (error) {
+			reportError(environment, error);
 		}
 	});
 }

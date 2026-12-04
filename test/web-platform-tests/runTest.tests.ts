@@ -97,11 +97,12 @@ describe('wpt: runTest helpers', () => {
 			const document = parseHtml(
 				'<html><script>inline();</script><script src="preprocessor.cjs">Nope;</script>'
 			);
-			expect(collectScripts(document, resolve(__dirname, 'test.html'), 'root')).toBe(
-				['inline();', readFileSync(resolve(__dirname, 'preprocessor.cjs'), 'utf-8')].join(
-					'\n'
-				)
-			);
+			const htmlPath = resolve(__dirname, 'test.html');
+			const scriptPath = resolve(__dirname, 'preprocessor.cjs');
+			expect(collectScripts(document, htmlPath, 'root')).toEqual([
+				{ code: 'inline();', filename: htmlPath },
+				{ code: readFileSync(scriptPath, 'utf-8'), filename: scriptPath },
+			]);
 		});
 	});
 });

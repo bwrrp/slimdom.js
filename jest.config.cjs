@@ -17,6 +17,7 @@ if (existsSync(path.join(webPlatformTestsPath, 'dom'))) {
 module.exports = {
 	rootDir: __dirname,
 	roots,
+	testEnvironment: '<rootDir>/test/web-platform-tests/environment.cjs',
 	transform: {
 		'^.+\\.tsx?$': 'ts-jest',
 		'^.+\\.x?html$': [
