@@ -32,6 +32,7 @@ import {
 import {
 	validateAndExtract,
 	locateNamespacePrefix,
+	XML_NAMESPACE,
 	XMLNS_NAMESPACE,
 } from './util/namespaceHelpers';
 import { NodeType } from './util/NodeType';
@@ -104,13 +105,23 @@ export default class Element
 		// 2. Return the result of running locate a namespace for this using prefix.
 
 		// To locate a namespace for a node using prefix, switch on node: Element
-		// 1. If its namespace is non-null and its namespace prefix is prefix, then return
+		// 1. If prefix is "xml", then return the XML namespace.
+		if (prefix === 'xml') {
+			return XML_NAMESPACE;
+		}
+
+		// 2. If prefix is "xmlns", then return the XMLNS namespace.
+		if (prefix === 'xmlns') {
+			return XMLNS_NAMESPACE;
+		}
+
+		// 3. If its namespace is non-null and its namespace prefix is prefix, then return
 		// namespace.
 		if (this.namespaceURI !== null && this.prefix === prefix) {
 			return this.namespaceURI;
 		}
 
-		// 2. If it has an attribute whose namespace is the XMLNS namespace, namespace prefix is
+		// 4. If it has an attribute whose namespace is the XMLNS namespace, namespace prefix is
 		// "xmlns", and local name is prefix, or if prefix is null and it has an attribute whose
 		// namespace is the XMLNS namespace, namespace prefix is null, and local name is "xmlns",
 		// then return its value if it is not the empty string, and null otherwise.
@@ -130,13 +141,13 @@ export default class Element
 			return ns !== '' ? ns : null;
 		}
 
-		// 3. If its parent element is null, then return null.
+		// 5. If its parent element is null, then return null.
 		const parentElement = this.parentElement;
 		if (parentElement === null) {
 			return null;
 		}
 
-		// 4. Return the result of running locate a namespace on its parent element using prefix.
+		// 6. Return the result of running locate a namespace on its parent element using prefix.
 		return parentElement.lookupNamespaceURI(prefix);
 	}
 
