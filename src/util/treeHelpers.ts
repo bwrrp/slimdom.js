@@ -1,31 +1,26 @@
-import CharacterData from '../CharacterData';
 import Document from '../Document';
 import Element from '../Element';
 import Node from '../Node';
-import { NodeType, isNodeOfType } from './NodeType';
+import { NodeType, isCharacterDataNode, isNodeOfType } from './NodeType';
 
 /**
- * 3.2. Node Tree: to determine the length of a node, switch on node:
+ * To determine the length of node (a node):
  *
  * @param node - The node to determine the length of
  *
  * @returns The length of the node
  */
 export function determineLengthOfNode(node: Node): number {
-	switch (node.nodeType) {
-		// DocumentType: Zero.
-		// (not necessary, as doctypes never have children)
+	// 1. If node is a DocumentType or Attr node, then return 0.
+	// (not necessary, as doctypes and attributes never have children)
 
-		// Text, ProcessingInstruction, Comment: The number of code units in its data.
-		case NodeType.TEXT_NODE:
-		case NodeType.PROCESSING_INSTRUCTION_NODE:
-		case NodeType.COMMENT_NODE:
-			return (node as CharacterData).data.length;
-
-		// Any other node: Its number of children.
-		default:
-			return node.childNodes.length;
+	// 2. If node is a CharacterData node, then return node's data's length.
+	if (isCharacterDataNode(node)) {
+		return node.data.length;
 	}
+
+	// 3. Return the number of node's children.
+	return node.childNodes.length;
 }
 
 /**
