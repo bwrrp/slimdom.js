@@ -47,16 +47,16 @@ export function parseHtml(html: string): slimdom.Document {
 	treeAdapter.createElement = (
 		tagName: string,
 		namespaceUri: string | null,
-		attrs: { name: string; value: string }[]
+		attrs: { name: string; value: string; namespace?: string; prefix?: string }[]
 	) => {
-		const [prefix, localName] = tagName.includes(':') ? tagName.split(':') : [null, tagName];
-		const element = slimdom.unsafeCreateElement(document, localName, namespaceUri, prefix);
+		// The HTML parser never creates prefixed elements: a name such as "http:" is a local name
+		const element = slimdom.unsafeCreateElement(document, tagName, namespaceUri, null);
 		attrs.forEach((attr) => {
-			// Parse5 doesn't really seem to do much with attribute namespaces - let's assume they
-			// are all unprefixed and therefore in the null namespace...
+			// Parse5 only sets a namespace and prefix for some attributes on foreign elements, such
+			// as xlink:href. It sets the prefix of the xmlns attribute to the empty string.
 			const attribute = slimdom.unsafeCreateAttribute(
-				null,
-				null,
+				attr.namespace || null,
+				attr.prefix || null,
 				attr.name,
 				attr.value,
 				element
@@ -67,6 +67,13 @@ export function parseHtml(html: string): slimdom.Document {
 		return element;
 	};
 	return parse<SlimdomTreeAdapterMap>(html, { treeAdapter });
+}
+
+/**
+ * Parses a test file: XHTML files with the XML parser, all other files with the HTML parser.
+ */
+export function parseTestFile(src: string, htmlPath: string): slimdom.Document {
+	return /\.xhtml$/.test(htmlPath) ? slimdom.parseXmlDocument(src) : parseHtml(src);
 }
 
 export function resolveAssetPath(relativePath: string, htmlPath: string, rootPath: string): string {
@@ -159,7 +166,7 @@ export function runTest(
 	rootPath: string,
 	blockReasonByTestName: BlockReasonByTestName
 ): void {
-	const document = parseHtml(html);
+	const document = parseTestFile(html, htmlPath);
 	const script = collectScripts(document, htmlPath, rootPath);
 	const scriptAsFunction = new Function('global', `with (global) { ${script} }`);
 
