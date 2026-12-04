@@ -134,6 +134,17 @@ describe('Range', () => {
 			expect(() => range.selectNode(detached)).toThrow('InvalidNodeTypeError');
 		});
 
+		it('uses the length of the data of a CDATA section', () => {
+			const cdata = element.appendChild(document.createCDATASection('1234'));
+			range.setStart(cdata, 2);
+			range.setEnd(cdata, 4);
+			expect(range.startOffset).toBe(2);
+			expect(range.endOffset).toBe(4);
+			expect(() => range.setEnd(cdata, 5)).toThrow('IndexSizeError');
+			range.selectNodeContents(cdata);
+			expect(range.endOffset).toBe(4);
+		});
+
 		it('can selectNodeContents', () => {
 			range.selectNodeContents(element);
 			expect(range.startContainer).toBe(element);
