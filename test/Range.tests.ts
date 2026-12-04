@@ -951,6 +951,33 @@ describe('Range', () => {
 				expect(range.endContainer).toBe(text);
 				expect(range.endOffset).toBe(6);
 			});
+
+			it('moves with text node merges after other nodes during normalization', () => {
+				element.insertBefore(document.createComment('comment'), text);
+				const otherText = element.appendChild(document.createTextNode('more'));
+				range.setStart(element, 2);
+				range.setEnd(element, 3);
+				element.normalize();
+				expect(range.startContainer).toBe(text);
+				expect(range.startOffset).toBe(4);
+				expect(range.endContainer).toBe(element);
+				expect(range.endOffset).toBe(2);
+				expect(otherText.parentNode).toBe(null);
+			});
+
+			it('moves with text node merges after removed empty text nodes during normalization', () => {
+				element.insertBefore(document.createTextNode(''), text);
+				element.insertBefore(document.createComment('comment'), text);
+				const otherText = element.appendChild(document.createTextNode('more'));
+				range.setStart(element, 3);
+				range.setEnd(element, 4);
+				element.normalize();
+				expect(range.startContainer).toBe(text);
+				expect(range.startOffset).toBe(4);
+				expect(range.endContainer).toBe(element);
+				expect(range.endOffset).toBe(2);
+				expect(otherText.parentNode).toBe(null);
+			});
 		});
 	});
 
