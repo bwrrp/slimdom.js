@@ -1,12 +1,44 @@
 import DomTreeAdapter = require('dom-treeadapter');
-import { parse } from 'parse5';
+import { parse, TreeAdapterTypeMap } from 'parse5';
 import * as slimdom from '../../src/index';
 
 import { readFileSync } from 'fs';
-import { basename, dirname, resolve } from 'path';
+import { basename, dirname, relative, resolve } from 'path';
 
 import './stubs';
-import { BlockReasonByTestName } from './blocklist';
+import blocklist, { BlockReasonByTestName } from './blocklist';
+
+/**
+ * Returns the reason why a test file is blocked, or the reasons for its single tests, or null if
+ * nothing in the file is blocked. An entry for a directory blocks every file in it.
+ */
+export function checkBlocklist(
+	normalizedRelativePath: string
+): string | BlockReasonByTestName | null {
+	const parts = normalizedRelativePath.split('/');
+	for (let i = 1; i <= parts.length; ++i) {
+		const prefix = parts.slice(0, i).join('/');
+		const reason = blocklist[prefix];
+		if (reason) {
+			return reason;
+		}
+	}
+
+	return null;
+}
+
+type SlimdomTreeAdapterMap = TreeAdapterTypeMap<
+	slimdom.Node,
+	slimdom.Node,
+	slimdom.Node,
+	slimdom.Document,
+	slimdom.DocumentFragment,
+	slimdom.Element,
+	slimdom.Comment,
+	slimdom.Text,
+	unknown,
+	slimdom.DocumentType
+>;
 
 export function parseHtml(html: string): slimdom.Document {
 	const document = new slimdom.Document();
@@ -34,7 +66,7 @@ export function parseHtml(html: string): slimdom.Document {
 		});
 		return element;
 	};
-	return parse(html, { treeAdapter }) as slimdom.Document;
+	return parse<SlimdomTreeAdapterMap>(html, { treeAdapter });
 }
 
 export function resolveAssetPath(relativePath: string, htmlPath: string, rootPath: string): string {
@@ -42,6 +74,10 @@ export function resolveAssetPath(relativePath: string, htmlPath: string, rootPat
 		// Historical alias, unfortunately not an actual file
 		// https://github.com/w3c/web-platform-tests/issues/5608
 		return resolve(rootPath, 'resources/webidl2/lib/webidl2.js');
+	}
+	if (relativePath === '/resources/testharnessreport.js') {
+		// Meant to be replaced by each implementation, see testharnessreport.js in this directory
+		return resolve(__dirname, 'testharnessreport.js');
 	}
 	if (relativePath.startsWith('/')) {
 		return resolve(rootPath, relativePath.substring(1));
@@ -179,5 +215,20 @@ export function runTest(
 				throw e;
 			}
 		}
+	});
+}
+
+/**
+ * Defines the test suite for a web platform test file.
+ */
+export function runTestFile(html: string, htmlPath: string, rootPath: string): void {
+	const normalizedRelativePath = relative(rootPath, htmlPath).replace(/\\/g, '/');
+	describe(normalizedRelativePath, () => {
+		const blockReason = checkBlocklist(normalizedRelativePath);
+		if (typeof blockReason === 'string') {
+			it.todo(blockReason);
+			return;
+		}
+		runTest(html, htmlPath, rootPath, blockReason || {});
 	});
 }

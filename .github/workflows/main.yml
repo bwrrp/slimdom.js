@@ -25,4 +25,3 @@ jobs:
             - run: npm test
               env:
                   XMLCONF_PATH: './temp/xmlconf'
-                  WEB_PLATFORM_TESTS_PATH: ./temp/wpt
