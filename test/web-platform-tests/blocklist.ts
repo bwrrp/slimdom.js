@@ -19,12 +19,22 @@ export type Blocklist = Record<string, string | BlockedTests>;
 const blocklist: Blocklist = {
 	'dom/abort': 'AbortController not implemented',
 	'dom/collections': 'This implementation uses arrays instead of collection types',
+	'dom/crashtests/adoptNode-reparenting.html': 'iframe not supported',
+	'dom/crashtests/append-child-recurse.html': 'Events not implemented',
+	'dom/crashtests/appendChild-document.html': 'Events not implemented',
+	'dom/crashtests/normalize-crash.html': 'Selection (getSelection) not implemented',
 	'dom/events': 'Events not implemented',
-	'dom/eventPathRemoved.html': 'Events not implemented',
+	'dom/historical-mutation-events.html': 'Events not implemented',
 	'dom/lists': 'DOMTokenList (Element#classList) not implemented',
+	'dom/nodes/attach-shadow-realm-after-adoption.html': 'iframe not supported',
+	'dom/nodes/crashtests/adopt-shadow-host-with-live-collection.html':
+		'Shadow DOM not implemented',
+	'dom/nodes/crashtests/attribute-index-when-no-attributes.html':
+		'This implementation uses arrays instead of collection types',
+	'dom/nodes/crashtests/replaceChild-host-including-ancestor-crash.html':
+		'Automatic globals by element id not implemented',
+	'dom/nodes/create-element-realm-after-adoption.html': 'iframe not supported',
 	'dom/nodes/Document-contentType': 'Document#contentType not implemented',
-	'dom/nodes/aria-attribute-reflection.tentative.html': 'ARIA properties not implemented',
-	'dom/nodes/aria-element-reflection.tentative.html': 'ARIA properties not implemented',
 	'dom/nodes/attributes.html': {
 		'Attributes should work in document fragments.':
 			'Element#attributes not implemented as NamedNodeMap',
@@ -59,6 +69,10 @@ const blocklist: Blocklist = {
 			'HTML attribute lowercasing not implemented',
 		'Toggling element with inline style should make inline style disappear':
 			'style property not implemented',
+		'Basic functionality should be intact. (toggleAttribute)':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'Basic functionality should be intact.':
+			'Looser name validation of the DOM standard (2025) not implemented',
 	},
 	'dom/nodes/attributes-namednodemap.html':
 		'This implementation uses arrays instead of collection types',
@@ -219,11 +233,6 @@ const blocklist: Blocklist = {
 	},
 	'dom/nodes/Comment-constructor.html':
 		'ownerDocument does not match document used in test runner',
-	'dom/nodes/Document-adoptNode.html': {
-		"Adopting an Element called 'x<' should work.":
-			'HTML-specific serialization not implemented (test harness fails because innerHTML throws for XML documents)',
-	},
-	'dom/nodes/Document-characterSet-normalization.html': 'Document#characterSet not implemented',
 	'dom/nodes/Document-characterSet-normalization-1.html': 'Document#characterSet not implemented',
 	'dom/nodes/Document-characterSet-normalization-2.html': 'Document#characterSet not implemented',
 	'dom/nodes/Document-constructor.html': {
@@ -232,6 +241,34 @@ const blocklist: Blocklist = {
 	'dom/nodes/Document-createAttribute.html': {
 		'HTML document.createAttribute("TITLE")': 'HTML attribute lowercasing not implemented',
 		'HTML document.createAttribute("X")': 'HTML attribute lowercasing not implemented',
+		'HTML document.createAttribute("invalid^Name")':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'XML document.createAttribute("invalid^Name")':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'HTML document.createAttribute("\\\\")':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'XML document.createAttribute("\\\\")':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'HTML document.createAttribute("\'")':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'XML document.createAttribute("\'")':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'HTML document.createAttribute("\\"")':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'XML document.createAttribute("\\"")':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'HTML document.createAttribute("0")':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'XML document.createAttribute("0")':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'HTML document.createAttribute("0:a")':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'XML document.createAttribute("0:a")':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'HTML document.createAttribute("~")':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'XML document.createAttribute("~")':
+			'Looser name validation of the DOM standard (2025) not implemented',
 	},
 	'dom/nodes/Document-createCDATASection.html': 'HTML documents not implemented',
 	'dom/nodes/Document-createElement.html': 'Document load using iframe not implemented',
@@ -239,7 +276,6 @@ const blocklist: Blocklist = {
 	'dom/nodes/Document-createElement-namespace-tests':
 		'Document load using iframe not implemented',
 	'dom/nodes/Document-createElementNS.html': 'Document load using iframe not implemented',
-	'dom/nodes/Document-createEvent.html': 'Document#createEvent not implemented',
 	'dom/nodes/Document-createEvent.https.html': 'Document#createEvent not implemented',
 	'dom/nodes/Document-createTreeWalker.html': 'Document#createTreeWalker not implemented',
 	'dom/nodes/Document-getElementById.html': 'Document#getElementById not implemented',
@@ -266,8 +302,6 @@ const blocklist: Blocklist = {
 		'getElementsByTagName() should be a live collection':
 			'Result is not live in this implementation',
 	},
-	'dom/nodes/Document-getElementsByTagName-xhtml.xhtml':
-		'TODO: use XML parser instead of parse5 for xhtml files',
 	'dom/nodes/Document-getElementsByTagNameNS.html': {
 		'Document.getElementsByTagNameNS':
 			'This implementation uses arrays instead of collection types',
@@ -275,19 +309,117 @@ const blocklist: Blocklist = {
 			'Result is not live in this implementation',
 	},
 	'dom/nodes/Document-URL.html': 'Document#URL not implemented',
-	'dom/nodes/Document-URL.sub.html': 'Document#URL not implemented',
 	'dom/nodes/DocumentFragment-constructor.html':
 		'ownerDocument does not match document used in test runner',
 	'dom/nodes/DocumentFragment-getElementById.html':
 		'getElementById and innerHTML setter not implemented',
 	'dom/nodes/DocumentFragment-querySelectorAll-after-modification.html':
 		'DocumentFragment#querySelectorAll not implemented',
-	'dom/nodes/DocumentType-literal.html': 'Depends on HTML parsing',
 	'dom/nodes/DOMImplementation-createDocument.html': {
 		'createDocument test: metadata for "http://www.w3.org/1999/xhtml","",null':
 			'HTML contentType not implemented',
 		'createDocument test: metadata for "http://www.w3.org/2000/svg","",null':
 			'SVG contentType not implemented',
+		'createDocument test: null,"\u037efoo",null,null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: metadata for null,"\u037efoo",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: characterSet aliases for null,"\u037efoo",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: null,"f}oo",null,null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: metadata for null,"f}oo",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: characterSet aliases for null,"f}oo",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: null,"foo}",null,null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: metadata for null,"foo}",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: characterSet aliases for null,"foo}",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: null,"\\ufffffoo",null,null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: metadata for null,"\\ufffffoo",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: characterSet aliases for null,"\\ufffffoo",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: null,"f\\uffffoo",null,null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: metadata for null,"f\\uffffoo",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: characterSet aliases for null,"f\\uffffoo",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: null,"foo\\uffff",null,null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: metadata for null,"foo\\uffff",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: characterSet aliases for null,"foo\\uffff",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: null,"f<oo",null,null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: metadata for null,"f<oo",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: characterSet aliases for null,"f<oo",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: null,"f:o:o",null,"NAMESPACE_ERR"':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: undefined,"f::oo",null,"NAMESPACE_ERR"':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: "http://example.com/","fo<o",null,null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: metadata for "http://example.com/","fo<o",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: characterSet aliases for "http://example.com/","fo<o",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: "http://example.com/","f:o:o",null,null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: metadata for "http://example.com/","f:o:o",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: characterSet aliases for "http://example.com/","f:o:o",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: "http://example.com/","f::oo",null,null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: metadata for "http://example.com/","f::oo",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: characterSet aliases for "http://example.com/","f::oo",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: "http://example.com/","0:a",null,null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: metadata for "http://example.com/","0:a",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: characterSet aliases for "http://example.com/","0:a",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: "http://example.com/","a:\u037e",null,null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: metadata for "http://example.com/","a:\u037e",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: characterSet aliases for "http://example.com/","a:\u037e",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: "http://example.com/","a:\u0300",null,null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: metadata for "http://example.com/","a:\u0300",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: characterSet aliases for "http://example.com/","a:\u0300",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: "http://example.com/","\u0300:a",null,null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: metadata for "http://example.com/","\u0300:a",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: characterSet aliases for "http://example.com/","\u0300:a",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: "http://example.com/","\u037e:a",null,null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: metadata for "http://example.com/","\u037e:a",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: characterSet aliases for "http://example.com/","\u037e:a",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: "http://example.com/","prefix::local",null,null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: metadata for "http://example.com/","prefix::local",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocument test: characterSet aliases for "http://example.com/","prefix::local",null':
+			'Looser name validation of the DOM standard (2025) not implemented',
 	},
 	'dom/nodes/DOMImplementation-createDocument-with-null-browsing-context-crash.html':
 		'Automatic globals by element id not implemented',
@@ -298,25 +430,10 @@ const blocklist: Blocklist = {
 	'dom/nodes/DOMImplementation-createHTMLDocument-with-saved-implementation.html':
 		'iframe not implemented',
 	'dom/nodes/DOMImplementation-hasFeature.html': 'DOMImplementation#hasFeature not implemented',
-	'dom/nodes/Element-childElement-null-xhtml.xhtml':
-		'TODO: use XML parser instead of parse5 for xhtml files',
-	'dom/nodes/Element-childElementCount-dynamic-add-xhtml.xhtml':
-		'TODO: use XML parser instead of parse5 for xhtml files',
-	'dom/nodes/Element-childElementCount-dynamic-remove-xhtml.xhtml':
-		'TODO: use XML parser instead of parse5 for xhtml files',
-	'dom/nodes/Element-childElementCount-nochild-xhtml.xhtml':
-		'TODO: use XML parser instead of parse5 for xhtml files',
-	'dom/nodes/Element-childElementCount-xhtml.xhtml':
-		'TODO: use XML parser instead of parse5 for xhtml files',
 	'dom/nodes/Element-children.html': 'Element#children not implemented as HTMLCollection',
 	'dom/nodes/Element-classlist.html': 'Element#classList not implemented',
+	'dom/nodes/Element-closest-null-selectors.html': 'Element#closest not implemented',
 	'dom/nodes/Element-closest.html': 'Element#closest not implemented',
-	'dom/nodes/Element-firstElementChild-entity-xhtml.xhtml':
-		'TODO: use XML parser instead of parse5 for xhtml files',
-	'dom/nodes/Element-firstElementChild-namespace-xhtml.xhtml':
-		'TODO: use XML parser instead of parse5 for xhtml files',
-	'dom/nodes/Element-firstElementChild-xhtml.xhtml':
-		'TODO: use XML parser instead of parse5 for xhtml files',
 	'dom/nodes/Element-getElementsByClassName.html':
 		'Element#getElementsByClassName not implemented',
 	'dom/nodes/Element-getElementsByTagName.html': {
@@ -357,37 +474,36 @@ const blocklist: Blocklist = {
 	},
 	'dom/nodes/Element-insertAdjacentElement.html': 'Element#insertAdjacentElement not implemented',
 	'dom/nodes/Element-insertAdjacentText.html': 'Element#insertAdjacentText not implemented',
-	'dom/nodes/Element-lastElementChild-xhtml.xhtml':
-		'TODO: use XML parser instead of parse5 for xhtml files',
+	'dom/nodes/Element-matches-complex-nth-last-of-type.html': 'Element#matches not implemented',
+	'dom/nodes/Element-matches-disabled-pseudo-class.html': 'Element#matches not implemented',
 	'dom/nodes/Element-matches.html': 'Element#matches not implemented',
 	'dom/nodes/Element-matches-namespaced-elements.html': 'Element#matches not implemented',
-	'dom/nodes/Element-nextElementSibling-xhtml.xhtml':
-		'TODO: use XML parser instead of parse5 for xhtml files',
-	'dom/nodes/Element-previousElementSibling-xhtml.xhtml':
-		'TODO: use XML parser instead of parse5 for xhtml files',
+	'dom/nodes/Element-querySelectorAll-context-element.html':
+		'ParentNode#querySelector* not implemented',
 	'dom/nodes/Element-setAttribute.html': {
 		'setAttribute should lowercase before setting': 'HTML casing not implemented',
 	},
 	'dom/nodes/Element-setAttribute-crbug-1138487.html': 'HTML casing not implemented',
-	'dom/nodes/Element-siblingElement-null-xhtml.xhtml':
-		'TODO: use XML parser instead of parse5 for xhtml files',
+	'dom/nodes/Element-tagName-adopt.html': 'HTML tagName uppercasing not implemented',
 	'dom/nodes/Element-tagName.html': 'HTML tagName uppercasing not implemented',
 	'dom/nodes/Element-webkitMatchesSelector.html': 'Element#webkitMatchesSelector not implemented',
+	'dom/nodes/getElementById-namespaced-id.html': 'HTML form association not implemented',
 	'dom/nodes/getElementsByClassName-32.html': 'getElementsByClassName not implemented',
 	'dom/nodes/getElementsByClassName-empty-set.html': 'getElementsByClassName not implemented',
 	'dom/nodes/getElementsByClassName-whitespace-class-names.html':
 		'getElementsByClassName not implemented',
 	'dom/nodes/insert-adjacent.html':
 		'Element#insertAdjacentElement / Element#insertAdjacentText not implemented',
-	'dom/nodes/MutationObserver-attributes.html':
-		'TODO: fails with timeout because of unsupported tests',
+	'dom/nodes/moveBefore': 'Node#moveBefore not implemented',
+	'dom/nodes/MutationObserver-attributes.html': 'Element#id not implemented',
 	'dom/nodes/MutationObserver-callback-arguments.html': 'className setter not implemented',
-	'dom/nodes/MutationObserver-childList.html':
-		'TODO: fails with timeout because of unsupported tests',
+	'dom/nodes/MutationObserver-cross-realm-callback-report-exception.html': 'iframe not supported',
 	'dom/nodes/MutationObserver-disconnect.html': 'Element#id not implemented',
 	'dom/nodes/MutationObserver-document.html': 'Running script during parsing not implemented',
 	'dom/nodes/MutationObserver-inner-outer.html':
 		'Element#innerHTML / Element#outerHTML setters not implemented',
+	'dom/nodes/MutationObserver-nested-crash.html':
+		'Automatic globals by element id not implemented',
 	'dom/nodes/MutationObserver-sanity.html': {
 		'Should throw if attributeFilter is present and attributes is false':
 			'attributeFilter not implemented',
@@ -395,15 +511,22 @@ const blocklist: Blocklist = {
 	'dom/nodes/MutationObserver-takeRecords.html': {
 		'All records present': 'className and id setters not implemented',
 	},
-	'dom/nodes/MutationObserver-subtree.html': 'Element#id not implemented',
+	'dom/nodes/MutationObserver-xml-parser.xhtml': 'Running script during parsing not implemented',
+	'dom/nodes/name-validation.html':
+		'Looser name validation of the DOM standard (2025) not implemented',
+	'dom/nodes/namespaced-attribute-mutations.html':
+		'HTML attribute behavior (styles, event handlers, forms) not implemented',
 	'dom/nodes/Node-baseURI.html': 'Node#baseURI not implemented',
+	'dom/nodes/Node-childNodes-cache-2.html': 'Element#id not implemented',
+	'dom/nodes/Node-childNodes-cache.html': 'Element#id not implemented',
 	'dom/nodes/Node-childNodes.html': 'Node#childNodes not implemented as HTMLCollection',
+	'dom/nodes/Node-cloneNode-parser-created-names.html':
+		'HTML serialization not implemented: outerHTML serializes HTML documents as XML',
 	'dom/nodes/Node-cloneNode.html': {
 		'createElement(a)': 'HTMLElement interfaces not implemented',
 		'createElement(abbr)': 'HTMLElement interfaces not implemented',
 		'createElement(acronym)': 'HTMLElement interfaces not implemented',
 		'createElement(address)': 'HTMLElement interfaces not implemented',
-		'createElement(applet)': 'HTMLElement interfaces not implemented',
 		'createElement(area)': 'HTMLElement interfaces not implemented',
 		'createElement(article)': 'HTMLElement interfaces not implemented',
 		'createElement(aside)': 'HTMLElement interfaces not implemented',
@@ -525,16 +648,13 @@ const blocklist: Blocklist = {
 		'node with children': 'HTMLElement interfaces not implemented',
 		'Node with custom prototype': 'HTMLElement interfaces not implemented',
 	},
-	'dom/nodes/Node-cloneNode-document-with-doctype.html': 'DOMParser not implemented',
+	'dom/nodes/Node-cloneNode-document-with-doctype.html': 'DOMParser HTML parsing not implemented',
 	'dom/nodes/Node-cloneNode-external-stylesheet-no-bc.sub.html':
 		'innerHTML setter not implemented',
 	'dom/nodes/Node-cloneNode-on-inactive-document-crash.html':
 		'Automatic globals by element id not implemented',
 	'dom/nodes/Node-cloneNode-svg.html': 'querySelector not implemented',
-	'dom/nodes/Node-compareDocumentPosition.html': 'Node#compareDocumentPosition not implemented',
 	'dom/nodes/Node-constants.html': {
-		'Constants for createDocumentPosition on Node interface object.':
-			'Node#compareDocumentPosition not implemented',
 		'Constants for createDocumentPosition on Node prototype object.':
 			'Node#compareDocumentPosition not implemented',
 		'Constants for createDocumentPosition on Element object.':
@@ -542,20 +662,21 @@ const blocklist: Blocklist = {
 		'Constants for createDocumentPosition on Text object.':
 			'Node#compareDocumentPosition not implemented',
 	},
+	'dom/nodes/node-creation-realm.html': 'iframe not supported',
 	'dom/nodes/Node-isConnected.html': 'Node#isConnected not implemented',
 	'dom/nodes/Node-isConnected-shadow-dom.html': 'Node#isConnected not implemented',
 	'dom/nodes/Node-isEqualNode.html': 'Node#isEqualNode not implemented',
-	'dom/nodes/Node-isEqualNode-iframe1.html': 'Node#isEqualNode not implemented',
-	'dom/nodes/Node-isEqualNode-iframe2.html': 'Node#isEqualNode not implemented',
 	'dom/nodes/Node-isEqualNode-xhtml.xhtml': 'Node#isEqualNode not implemented',
 	'dom/nodes/Node-isSameNode.html': 'Node#isSameNode not implemented',
+	'dom/nodes/node-realm-adoption-after-frame-removal.html': 'iframe not supported',
+	'dom/nodes/node-realm-mixed-across-adoption.html': 'iframe not supported',
+	'dom/nodes/node-realm-preserved-across-adoption.html': 'iframe not supported',
+	'dom/nodes/node-realm-preserved-across-frameless-adoption.html': 'iframe not supported',
 	'dom/nodes/NodeList-Iterable.html': 'NodeList not implemented',
-	'dom/nodes/Node-lookupPrefix.xhtml': 'TODO: use XML parser instead of parse5 for xhtml files',
 	'dom/nodes/Node-nodeName.html': {
 		'For Element nodes, nodeName should return the same as tagName.':
 			'HTML tagName uppercasing not implemented',
 	},
-	'dom/nodes/Node-normalize.html': 'DOMParser not implemented',
 	'dom/nodes/Node-parentNode.html': 'Document load using iframe not implemented',
 	'dom/nodes/Node-properties.html': 'id and className properties not implemented',
 	'dom/nodes/Node-replaceChild.html': {
@@ -566,8 +687,6 @@ const blocklist: Blocklist = {
 		'ParentNode.children should be a live collection':
 			'Result is not live in this implementation',
 	},
-	'dom/nodes/ParentNode-querySelector-All-content.html':
-		'ParentNode#querySelectorAll not implemented',
 	'dom/nodes/ParentNode-querySelector-All.html': 'ParentNode#querySelectorAll not implemented',
 	'dom/nodes/ParentNode-querySelector-case-insensitive.html':
 		'ParentNode#querySelector not implemented',
@@ -581,34 +700,367 @@ const blocklist: Blocklist = {
 		'ParentNode#querySelector* not implemented',
 	'dom/nodes/ParentNode-querySelectors-space-and-dash-attribute-value.html':
 		'ParentNode#querySelector* not implemented',
+	'dom/nodes/post-connection-steps-shadow-tree.html': 'Shadow DOM not implemented',
+	'dom/nodes/processing-instruction-attributes-clone-and-range.html':
+		'ProcessingInstruction attributes of the DOM standard (2025) not implemented',
+	'dom/nodes/processing-instruction-attributes-greater-than.html':
+		'ProcessingInstruction attributes of the DOM standard (2025) not implemented',
+	'dom/nodes/processing-instruction-attributes.html':
+		'ProcessingInstruction attributes of the DOM standard (2025) not implemented',
 	'dom/nodes/ProcessingInstruction-escapes-1.xhtml':
-		'TODO: use XML parser instead of parse5 for xhtml files',
-	'dom/nodes/ProcessingInstruction-literal-1.xhtml':
-		'TODO: use XML parser instead of parse5 for xhtml files',
-	'dom/nodes/ProcessingInstruction-literal-2.xhtml':
-		'TODO: use XML parser instead of parse5 for xhtml files',
+		'ProcessingInstruction#sheet (CSSOM) not implemented',
 	'dom/nodes/query-target-in-load-event.html': 'ParentNode#querySelector not implemented',
 	'dom/nodes/remove-and-adopt-thcrash.html': 'Automatic globals by element id not implemented',
 	'dom/nodes/remove-from-shadow-host-and-adopt-into-iframe.html': 'Shadow DOM not implemented',
-	'dom/nodes/remove-unscopable.html': 'Methods not implemented',
+	'dom/nodes/remove-next-sibling-during-replace-with.html': 'innerHTML setter not implemented',
+	'dom/nodes/remove-unscopable.html': 'Symbol.unscopables not implemented',
 	'dom/nodes/rootNode.html': 'Node#getRootNode not implemented',
 	'dom/nodes/svg-template-querySelector.html': 'innerHTML setter not implemented',
 	'dom/nodes/Text-constructor.html': 'ownerDocument does not match document used in test runner',
-	'dom/ranges': 'TODO',
+	'dom/observable': 'Observable not implemented',
+	'dom/ranges/crashtests/Range-setEnd-to-node-removed-by-extractContents.html':
+		'Events not implemented',
+	'dom/ranges/Range-cloneContents-around-shadow.html': 'Shadow DOM not implemented',
+	'dom/ranges/Range-cloneContents-around-shadow.tentative.html': 'Shadow DOM not implemented',
+	'dom/ranges/Range-cloneContents-in-ShadowRoot.html': 'Shadow DOM not implemented',
 	'dom/ranges/Range-cloneContents.html': 'iframe not supported',
+	'dom/ranges/Range-compareBoundaryPoints-crash.html': 'Selection (getSelection) not implemented',
+	'dom/ranges/Range-compareBoundaryPoints.html': [
+		[
+			/, how (?!(?:0|1|2|3)$).*$/,
+			'WebIDL conversion of the comparison type (unsigned short) not implemented',
+		],
+	],
+	'dom/ranges/Range-constructor.html':
+		'ownerDocument does not match document used in test runner',
+	'dom/ranges/Range-deleteContents-around-shadow.html': 'Shadow DOM not implemented',
+	'dom/ranges/Range-deleteContents-around-shadow.tentative.html': 'Shadow DOM not implemented',
+	'dom/ranges/Range-deleteContents-in-ShadowRoot.html': 'Shadow DOM not implemented',
 	'dom/ranges/Range-deleteContents.html': 'iframe not supported',
+	'dom/ranges/Range-expand-shadow.tentative.html': 'Shadow DOM not implemented',
+	'dom/ranges/Range-extractContents-around-shadow.html': 'Shadow DOM not implemented',
+	'dom/ranges/Range-extractContents-around-shadow.tentative.html': 'Shadow DOM not implemented',
+	'dom/ranges/Range-extractContents-dynamic-end.html': 'iframe not supported',
+	'dom/ranges/Range-extractContents-in-ShadowRoot.html': 'Shadow DOM not implemented',
 	'dom/ranges/Range-extractContents.html': 'iframe not supported',
+	'dom/ranges/Range-in-shadow-after-the-shadow-removed.html': 'Shadow DOM not implemented',
 	'dom/ranges/Range-insertNode.html': 'iframe not supported',
+	'dom/ranges/Range-intersectsNode-shadow.html': 'Shadow DOM not implemented',
+	'dom/ranges/Range-mutations-appendChild.html': [
+		[/, with selected /, 'Selection (getSelection) not implemented'],
+	],
+	'dom/ranges/Range-mutations-appendData.html': [
+		[/, with selected /, 'Selection (getSelection) not implemented'],
+	],
+	'dom/ranges/Range-mutations-dataChange.html': [
+		[/, with selected /, 'Selection (getSelection) not implemented'],
+	],
+	'dom/ranges/Range-mutations-deleteData.html': [
+		[/, with selected /, 'Selection (getSelection) not implemented'],
+	],
+	'dom/ranges/Range-mutations-insertBefore.html': [
+		[/, with selected /, 'Selection (getSelection) not implemented'],
+	],
+	'dom/ranges/Range-mutations-insertData.html': [
+		[/, with selected /, 'Selection (getSelection) not implemented'],
+	],
+	'dom/ranges/Range-mutations-removeChild.html': [
+		[/, with selected /, 'Selection (getSelection) not implemented'],
+	],
+	'dom/ranges/Range-mutations-replaceChild.html': [
+		[/, with selected /, 'Selection (getSelection) not implemented'],
+	],
+	'dom/ranges/Range-mutations-replaceData.html': [
+		[/, with selected /, 'Selection (getSelection) not implemented'],
+	],
+	'dom/ranges/Range-mutations-splitText.html': [
+		[/, with selected /, 'Selection (getSelection) not implemented'],
+	],
 	'dom/ranges/Range-surroundContents.html': 'iframe not supported',
+	'dom/ranges/StaticRange-constructor.html': {
+		'Throw on missing or invalid arguments': 'WebIDL dictionary conversion not implemented',
+	},
+	'dom/ranges/tentative': 'OpaqueRange (tentative) not implemented',
 	'dom/slot-recalc.html': 'Shadow DOM not implemented',
 	'dom/traversal': 'NodeIterator and TreeWalker not implemented',
 	'dom/historical.html': 'WebIDL parsing not implemented',
 	'dom/interface-objects.html': 'window not implemented',
-	'dom/interfaces.html': 'WebIDL parsing not implemented',
 	'dom/window-extends-event-target.html': 'window not implemented',
-	'dom/xslt/invalid-output-encoding-crash.html': 'XSLT not implemented',
-	'dom/xslt/transformToFragment-on-node-from-inactive-document-crash.html':
-		'XSLT not implemented',
+	'dom/nodes/DOMImplementation-createDocumentType.html': {
+		'createDocumentType("", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("1foo", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("@foo", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("foo@", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("f@oo", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:{", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:}", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:~", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:\'", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:!", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:@", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:#", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:$", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:%", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:^", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:&", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:*", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:(", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:)", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:+", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:=", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:[", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:]", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:\\\\", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:/", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:;", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:`", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:<", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:,", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("edi:\\"", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("{", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("}", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("\'", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("~", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("`", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("@", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("#", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("$", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("%", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("^", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("&", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("*", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("(", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType(")", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType(":foo", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("foo:", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+		'createDocumentType("prefix::local", "", "") should work':
+			'Looser name validation of the DOM standard (2025) not implemented',
+	},
+	'dom/nodes/Element-matches-active-pseudo-class.html': {
+		'Regular div should not match :active by default': 'Element#matches not implemented',
+		'Button should not match :active by default': 'Element#matches not implemented',
+		'Link should not match :active by default': 'Element#matches not implemented',
+	},
+	'dom/nodes/Element-setAttributeNodeNS.html': {
+		'Replacing an attribute prefix preserves name lookup order with namespacedFirst=false':
+			'Element#id not implemented',
+		'Replacing an attribute prefix preserves name lookup order with namespacedFirst=true':
+			'Element#id not implemented',
+	},
+	'dom/nodes/Node-mutation-adoptNode.html': {
+		"Adopting an element into a different document update's the element's owner doc as well as the owner docs of it's attributes":
+			'Element#id not implemented',
+	},
+	'dom/nodes/NodeList-static-length-getter-tampered-1.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/NodeList-static-length-getter-tampered-2.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/NodeList-static-length-getter-tampered-3.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/NodeList-static-length-getter-tampered-indexOf-1.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/NodeList-static-length-getter-tampered-indexOf-2.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/NodeList-static-length-getter-tampered-indexOf-3.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-properties.html': {
+		'Document.children': 'HTML tagName uppercasing not implemented',
+		'Element.children': 'HTML tagName uppercasing not implemented',
+		'DocumentFragment.children': 'HTML tagName uppercasing not implemented',
+		'Document.firstElementChild': 'HTML tagName uppercasing not implemented',
+		'Element.firstElementChild': 'HTML tagName uppercasing not implemented',
+		'DocumentFragment.firstElementChild': 'HTML tagName uppercasing not implemented',
+		'Document.lastElementChild': 'HTML tagName uppercasing not implemented',
+		'Element.lastElementChild': 'HTML tagName uppercasing not implemented',
+		'DocumentFragment.lastElementChild': 'HTML tagName uppercasing not implemented',
+	},
+	'dom/nodes/ParentNode-querySelector-All-comma-selector.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-All-multiple-not.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-All-scope.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-argument-stringification.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-attribute-change.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-basic-has.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-class-change.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-dupe-id.html': 'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-empty-attribute-value.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-external-siblings.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-host-pseudo-class.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-hyphen-prefix.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-innerHTML.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-invalid-comment-like.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-is-nested-pseudo-class.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-last-child-combinator.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-matches.html': 'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-multiple-attributes-xml.xhtml':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-namespace-tagname-attribute.html': {
+		'match selector without prefix': 'ParentNode#querySelector* not implemented',
+		'match namespace selector with universal prefix':
+			'ParentNode#querySelector* not implemented',
+		'throws on specified namespace selector': 'ParentNode#querySelector* not implemented',
+		'match namespace attriubte selector with universal prefix':
+			'ParentNode#querySelector* not implemented',
+		'throws on specified namespace attriubte selector':
+			'ParentNode#querySelector* not implemented',
+	},
+	'dom/nodes/ParentNode-querySelector-nested-nth-child.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-nested.html': 'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-nth-of-type-complex.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-orphan-scope.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-parent-context.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-scope-numeric-id.xhtml':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-shadowroot-nth-child.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-svg-not-root.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelector-tag-case.html': {
+		'The same element should be found with both lowercase and uppercase div selectors':
+			'ParentNode#querySelector* not implemented',
+		'The same paragraph should be found with both lowercase and uppercase p selectors':
+			'ParentNode#querySelector* not implemented',
+		'Mixed case selectors should work correctly': 'ParentNode#querySelector* not implemented',
+		'Tag name case-insensitivity with child combinator (>) dynamically created':
+			'ParentNode#querySelector* not implemented',
+		'Case-insensitivity with non-standard tag names':
+			'ParentNode#querySelector* not implemented',
+	},
+	'dom/nodes/ParentNode-querySelector-underscore-local-name.xhtml':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelectorAll-case-insensitive-attribute-flag.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelectorAll-namespace.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelectorAll-nested-not-has.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelectorAll-not-descendant.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelectorAll-scope-change.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelectorAll-scope-colon-id-class.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelectorAll-svg-append.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/ParentNode-querySelectorAll-svg-class.html':
+		'ParentNode#querySelector* not implemented',
+	'dom/nodes/insertion-removing-steps/Node-append-form-and-script-from-fragment.html':
+		'HTML insertion steps (running scripts, styles, forms) not implemented',
+	'dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html':
+		'HTML insertion steps (running scripts, styles, forms) not implemented',
+	'dom/nodes/insertion-removing-steps/Node-appendChild-script-and-button-from-div.html':
+		'HTML insertion steps (running scripts, styles, forms) not implemented',
+	'dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html':
+		'HTML insertion steps (running scripts, styles, forms) not implemented',
+	'dom/nodes/insertion-removing-steps/Node-appendChild-script-and-default-style-meta-from-fragment.html':
+		'HTML insertion steps (running scripts, styles, forms) not implemented',
+	'dom/nodes/insertion-removing-steps/Node-appendChild-script-and-div-from-fragment.html':
+		'HTML insertion steps (running scripts, styles, forms) not implemented',
+	'dom/nodes/insertion-removing-steps/Node-appendChild-script-and-iframe.html':
+		'HTML insertion steps (running scripts, styles, forms) not implemented',
+	'dom/nodes/insertion-removing-steps/Node-appendChild-script-and-source-from-fragment.html':
+		'HTML insertion steps (running scripts, styles, forms) not implemented',
+	'dom/nodes/insertion-removing-steps/Node-appendChild-script-and-style.html':
+		'HTML insertion steps (running scripts, styles, forms) not implemented',
+	'dom/nodes/insertion-removing-steps/Node-appendChild-script-in-script.html':
+		'HTML insertion steps (running scripts, styles, forms) not implemented',
+	'dom/nodes/insertion-removing-steps/Node-appendChild-script-with-mutation-observer-takeRecords.html':
+		'HTML insertion steps (running scripts, styles, forms) not implemented',
+	'dom/nodes/insertion-removing-steps/Node-appendChild-text-and-script-in-style.html':
+		'HTML insertion steps (running scripts, styles, forms) not implemented',
+	'dom/nodes/insertion-removing-steps/Node-appendChild-text-in-script.html':
+		'HTML insertion steps (running scripts, styles, forms) not implemented',
+	'dom/nodes/insertion-removing-steps/Node-appendChild-three-scripts-from-fragment.html':
+		'HTML insertion steps (running scripts, styles, forms) not implemented',
+	'dom/nodes/insertion-removing-steps/Node-appendChild-three-scripts.html':
+		'HTML insertion steps (running scripts, styles, forms) not implemented',
+	'dom/nodes/insertion-removing-steps/frame-post-connection-steps.html':
+		'HTML insertion steps (running scripts, styles, forms) not implemented',
+	'dom/nodes/querySelector-empty-id.html': 'ParentNode#querySelector* not implemented',
+	'dom/nodes/querySelector-id-nth-child.html': 'ParentNode#querySelector* not implemented',
+	'dom/nodes/querySelector-mixed-case.html': 'ParentNode#querySelector* not implemented',
+	'dom/nodes/DOMImplementation-createDocument-no-browsing-context.html': {
+		'new DOMImplementation() throws':
+			'DOMImplementation can be constructed in this implementation',
+		'createDocument: defaultView is null': 'Document#defaultView not implemented',
+		'createHTMLDocument: defaultView is null': 'Document#defaultView not implemented',
+		'createHTMLDocument: proxied event handlers on body are null without a window':
+			'HTML event handler attributes not implemented',
+		'createHTMLDocument: iframe should not load in a document without a browsing context':
+			'iframe not supported',
+	},
+	'dom/nodes/ParentNode-replaceChildren.html': {
+		'There should be a MutationRecord for the node removed from another parent node.':
+			'innerHTML setter not implemented',
+		'There should be MutationRecords for the nodes removed from another parent node.':
+			'innerHTML setter not implemented',
+	},
+	'dom/xpath-evaluation-detached-nodes.html': 'XPath not implemented',
+	'dom/xpath-result-single-node-value-nullable.html': 'XPath not implemented',
 };
 
 export default blocklist;
