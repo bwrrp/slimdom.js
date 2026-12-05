@@ -8,7 +8,7 @@ declare const queueMicrotask: undefined | ((callback: AnyCallback) => void);
 /* istanbul ignore next */
 function queueMicrotaskWithAppropriateApi(
 	callback: AnyCallback,
-	thisArg: NotifySet,
+	thisArg: unknown,
 	...args: any[]
 ): void {
 	if (typeof queueMicrotask === 'function') {
@@ -18,6 +18,19 @@ function queueMicrotaskWithAppropriateApi(
 
 	// Fall back to Promise.then callbacks - these run as microtasks, but handle errors differently
 	Promise.resolve().then(() => callback.apply(thisArg, args));
+}
+
+/**
+ * Reports an exception thrown by a callback, without interrupting the caller. The exception is
+ * thrown again in a separate microtask, so the environment reports it as uncaught, the same way it
+ * would for an exception in a callback of queueMicrotask.
+ *
+ * @param error - The exception to report
+ */
+function reportException(error: unknown): void {
+	queueMicrotaskWithAppropriateApi(() => {
+		throw error;
+	}, null);
 }
 
 /**
@@ -76,29 +89,24 @@ export default class NotifySet {
 		// (shadow dom not implemented)
 
 		// 5. For each mo of notifySet:
-		// [HTML]
 		notifySet.forEach((mo) => {
-			queueMicrotaskWithAppropriateApi(
-				(mo: MutationObserver) => {
-					// 5.1. Let records be a clone of mo’s record queue.
-					// 5.2. Empty mo’s record queue.
-					const records = mo.takeRecords();
+			// 5.1. Let records be a clone of mo’s record queue.
+			// 5.2. Empty mo’s record queue.
+			const records = mo.takeRecords();
 
-					// 5.3. For each node of mo's node list, remove all transient registered
-					// observers whose observer is mo from node's registered observer list.
-					removeTransientRegisteredObserversForObserver(mo);
+			// 5.3. For each node of mo's node list, remove all transient registered observers whose
+			// observer is mo from node's registered observer list.
+			removeTransientRegisteredObserversForObserver(mo);
 
-					// 5.4. If records is not empty, then invoke mo’s callback with « records, mo »,
-					// and mo. If this throws an exception, catch it, and report the exception.
-					// (A try/catch is not necessary here, as this microtask does nothing else and
-					// letting the exception through will likely cause the environment to report it)
-					if (records.length > 0) {
-						mo._callback(records, mo);
-					}
-				},
-				this,
-				mo
-			);
+			// 5.4. If records is not empty, then invoke mo’s callback with « records, mo », and mo.
+			// If this throws an exception, catch it, and report the exception.
+			if (records.length > 0) {
+				try {
+					mo._callback(records, mo);
+				} catch (error) {
+					reportException(error);
+				}
+			}
 		});
 
 		// 6. For each slot of signalSet, fire an event named slotchange, with its bubbles attribute
