@@ -13,11 +13,12 @@ import { NodeType, isNodeOfType } from './NodeType';
  */
 export function determineLengthOfNode(node: Node): number {
 	switch (node.nodeType) {
-		// DocumentType: Zero.
-		// (not necessary, as doctypes never have children)
+		// DocumentType, Attr: Zero.
+		// (not necessary, as doctypes and attributes never have children)
 
-		// Text, ProcessingInstruction, Comment: The number of code units in its data.
+		// CharacterData: Its data's length.
 		case NodeType.TEXT_NODE:
+		case NodeType.CDATA_SECTION_NODE:
 		case NodeType.PROCESSING_INSTRUCTION_NODE:
 		case NodeType.COMMENT_NODE:
 			return (node as CharacterData).data.length;
