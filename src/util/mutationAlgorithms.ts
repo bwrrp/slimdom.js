@@ -30,9 +30,20 @@ import Text from '../Text';
 // 3.2.3. Mutation algorithms
 
 /**
- * To ensure pre-insert validity of a node node into a node parent before null or a node child:
+ * To ensure pre-insert validity given a node node, a node parent, null or a node child, and a list
+ * of nodes childrenToExclude:
+ *
+ * @param node              - Node to check
+ * @param parent            - Parent to insert under
+ * @param child             - Child to insert before, or null to insert at the end of parent
+ * @param childrenToExclude - Children of parent to disregard, as the caller removes them
  */
-function ensurePreInsertValidity(node: Node, parent: Node, child: Node | null): void {
+function ensurePreInsertValidity(
+	node: Node,
+	parent: Node,
+	child: Node | null,
+	childrenToExclude: Node[]
+): void {
 	// 1. If parent is not a Document, DocumentFragment, or Element node, then throw a
 	// HierarchyRequestError.
 	if (
@@ -60,16 +71,10 @@ function ensurePreInsertValidity(node: Node, parent: Node, child: Node | null): 
 	// 4. If node is not a DocumentFragment, DocumentType, Element, or CharacterData node, then
 	// throw a HierarchyRequestError.
 	if (
-		!isNodeOfType(
-			node,
-			NodeType.DOCUMENT_FRAGMENT_NODE,
-			NodeType.DOCUMENT_TYPE_NODE,
-			NodeType.ELEMENT_NODE,
-			NodeType.TEXT_NODE,
-			NodeType.CDATA_SECTION_NODE,
-			NodeType.PROCESSING_INSTRUCTION_NODE,
-			NodeType.COMMENT_NODE
-		)
+		!isDocumentFragment(node) &&
+		!isDocumentType(node) &&
+		!isElement(node) &&
+		!isCharacterDataNode(node)
 	) {
 		throwHierarchyRequestError(
 			'node must be a DocumentFragment, DocumentType, Element, Text, ProcessingInstruction ' +
@@ -77,88 +82,84 @@ function ensurePreInsertValidity(node: Node, parent: Node, child: Node | null): 
 		);
 	}
 
-	// 5. If either node is a Text node and parent is a document, or node is a doctype and parent is
-	// not a document, then throw a HierarchyRequestError.
-	if (isTextNode(node) && isNodeOfType(parent, NodeType.DOCUMENT_NODE)) {
+	// 5. If parent is not a document:
+	if (!isDocument(parent)) {
+		// 5.1. If node is a doctype, then throw a HierarchyRequestError.
+		if (isDocumentType(node)) {
+			throwHierarchyRequestError('can only insert a DocumentType node under a Document');
+		}
+
+		// 5.2. Return.
+		return;
+	}
+
+	// 6. If node is a Text node, then throw a HierarchyRequestError.
+	if (isTextNode(node)) {
 		throwHierarchyRequestError('can not insert a Text node under a Document');
 	}
-	if (
-		isNodeOfType(node, NodeType.DOCUMENT_TYPE_NODE) &&
-		!isNodeOfType(parent, NodeType.DOCUMENT_NODE)
-	) {
-		throwHierarchyRequestError('can only insert a DocumentType node under a Document');
+
+	// 7. If node is a CharacterData node, then return.
+	if (isCharacterDataNode(node)) {
+		return;
 	}
 
-	// 6. If parent is a document, and any of the statements below, switched on the interface node
-	// implements, are true, then throw a HierarchyRequestError.
-	if (isNodeOfType(parent, NodeType.DOCUMENT_NODE)) {
-		const parentDocument = parent as Document;
-		switch (node.nodeType) {
-			// DocumentFragment
-			case NodeType.DOCUMENT_FRAGMENT_NODE:
-				// If node has more than one element child or has a Text node child.
-				const fragment = node as DocumentFragment;
-				if (fragment.firstElementChild !== fragment.lastElementChild) {
-					throwHierarchyRequestError(
-						'can not insert more than one element under a Document'
-					);
-				}
-				if (Array.from(fragment.childNodes).some((child) => isTextNode(child))) {
-					throwHierarchyRequestError('can not insert a Text node under a Document');
-				}
-				// Otherwise, if node has one element child and either parent has an element child,
-				// child is a doctype, or child is non-null and a doctype is following child.
-				if (
-					fragment.firstElementChild &&
-					(parentDocument.documentElement ||
-						(child && isNodeOfType(child, NodeType.DOCUMENT_TYPE_NODE)) ||
-						(child &&
-							parentDocument.doctype &&
-							getNodeIndex(child) < getNodeIndex(parentDocument.doctype)))
-				) {
-					throwHierarchyRequestError(
-						'Document should contain at most one doctype, followed by at most one ' +
-							'element'
-					);
-				}
-				break;
-
-			// Element
-			case NodeType.ELEMENT_NODE:
-				// parent has an element child, child is a doctype, or child is non-null and a
-				// doctype is following child.
-				if (
-					parentDocument.documentElement ||
-					(child && isNodeOfType(child, NodeType.DOCUMENT_TYPE_NODE)) ||
-					(child &&
-						parentDocument.doctype &&
-						getNodeIndex(child) < getNodeIndex(parentDocument.doctype))
-				) {
-					throwHierarchyRequestError(
-						'Document should contain at most one doctype, followed by at most one ' +
-							'element'
-					);
-				}
-				break;
-
-			// DocumentType
-			case NodeType.DOCUMENT_TYPE_NODE:
-				// parent has a doctype child, child is non-null and an element is preceding child,
-				// or child is null and parent has an element child.
-				if (
-					parentDocument.doctype ||
-					(child &&
-						parentDocument.documentElement &&
-						getNodeIndex(parentDocument.documentElement) < getNodeIndex(child)) ||
-					(!child && parentDocument.documentElement)
-				) {
-					throwHierarchyRequestError(
-						'Document should contain at most one doctype, followed by at most one ' +
-							'element'
-					);
-				}
-				break;
+	// 8. If node is a DocumentFragment node:
+	if (isDocumentFragment(node)) {
+		// 8.1. If node has more than one element child or has a Text node child, then throw a
+		// HierarchyRequestError.
+		if (node.firstElementChild !== node.lastElementChild) {
+			throwHierarchyRequestError('can not insert more than one element under a Document');
 		}
+		if (Array.from(node.childNodes).some((child) => isTextNode(child))) {
+			throwHierarchyRequestError('can not insert a Text node under a Document');
+		}
+
+		// 8.2. If node has no element child, then return.
+		if (node.firstElementChild === null) {
+			return;
+		}
+	}
+
+	const documentElement = parent.documentElement;
+	const doctype = parent.doctype;
+
+	// 9. If node is a DocumentFragment or Element node:
+	if (isDocumentFragment(node) || isElement(node)) {
+		// 9.1. If any of the following are true:
+		// - parent has an element child that childrenToExclude does not contain;
+		// - child is non-null and a doctype is following child; or
+		// - child is a doctype that childrenToExclude does not contain,
+		// then throw a HierarchyRequestError.
+		if (
+			(documentElement !== null && !childrenToExclude.includes(documentElement)) ||
+			(child !== null && doctype !== null && getNodeIndex(child) < getNodeIndex(doctype)) ||
+			(child !== null && isDocumentType(child) && !childrenToExclude.includes(child))
+		) {
+			throwHierarchyRequestError(
+				'Document should contain at most one doctype, followed by at most one element'
+			);
+		}
+
+		// 9.2. Return.
+		return;
+	}
+
+	// 10. Assert: node is a doctype.
+	// 11. If any of the following are true:
+	// - parent has a doctype child that childrenToExclude does not contain;
+	// - child is non-null and an element is preceding child; or
+	// - child is null and parent has an element child that childrenToExclude does not contain,
+	// then throw a HierarchyRequestError.
+	if (
+		(doctype !== null && !childrenToExclude.includes(doctype)) ||
+		(child !== null &&
+			documentElement !== null &&
+			getNodeIndex(documentElement) < getNodeIndex(child)) ||
+		(child === null && documentElement !== null && !childrenToExclude.includes(documentElement))
+	) {
+		throwHierarchyRequestError(
+			'Document should contain at most one doctype, followed by at most one element'
+		);
 	}
 }
 
@@ -176,8 +177,8 @@ export function preInsertNode<TNode extends Node>(
 	parent: Node,
 	child: Node | null
 ): TNode {
-	// 1. Ensure pre-insert validity of node into parent before child.
-	ensurePreInsertValidity(node, parent, child);
+	// 1. Ensure pre-insert validity given node, parent, child, and « ».
+	ensurePreInsertValidity(node, parent, child, []);
 
 	// 2. Let referenceChild be child.
 	let referenceChild = child;
@@ -194,6 +195,7 @@ export function preInsertNode<TNode extends Node>(
 	// and a mutation record with an incorrect previousSibling (e.g., node itself when appending
 	// parent's last child). To match the remove-then-insert behavior of browsers, adopt node before
 	// inserting it in that case. Adopting node again during insert then has no effect.
+	// (see whatwg/dom#1537)
 	if (node.parentNode === parent) {
 		adoptNode(node, getNodeDocument(parent));
 	}
@@ -541,170 +543,45 @@ export function replaceChildWithNode<TChild extends Node>(
 	node: Node,
 	parent: Node
 ): TChild {
-	// 1. If parent is not a Document, DocumentFragment, or Element node, then throw a
-	// HierarchyRequestError.
-	if (
-		!isNodeOfType(
-			parent,
-			NodeType.DOCUMENT_NODE,
-			NodeType.DOCUMENT_FRAGMENT_NODE,
-			NodeType.ELEMENT_NODE
-		)
-	) {
-		throwHierarchyRequestError('Can not replace under a non-parent node');
-	}
+	// 1. Ensure pre-insert validity given node, parent, child, and « child ».
+	ensurePreInsertValidity(node, parent, child, [child]);
 
-	// 2. If node is a host-including inclusive ancestor of parent, then throw a
-	// HierarchyRequestError.
-	if (node.contains(parent)) {
-		throwHierarchyRequestError('Can not insert a node under its own descendant');
-	}
-
-	// 3. If child’s parent is not parent, then throw a NotFoundError.
-	if (child.parentNode !== parent) {
-		throwNotFoundError('child is not a child of parent');
-	}
-
-	// 4. If node is not a DocumentFragment, DocumentType, Element, or CharacterData node, then
-	// throw a HierarchyRequestError.
-	if (
-		!isNodeOfType(
-			node,
-			NodeType.DOCUMENT_FRAGMENT_NODE,
-			NodeType.DOCUMENT_TYPE_NODE,
-			NodeType.ELEMENT_NODE,
-			NodeType.TEXT_NODE,
-			NodeType.CDATA_SECTION_NODE,
-			NodeType.PROCESSING_INSTRUCTION_NODE,
-			NodeType.COMMENT_NODE
-		)
-	) {
-		throwHierarchyRequestError(
-			"Can not insert a node that isn't a DocumentFragment, DocumentType, Element, Text, " +
-				'ProcessingInstruction or Comment'
-		);
-	}
-
-	// 5. If either node is a Text node and parent is a document, or node is a doctype and parent is
-	// not a document, then throw a HierarchyRequestError.
-	if (isTextNode(node) && isNodeOfType(parent, NodeType.DOCUMENT_NODE)) {
-		throwHierarchyRequestError('can not insert a Text node under a Document');
-	}
-	if (
-		isNodeOfType(node, NodeType.DOCUMENT_TYPE_NODE) &&
-		!isNodeOfType(parent, NodeType.DOCUMENT_NODE)
-	) {
-		throwHierarchyRequestError('can only insert a DocumentType node under a Document');
-	}
-
-	// 6. If parent is a document, and any of the statements below, switched on the interface node
-	// implements, are true, then throw a HierarchyRequestError.
-	if (isNodeOfType(parent, NodeType.DOCUMENT_NODE)) {
-		const parentDocument = parent as Document;
-		switch (node.nodeType) {
-			// DocumentFragment
-			case NodeType.DOCUMENT_FRAGMENT_NODE:
-				// If node has more than one element child or has a Text node child.
-				const fragment = node as DocumentFragment;
-				if (fragment.firstElementChild !== fragment.lastElementChild) {
-					throwHierarchyRequestError(
-						'can not insert more than one element under a Document'
-					);
-				}
-				if (Array.from(fragment.childNodes).some((child) => isTextNode(child))) {
-					throwHierarchyRequestError('can not insert a Text node under a Document');
-				}
-				// Otherwise, if node has one element child and either parent has an element child
-				// that is not child or a doctype is following child.
-				if (
-					fragment.firstElementChild &&
-					((parentDocument.documentElement &&
-						parentDocument.documentElement !== (child as Node)) ||
-						(child &&
-							parentDocument.doctype &&
-							getNodeIndex(child) < getNodeIndex(parentDocument.doctype)))
-				) {
-					throwHierarchyRequestError(
-						'Document should contain at most one doctype, followed by at most one ' +
-							'element'
-					);
-				}
-				break;
-
-			// Element
-			case NodeType.ELEMENT_NODE:
-				// parent has an element child that is not child or a doctype is following child.
-				if (
-					(parentDocument.documentElement &&
-						parentDocument.documentElement !== (child as Node)) ||
-					(parentDocument.doctype &&
-						getNodeIndex(child) < getNodeIndex(parentDocument.doctype))
-				) {
-					throwHierarchyRequestError(
-						'Document should contain at most one doctype, followed by at most one ' +
-							'element'
-					);
-				}
-				break;
-
-			// DocumentType
-			case NodeType.DOCUMENT_TYPE_NODE:
-				// parent has a doctype child that is not child, or an element is preceding child.
-				if (
-					(parentDocument.doctype && parentDocument.doctype !== (child as Node)) ||
-					(parentDocument.documentElement &&
-						getNodeIndex(parentDocument.documentElement) < getNodeIndex(child))
-				) {
-					throwHierarchyRequestError(
-						'Document should contain at most one doctype, followed by at most one ' +
-							'element'
-					);
-				}
-				break;
-		}
-		// Note: The above statements differ from the pre-insert algorithm.
-	}
-
-	// 7. Let referenceChild be child’s next sibling.
+	// 2. Let referenceChild be child’s next sibling.
 	let referenceChild = child.nextSibling;
 
-	// 8. If referenceChild is node, then set referenceChild to node’s next sibling.
+	// 3. If referenceChild is node, then set referenceChild to node’s next sibling.
 	if (referenceChild === node) {
 		referenceChild = node.nextSibling;
 	}
 
-	// 9. Let previousSibling be child’s previous sibling.
+	// 4. Let previousSibling be child’s previous sibling.
 	const previousSibling = child.previousSibling;
 
-	// 10. Let removedNodes be the empty set.
+	// 5. Let removedNodes be the empty set.
 	let removedNodes: Node[] = [];
 
-	// Adopt node into parent’s node document.
-	// Note: the standard leaves adoption to insert, which happens after child is removed below. If
-	// node is in a tree, its removal record would then be queued after child has already been
-	// removed, giving it an incorrect previousSibling (see whatwg/dom#814). To avoid this, adopt
-	// node before child is removed.
+	// 6. Adopt node into parent’s node document.
 	adoptNode(node, getNodeDocument(parent));
 
-	// 11. If child’s parent is non-null:
+	// 7. If child’s parent is non-null:
 	if (child.parentNode !== null) {
-		// 11.1. Set removedNodes to « child ».
+		// 7.1. Set removedNodes to « child ».
 		removedNodes.push(child);
 
-		// 11.2. Remove child with suppressObservers set to true.
+		// 7.2. Remove child with suppressObservers set to true.
 		removeNode(child, true);
 	}
 	// Note: The above can only be false if child is node.
 
-	// 12. Let nodes be node’s children if node is a DocumentFragment node; otherwise « node ».
+	// 8. Let nodes be node’s children if node is a DocumentFragment node; otherwise « node ».
 	const nodes = isNodeOfType(node, NodeType.DOCUMENT_FRAGMENT_NODE)
 		? Array.from(node.childNodes)
 		: [node];
 
-	// 13. Insert node into parent before referenceChild with suppressObservers set to true.
+	// 9. Insert node into parent before referenceChild with suppressObservers set to true.
 	insertNode(node, parent, referenceChild, true);
 
-	// 14. Queue a tree mutation record for parent with nodes, removedNodes, previousSibling, and
+	// 10. Queue a tree mutation record for parent with nodes, removedNodes, previousSibling, and
 	// referenceChild.
 	queueMutationRecord('childList', parent, {
 		addedNodes: nodes,
@@ -713,7 +590,7 @@ export function replaceChildWithNode<TChild extends Node>(
 		previousSibling: previousSibling,
 	});
 
-	// 15. Return child.
+	// 11. Return child.
 	return child;
 }
 
@@ -1053,8 +930,8 @@ export function replaceChildren(thisObject: Node & ParentNode, nodes: (Node | st
 	// document.
 	const node = convertNodesIntoNode(nodes, getNodeDocument(thisObject));
 
-	// 2. Ensure pre-insert validity of node into this before null.
-	ensurePreInsertValidity(node, thisObject, null);
+	// 2. Ensure pre-insert validity given node, this, null, and this's children.
+	ensurePreInsertValidity(node, thisObject, null, Array.from(thisObject.childNodes));
 
 	// 3. Replace all with node within this.
 	replaceAllWithNode(node, thisObject);
@@ -1212,8 +1089,8 @@ export function insertNodeIntoRange(node: Node, range: Range): void {
 	// parent.
 	const parent = referenceNode === null ? startContainer : referenceNode.parentNode!;
 
-	// 6. Ensure pre-insert validity of node into parent before referenceNode.
-	ensurePreInsertValidity(node, parent, referenceNode);
+	// 6. Ensure pre-insert validity given node, parent, referenceNode, and « ».
+	ensurePreInsertValidity(node, parent, referenceNode, []);
 
 	// 7. If range's start node is a Text node, then set referenceNode to the result of splitting it
 	// with offset range's start offset.
