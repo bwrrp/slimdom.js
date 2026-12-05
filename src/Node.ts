@@ -170,6 +170,7 @@ export default abstract class Node {
 				// Process descendants
 				node.normalize();
 				node = nextNode;
+				++index;
 				continue;
 			}
 
@@ -181,7 +182,6 @@ export default abstract class Node {
 			// node, if any.
 			if (length === 0) {
 				removeNode(node);
-				--index;
 				node = nextNode;
 				continue;
 			}
