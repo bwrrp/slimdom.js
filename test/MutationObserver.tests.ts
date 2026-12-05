@@ -594,6 +594,54 @@ describe('MutationObserver', () => {
 		}
 	});
 
+	describe('callbacks', () => {
+		it('are called in the first microtask after the mutation', async () => {
+			const element = document.appendChild(document.createElement('element'));
+			const otherObserver = new slimdom.MutationObserver(callback);
+			observer.observe(element, { attributes: true });
+			otherObserver.observe(element, { attributes: true });
+			element.setAttribute('test', 'value');
+
+			await Promise.resolve();
+
+			expect(calls.length).toBe(2);
+			expect(calls[0].observer).toBe(observer);
+			expect(calls[1].observer).toBe(otherObserver);
+			otherObserver.disconnect();
+		});
+
+		it('report exceptions and still call the other callbacks', () => {
+			const microtasks: (() => void)[] = [];
+			const queueMicrotaskSpy = jest
+				.spyOn(globalThis, 'queueMicrotask')
+				.mockImplementation((microtask) => {
+					microtasks.push(microtask);
+				});
+			try {
+				const error = new Error('callback failed');
+				const throwingObserver = new slimdom.MutationObserver(() => {
+					throw error;
+				});
+				const element = document.appendChild(document.createElement('element'));
+				throwingObserver.observe(element, { attributes: true });
+				observer.observe(element, { attributes: true });
+				element.setAttribute('test', 'value');
+
+				// Notify mutation observers
+				expect(microtasks.length).toBe(1);
+				microtasks[0]();
+				expect(calls.length).toBe(1);
+
+				// Report the exception
+				expect(microtasks.length).toBe(2);
+				expect(microtasks[1]).toThrow(error);
+				throwingObserver.disconnect();
+			} finally {
+				queueMicrotaskSpy.mockRestore();
+			}
+		});
+	});
+
 	describe('asynchronous usage', () => {
 		let observer: slimdom.MutationObserver;
 		beforeEach(() => {
