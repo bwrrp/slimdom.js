@@ -76,7 +76,7 @@ This library is aimed at providing a lightweight and consistent experience for d
 
 Do not rely on the behavior or presence of any methods and properties not specified in the DOM standard. For example, do not use JavaScript array methods exposed on properties that should expose a NodeList and do not use Element as a constructor. This behavior is _not_ considered public API and may change without warning in a future release.
 
-This library implements the changes from [whatwg/dom#819][dom-adopt-pr], as the DOM specification as currently described has known bugs around adoption. It also deviates from the [DOM serialization algorithms][domparsing] that deal with assigning and resolving conflicts in namespace prefixes, as the specification has a number of bugs that currently remain unaddressed.
+This library deviates from the DOM specification to work around [whatwg/dom#1537][dom-adopt-bug], a known bug around adoption when inserting a node that is already a child of the same parent. It also deviates from the [DOM serialization algorithms][domparsing] that deal with assigning and resolving conflicts in namespace prefixes, as the specification has a number of bugs that currently remain unaddressed.
 
 As serializing XML using the `XMLSerializer` does not enforce well-formedness, you may instead want to use the `serializeToWellFormedString` function which does perform such checks.
 
@@ -142,7 +142,7 @@ The following features are missing simply because I have not yet had, or heard o
 -   Attributes on `ProcessingInstruction` (`hasAttributes` / `getAttributeNames` / `getAttribute` / `setAttribute` / `removeAttribute` / `toggleAttribute` / `hasAttribute`), which expose pseudo-attributes parsed from the data.
 
 [billion-laughs]: https://en.wikipedia.org/wiki/Billion_laughs_attack
-[dom-adopt-pr]: https://github.com/whatwg/dom/pull/819
+[dom-adopt-bug]: https://github.com/whatwg/dom/issues/1537
 [dom-treeadapter]: https://github.com/RReverser/dom-treeadapter
 [fontoxpath]: https://github.com/FontoXML/fontoxpath/
 [jsdom]: https://github.com/jsdom/jsdom
