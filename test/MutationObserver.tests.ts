@@ -192,6 +192,25 @@ describe('MutationObserver', () => {
 			];
 		},
 
+		'responds to replaceChildren with an existing child': (observer) => {
+			const parent = document.appendChild(document.createElement('parent'));
+			const first = parent.appendChild(document.createElement('first'));
+			const second = parent.appendChild(document.createElement('second'));
+			observer.observe(document, { childList: true, subtree: true });
+			parent.replaceChildren(second);
+
+			return [
+				{
+					type: 'childList',
+					target: parent,
+					addedNodes: [second],
+					removedNodes: [first, second],
+					nextSibling: null,
+					previousSibling: null,
+				},
+			];
+		},
+
 		'responds to moves (insertBefore)': (observer) => {
 			const comment = document.appendChild(document.createComment('comment'));
 			const element = document.appendChild(document.createElement('element'));
