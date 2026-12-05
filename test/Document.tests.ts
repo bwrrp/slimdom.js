@@ -455,5 +455,51 @@ describe('Document', () => {
 			expect(document.firstChild).toBe(comment);
 			expect(document.lastChild).toBe(pi);
 		});
+
+		it('can replace the doctype and the document element with an element', () => {
+			const doctype = document.appendChild(
+				document.implementation.createDocumentType('html', '', '')
+			);
+			const oldElement = document.appendChild(document.createElement('old'));
+			const newElement = document.createElement('new');
+
+			document.replaceChildren(newElement);
+
+			expect(doctype.parentNode).toBe(null);
+			expect(oldElement.parentNode).toBe(null);
+			expect(document.firstChild).toBe(newElement);
+			expect(document.lastChild).toBe(newElement);
+		});
+
+		it('can replace the document element with a comment and an element', () => {
+			const oldElement = document.appendChild(document.createElement('old'));
+			const comment = document.createComment('comment');
+			const newElement = document.createElement('new');
+
+			document.replaceChildren(comment, newElement);
+
+			expect(oldElement.parentNode).toBe(null);
+			expect(document.firstChild).toBe(comment);
+			expect(document.lastChild).toBe(newElement);
+		});
+
+		it('can not add two elements', () => {
+			document.appendChild(document.createElement('old'));
+			expect(() =>
+				document.replaceChildren(document.createElement('a'), document.createElement('b'))
+			).toThrow('HierarchyRequestError');
+		});
+
+		it('adopts nodes from another document', () => {
+			const otherDocument = new slimdom.Document();
+			const otherParent = otherDocument.createElement('parent');
+			const element = otherParent.appendChild(otherDocument.createElement('element'));
+
+			document.replaceChildren(element);
+
+			expect(otherParent.firstChild).toBe(null);
+			expect(element.ownerDocument).toBe(document);
+			expect(document.documentElement).toBe(element);
+		});
 	});
 });
