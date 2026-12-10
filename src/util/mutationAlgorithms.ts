@@ -1,5 +1,6 @@
 import { getContext } from '../context/Context';
 import queueMutationRecord from '../mutation-observer/queueMutationRecord';
+import { addTransientRegisteredObservers } from '../mutation-observer/RegisteredObservers';
 import { throwHierarchyRequestError, throwNotFoundError } from './errorHelpers';
 import { NodeType, isNodeOfType, isTextNode, isDocumentFragment } from './NodeType';
 import {
@@ -659,17 +660,8 @@ export function removeNode(node: Node, suppressObservers: boolean = false): void
 	// argument list.
 	// (custom elements not implemented)
 
-	// 19. For each inclusive ancestor inclusiveAncestor of parent, and then for each registered of
-	// inclusiveAncestor's registered observer list, if registered's options's subtree is true, then
-	// append a new transient registered observer whose observer is registered's observer, options
-	// is registered's options, and source is registered to node's registered observer list.
-	for (
-		let inclusiveAncestor: Node | null = parent;
-		inclusiveAncestor;
-		inclusiveAncestor = inclusiveAncestor.parentNode
-	) {
-		inclusiveAncestor._registeredObservers.appendTransientRegisteredObservers(node);
-	}
+	// 19. Add transient registered observers given node and parent.
+	addTransientRegisteredObservers(node, parent, context);
 
 	// 20. If suppress observers flag is unset, queue a tree mutation record for parent with « »,
 	// « node », oldPreviousSibling, and oldNextSibling
