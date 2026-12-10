@@ -46,6 +46,11 @@ describe('DOM mutations', () => {
 			expect(() => document.appendChild(text)).toThrow('HierarchyRequestError');
 		});
 
+		it('throws if inserting a CDATA section directly under the document', () => {
+			const cdata = document.createCDATASection('test');
+			expect(() => document.appendChild(cdata)).toThrow('HierarchyRequestError');
+		});
+
 		it('throws if inserting a doctype under something other than a document', () => {
 			const doctype = document.implementation.createDocumentType('html', '', '');
 			const fragment = document.createDocumentFragment();
@@ -55,6 +60,12 @@ describe('DOM mutations', () => {
 		it('throws if inserting a fragment would add a text node under a document', () => {
 			const fragment = document.createDocumentFragment();
 			fragment.appendChild(document.createTextNode('test'));
+			expect(() => document.appendChild(fragment)).toThrow('HierarchyRequestError');
+		});
+
+		it('throws if inserting a fragment would add a CDATA section under a document', () => {
+			const fragment = document.createDocumentFragment();
+			fragment.appendChild(document.createCDATASection('test'));
 			expect(() => document.appendChild(fragment)).toThrow('HierarchyRequestError');
 		});
 
@@ -190,6 +201,12 @@ describe('DOM mutations', () => {
 			expect(() => document.replaceChild(text, oldChild)).toThrow('HierarchyRequestError');
 		});
 
+		it('throws if inserting a CDATA section directly under the document', () => {
+			const cdata = document.createCDATASection('test');
+			const oldChild = document.appendChild(document.createComment(''));
+			expect(() => document.replaceChild(cdata, oldChild)).toThrow('HierarchyRequestError');
+		});
+
 		it('throws if inserting a doctype under something other than a document', () => {
 			const doctype = document.implementation.createDocumentType('html', '', '');
 			const fragment = document.createDocumentFragment();
@@ -201,6 +218,15 @@ describe('DOM mutations', () => {
 			const oldChild = document.appendChild(document.createComment(''));
 			const fragment = document.createDocumentFragment();
 			fragment.appendChild(document.createTextNode('test'));
+			expect(() => document.replaceChild(fragment, oldChild)).toThrow(
+				'HierarchyRequestError'
+			);
+		});
+
+		it('throws if inserting a fragment would add a CDATA section under a document', () => {
+			const oldChild = document.appendChild(document.createComment(''));
+			const fragment = document.createDocumentFragment();
+			fragment.appendChild(document.createCDATASection('test'));
 			expect(() => document.replaceChild(fragment, oldChild)).toThrow(
 				'HierarchyRequestError'
 			);
