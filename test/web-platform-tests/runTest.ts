@@ -124,7 +124,7 @@ export function resolveAssetPath(relativePath: string, htmlPath: string, rootPat
 /**
  * A script of a test file, and the file it comes from.
  */
-type TestScript = { code: string; filename: string };
+export type TestScript = { code: string; filename: string };
 
 /**
  * Returns the code of each script in the document, in document order, with the file it comes from.
@@ -216,56 +216,69 @@ function reportError(environment: StubEnvironment, error: unknown): void {
 	environment.onErrorCallbacks.forEach((cb) => cb({ error, message }));
 }
 
-export function runTest(
-	html: string,
+/**
+ * Runs the scripts of a test file and resolves with the failures of the tests that are not
+ * blocked, and of the harness. The result is empty if everything passed, or if the file has no
+ * test harness.
+ */
+export function executeTest(
+	document: slimdom.Document,
+	scripts: TestScript[],
 	htmlPath: string,
 	rootPath: string,
 	blockedTests: BlockedTests
-): void {
-	const document = parseTestFile(html, htmlPath);
-	const scripts = collectScripts(document, htmlPath, rootPath);
-
-	const title = (document as any).title || basename(htmlPath);
-
-	it(title, (done: Function) => {
+): Promise<string[]> {
+	return new Promise((resolve, reject) => {
 		// Jest gives each test file its own global object, so the stubs can go there
 		const environment = createStubEnvironment(document, htmlPath, rootPath, globalThis);
 
-		// Like a browser, run each script separately in the global scope (see environment.cjs)
-		scripts.forEach(({ code, filename }) => {
-			try {
-				(globalThis as any).runWebPlatformTestScript(code, filename);
-			} catch (error) {
-				reportError(environment, error);
+		// The harness can finish while the scripts run, for example when a script throws. It only
+		// calls the completion callbacks that exist at that point, so register as soon as the
+		// harness is there.
+		let harnessFound = false;
+		const registerCompletionCallback = () => {
+			if (harnessFound || !environment.global.add_completion_callback) {
+				return;
 			}
-		});
+			harnessFound = true;
+			environment.global.add_completion_callback(function (tests: any[], testStatus: any) {
+				const failures: string[] = [];
+				tests.forEach((test) => {
+					// Ignore results of blocked tests
+					if (getTestBlockReason(blockedTests, test.name) === null) {
+						if (test.status !== testStatus.OK) {
+							failures.push(`${test.name}: ${test.message}`);
+						}
+					}
+				});
+				if (testStatus.status !== testStatus.OK) {
+					failures.push(`Harness status ${testStatus.status}: ${testStatus.message}`);
+				}
+				resolve(failures);
+			});
+		};
 
-		if (!environment.global.add_completion_callback) {
-			// No test harness found, assume file is not really a test case
-			done();
+		// Like a browser, run each script separately in the global scope (see environment.cjs). An
+		// error goes to the error listeners of the harness. Without them, the test file fails.
+		try {
+			scripts.forEach(({ code, filename }) => {
+				try {
+					(globalThis as any).runWebPlatformTestScript(code, filename);
+				} catch (error) {
+					reportError(environment, error);
+				}
+				registerCompletionCallback();
+			});
+		} catch (error) {
+			reject(error);
 			return;
 		}
 
-		environment.global.add_completion_callback(function (tests: any[], testStatus: any) {
-			const errors: string[] = [];
-			tests.forEach((test) => {
-				// Ignore results of blocked tests
-				if (getTestBlockReason(blockedTests, test.name) === null) {
-					if (test.status !== testStatus.OK) {
-						errors.push(`${test.name}: ${test.message}`);
-					}
-				}
-			});
-			// The harness calls this from within the test file's scripts, so a failed expectation
-			// must go to done instead of being thrown
-			try {
-				expect(errors.join('\n')).toBe('');
-				expect(testStatus.status).toBe(testStatus.OK);
-				done();
-			} catch (error) {
-				done(error);
-			}
-		});
+		if (!harnessFound) {
+			// No test harness found, assume file is not really a test case
+			resolve([]);
+			return;
+		}
 
 		try {
 			environment.onLoadCallbacks.forEach((cb) => cb({}));
@@ -282,6 +295,23 @@ export function runTest(
 		} catch (error) {
 			reportError(environment, error);
 		}
+	});
+}
+
+export function runTest(
+	html: string,
+	htmlPath: string,
+	rootPath: string,
+	blockedTests: BlockedTests
+): void {
+	const document = parseTestFile(html, htmlPath);
+	const scripts = collectScripts(document, htmlPath, rootPath);
+
+	const title = (document as any).title || basename(htmlPath);
+
+	it(title, async () => {
+		const failures = await executeTest(document, scripts, htmlPath, rootPath, blockedTests);
+		expect(failures.join('\n')).toBe('');
 	});
 }
 
