@@ -1,7 +1,8 @@
 import * as slimdom from '../../src/index';
 
-// Some web platform tests are a bit slow
-jest.setTimeout(20000);
+// Some web platform tests are a bit slow. Leave the timeouts to the test harness, which allows up to
+// 60 seconds for a test file that asks for the long timeout.
+jest.setTimeout(65000);
 
 (slimdom.Document.prototype as any).getElementById = function getElementById(
 	this: slimdom.Node,

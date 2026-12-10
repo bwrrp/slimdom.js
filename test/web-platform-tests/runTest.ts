@@ -80,11 +80,29 @@ export function parseHtml(html: string): slimdom.Document {
 	return parse<SlimdomTreeAdapterMap>(html, { treeAdapter });
 }
 
+const HTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
+
+/**
+ * Gives each HTML meta element the name and content properties of HTMLMetaElement, which reflect
+ * its attributes. The test harness reads them, for example to find out whether a test needs the
+ * long timeout.
+ */
+function reflectMetaAttributes(document: slimdom.Document): void {
+	document.getElementsByTagNameNS(HTML_NAMESPACE, 'meta').forEach((meta) => {
+		Object.defineProperties(meta, {
+			name: { get: () => meta.getAttribute('name') ?? '' },
+			content: { get: () => meta.getAttribute('content') ?? '' },
+		});
+	});
+}
+
 /**
  * Parses a test file: XHTML files with the XML parser, all other files with the HTML parser.
  */
 export function parseTestFile(src: string, htmlPath: string): slimdom.Document {
-	return /\.xhtml$/.test(htmlPath) ? slimdom.parseXmlDocument(src) : parseHtml(src);
+	const document = /\.xhtml$/.test(htmlPath) ? slimdom.parseXmlDocument(src) : parseHtml(src);
+	reflectMetaAttributes(document);
+	return document;
 }
 
 export function resolveAssetPath(relativePath: string, htmlPath: string, rootPath: string): string {

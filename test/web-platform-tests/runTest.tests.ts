@@ -110,6 +110,20 @@ describe('wpt: runTest helpers', () => {
 			const document = parseTestFile('<Body>', 'test.html');
 			expect(document.getElementsByTagName('body')[0].localName).toBe('body');
 		});
+
+		it.each(['test.html', 'test.xhtml'])(
+			'gives meta elements the name and content of HTMLMetaElement in %s',
+			(path) => {
+				const document = parseTestFile(
+					'<html xmlns="http://www.w3.org/1999/xhtml"><head>' +
+						'<meta name="timeout" content="long"/><meta/></head></html>',
+					path
+				);
+				const metas = document.getElementsByTagName('meta') as any[];
+				expect([metas[0].name, metas[0].content]).toEqual(['timeout', 'long']);
+				expect([metas[1].name, metas[1].content]).toEqual(['', '']);
+			}
+		);
 	});
 
 	describe('collectScripts', () => {
