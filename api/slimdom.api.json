@@ -7688,6 +7688,36 @@
             },
             {
               "kind": "Property",
+              "canonicalReference": "slimdom!MutationObserver#_creationIndex:member",
+              "docComment": "/**\n * The creation index, which determines the order in which observers are notified.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "_creationIndex: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "number"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": false,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "_creationIndex",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              },
+              "isStatic": false,
+              "isProtected": false,
+              "isAbstract": false
+            },
+            {
+              "kind": "Property",
               "canonicalReference": "slimdom!MutationObserver#_nodes:member",
               "docComment": "/**\n * The list of nodes on which this observer is a RegisteredObserver's observer.\n */\n",
               "excerptTokens": [

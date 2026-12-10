@@ -578,6 +578,26 @@ describe('MutationObserver', () => {
 		});
 	}
 
+	describe('notification order', () => {
+		it('calls the callbacks in the order in which the observers were created', async () => {
+			const order: string[] = [];
+			const first = new slimdom.MutationObserver(() => order.push('first'));
+			const second = new slimdom.MutationObserver(() => order.push('second'));
+			const element1 = document.appendChild(document.createElement('element1'));
+			const element2 = element1.appendChild(document.createElement('element2'));
+			first.observe(element1, { attributes: true });
+			second.observe(element2, { attributes: true });
+
+			element2.setAttribute('test', 'value');
+			element1.setAttribute('test', 'value');
+			await waitForNextTask();
+
+			expect(order).toEqual(['first', 'second']);
+			first.disconnect();
+			second.disconnect();
+		});
+	});
+
 	describe('synchronous usage', () => {
 		for (const description of Object.keys(cases)) {
 			const testCase = cases[description];

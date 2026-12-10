@@ -65,30 +65,36 @@ export default class NotifySet {
 		// 1. Set the surrounding agent's mutation observer microtask queued to false.
 		this._mutationObserverMicrotaskQueued = false;
 
-		// 2. Let notifySet be a clone of the surrounding agent's mutation observers
-		const notifySet = Array.from(this._notifySet);
-		// Clear the notify set - for efficiency this set only tracks observers that have a
-		// non-empty queue
+		// 2. Let notifySet be the result of sorting the surrounding agent's pending mutation
+		// observers in ascending order, with a being less than b if a's creation index is less than
+		// b's creation index.
+		// (for efficiency, this implementation only tracks MutationObserver objects that have
+		// records queued)
+		const notifySet = Array.from(this._notifySet).sort(
+			(a, b) => a._creationIndex - b._creationIndex
+		);
+
+		// 3. Empty the surrounding agent's pending mutation observers.
 		this._notifySet.clear();
 
-		// 3. Let signalSet be a clone of the surrounding agent's signal slots.
-		// 4. Empty the surrounding agent's signal slots.
+		// 4. Let signalSet be a clone of the surrounding agent's signal slots.
+		// 5. Empty the surrounding agent's signal slots.
 		// (shadow dom not implemented)
 
-		// 5. For each mo of notifySet:
+		// 6. For each mo of notifySet:
 		// [HTML]
 		notifySet.forEach((mo) => {
 			queueMicrotaskWithAppropriateApi(
 				(mo: MutationObserver) => {
-					// 5.1. Let records be a clone of mo’s record queue.
-					// 5.2. Empty mo’s record queue.
+					// 6.1. Let records be a clone of mo’s record queue.
+					// 6.2. Empty mo’s record queue.
 					const records = mo.takeRecords();
 
-					// 5.3. For each node of mo's node list, remove all transient registered
+					// 6.3. For each node of mo's node list, remove all transient registered
 					// observers whose observer is mo from node's registered observer list.
 					removeTransientRegisteredObserversForObserver(mo);
 
-					// 5.4. If records is not empty, then invoke mo’s callback with « records, mo »,
+					// 6.4. If records is not empty, then invoke mo’s callback with « records, mo »,
 					// and mo. If this throws an exception, catch it, and report the exception.
 					// (A try/catch is not necessary here, as this microtask does nothing else and
 					// letting the exception through will likely cause the environment to report it)
@@ -101,7 +107,7 @@ export default class NotifySet {
 			);
 		});
 
-		// 6. For each slot of signalSet, fire an event named slotchange, with its bubbles attribute
+		// 7. For each slot of signalSet, fire an event named slotchange, with its bubbles attribute
 		// set to true, at slot.
 		// (shadow dom not implemented)
 	}
