@@ -27,6 +27,9 @@ const blocklist: Blocklist = {
 	'dom/historical-mutation-events.html': 'Events not implemented',
 	'dom/lists': 'DOMTokenList (Element#classList) not implemented',
 	'dom/nodes/attach-shadow-realm-after-adoption.html': 'iframe not supported',
+	'dom/nodes/attr-identity-preserved-across-gc.html':
+		'iframe and garbage collection not supported',
+	'dom/nodes/attr-realm-preserved-across-adoption.html': 'iframe not supported',
 	'dom/nodes/crashtests/adopt-shadow-host-with-live-collection.html':
 		'Shadow DOM not implemented',
 	'dom/nodes/crashtests/attribute-index-when-no-attributes.html':
