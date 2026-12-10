@@ -622,4 +622,62 @@ describe('MutationObserver', () => {
 			});
 		}
 	});
+
+	describe('transient registered observers', () => {
+		it('are removed the next time observers are notified, even without records', async () => {
+			const root = document.appendChild(document.createElement('root'));
+			const child = root.appendChild(document.createElement('child'));
+			observer.observe(root, { attributes: true, subtree: true });
+
+			root.removeChild(child);
+			await waitForNextTask();
+			child.setAttribute('test', 'value');
+			await waitForNextTask();
+
+			expect(callbackCalled).toBe(false);
+		});
+
+		it('report mutations in a removed subtree until then', () => {
+			const root = document.appendChild(document.createElement('root'));
+			const child = root.appendChild(document.createElement('child'));
+			observer.observe(root, { attributes: true, subtree: true });
+
+			root.removeChild(child);
+			child.setAttribute('test', 'value');
+
+			assertRecords(observer.takeRecords(), [
+				{ type: 'attributes', target: child, attributeName: 'test' },
+			]);
+		});
+
+		it('are all removed when the observer observes their source again', () => {
+			const root = document.appendChild(document.createElement('root'));
+			const other = document.createElement('other');
+			const child = root.appendChild(document.createElement('child'));
+			const otherChild = other.appendChild(document.createElement('otherChild'));
+			observer.observe(root, { attributes: true, subtree: true });
+			observer.observe(other, { attributes: true, subtree: true });
+
+			root.removeChild(child);
+			other.removeChild(otherChild);
+			observer.observe(root, { attributes: true, subtree: true });
+			child.setAttribute('test', 'value');
+
+			expect(observer.takeRecords()).toEqual([]);
+		});
+
+		it('use the source of a transient registered observer for nodes removed below it', () => {
+			const root = document.appendChild(document.createElement('root'));
+			const child = root.appendChild(document.createElement('child'));
+			const grandchild = child.appendChild(document.createElement('grandchild'));
+			observer.observe(root, { attributes: true, subtree: true });
+
+			root.removeChild(child);
+			child.removeChild(grandchild);
+			observer.observe(root, { attributes: true, subtree: true });
+			grandchild.setAttribute('test', 'value');
+
+			expect(observer.takeRecords()).toEqual([]);
+		});
+	});
 });

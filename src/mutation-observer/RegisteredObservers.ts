@@ -1,6 +1,7 @@
 import { MutationObserverInit, default as MutationObserver } from './MutationObserver';
 import { MutationRecordInit } from './MutationRecord';
 import RegisteredObserver from './RegisteredObserver';
+import { Context, getContext } from '../context/Context';
 import Node from '../Node';
 
 /**
@@ -131,29 +132,79 @@ export default class RegisteredObservers {
 	}
 
 	/**
-	 * Append transient registered observers for any registered observers whose options' subtree is
-	 * true.
+	 * Adds the transient registered observers that node gets for the registered observers of this
+	 * node, as part of "add transient registered observers".
 	 *
-	 * @param node - Node to append the transient registered observers to
+	 * @param node    - The node that was removed or moved
+	 * @param context - The context of node
 	 */
-	public appendTransientRegisteredObservers(node: Node): void {
-		this._registeredObservers.forEach((registeredObserver) => {
-			if (registeredObserver.options.subtree) {
-				node._registeredObservers.registerTransient(registeredObserver);
+	public addTransientRegisteredObserversTo(node: Node, context: Context): void {
+		// (continued from addTransientRegisteredObservers)
+		// For each registered of inclusiveAncestor's registered observer list:
+		this._registeredObservers.forEach((registered) => {
+			// 1. If registered's options["subtree"] is false, then continue.
+			if (!registered.options.subtree) {
+				return;
 			}
+
+			// 2. Let observer be registered's observer.
+			const observer = registered.observer;
+
+			// 3. Let source be registered's source if registered is a transient registered
+			// observer; otherwise registered.
+			const source = registered.source || registered;
+
+			// 4. If node's registered observer list contains a transient registered observer whose
+			// source is source, then continue.
+			if (node._registeredObservers._hasTransientWithSource(source)) {
+				return;
+			}
+
+			// 5. Append a new transient registered observer whose observer is observer, options is
+			// source's options, and source is source to node's registered observer list.
+			// 6. Append a weak reference to node to observer's transient node set.
+			// (the RegisteredObserver constructor adds the transient registered observer to
+			// observer._transients, which also tracks its node)
+			node._registeredObservers._registeredObservers.push(
+				new RegisteredObserver(observer, node, source.options, source)
+			);
+
+			// 7. Append observer to the surrounding agent's pending mutation observers.
+			context._notifySet.appendPendingObserver(observer);
+
+			// 8. Queue a mutation observer microtask.
+			context._notifySet.queueMutationObserverMicrotask();
 		});
 	}
 
 	/**
-	 * Appends a transient registered observer for the given registered observer.
+	 * Returns whether this list contains a transient registered observer whose source is source.
 	 *
-	 * @param source - The source registered observer
+	 * @param source - The source to look for
+	 *
+	 * @returns Whether such a transient registered observer exists
 	 */
-	public registerTransient(source: RegisteredObserver): void {
-		this._registeredObservers.push(
-			new RegisteredObserver(source.observer, this._node, source.options, source)
-		);
-		// Note that node is not added to the transient observer's observer's list of nodes.
+	public _hasTransientWithSource(source: RegisteredObserver): boolean {
+		return this._registeredObservers.some((registered) => registered.source === source);
+	}
+}
+
+/**
+ * To add transient registered observers given node (a node) and parent (a node), run these steps:
+ *
+ * @param node   - The node that was removed or moved
+ * @param parent - The former parent of node
+ */
+export function addTransientRegisteredObservers(node: Node, parent: Node): void {
+	const context = getContext(node);
+	// For each inclusive ancestor inclusiveAncestor of parent, and then for each registered of
+	// inclusiveAncestor's registered observer list:
+	for (
+		let inclusiveAncestor: Node | null = parent;
+		inclusiveAncestor;
+		inclusiveAncestor = inclusiveAncestor.parentNode
+	) {
+		inclusiveAncestor._registeredObservers.addTransientRegisteredObserversTo(node, context);
 	}
 }
 
@@ -180,7 +231,7 @@ export function removeTransientRegisteredObserversForSource(source: RegisteredOb
 	for (let i = source.observer._transients.length - 1; i >= 0; --i) {
 		const transientRegisteredObserver = source.observer._transients[i];
 		if (transientRegisteredObserver.source !== source) {
-			return;
+			continue;
 		}
 
 		transientRegisteredObserver.node._registeredObservers.removeTransientRegisteredObserver(
