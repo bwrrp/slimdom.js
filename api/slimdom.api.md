@@ -326,6 +326,7 @@ export class MutationObserver {
     constructor(callback: MutationCallback);
     // Warning: (ae-forgotten-export) The symbol "MutationCallback" needs to be exported by the entry point index.d.ts
     _callback: MutationCallback;
+    _creationIndex: number;
     disconnect(): void;
     _nodes: Node[];
     // Warning: (ae-forgotten-export) The symbol "MutationObserverInit" needs to be exported by the entry point index.d.ts
