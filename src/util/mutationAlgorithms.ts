@@ -661,7 +661,7 @@ export function removeNode(node: Node, suppressObservers: boolean = false): void
 	// (custom elements not implemented)
 
 	// 19. Add transient registered observers given node and parent.
-	addTransientRegisteredObservers(node, parent);
+	addTransientRegisteredObservers(node, parent, context);
 
 	// 20. If suppress observers flag is unset, queue a tree mutation record for parent with « »,
 	// « node », oldPreviousSibling, and oldNextSibling

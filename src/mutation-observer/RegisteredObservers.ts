@@ -1,7 +1,7 @@
 import { MutationObserverInit, default as MutationObserver } from './MutationObserver';
 import { MutationRecordInit } from './MutationRecord';
 import RegisteredObserver from './RegisteredObserver';
-import { Context, getContext } from '../context/Context';
+import { Context } from '../context/Context';
 import Node from '../Node';
 
 /**
@@ -192,11 +192,11 @@ export default class RegisteredObservers {
 /**
  * To add transient registered observers given node (a node) and parent (a node), run these steps:
  *
- * @param node   - The node that was removed or moved
- * @param parent - The former parent of node
+ * @param node    - The node that was removed or moved
+ * @param parent  - The former parent of node
+ * @param context - The context of node
  */
-export function addTransientRegisteredObservers(node: Node, parent: Node): void {
-	const context = getContext(node);
+export function addTransientRegisteredObservers(node: Node, parent: Node, context: Context): void {
 	// For each inclusive ancestor inclusiveAncestor of parent, and then for each registered of
 	// inclusiveAncestor's registered observer list:
 	for (
