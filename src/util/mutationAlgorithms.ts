@@ -79,7 +79,7 @@ function ensurePreInsertValidity(node: Node, parent: Node, child: Node | null): 
 
 	// 5. If either node is a Text node and parent is a document, or node is a doctype and parent is
 	// not a document, then throw a HierarchyRequestError.
-	if (isNodeOfType(node, NodeType.TEXT_NODE) && isNodeOfType(parent, NodeType.DOCUMENT_NODE)) {
+	if (isTextNode(node) && isNodeOfType(parent, NodeType.DOCUMENT_NODE)) {
 		throwHierarchyRequestError('can not insert a Text node under a Document');
 	}
 	if (
@@ -103,11 +103,7 @@ function ensurePreInsertValidity(node: Node, parent: Node, child: Node | null): 
 						'can not insert more than one element under a Document'
 					);
 				}
-				if (
-					Array.from(fragment.childNodes).some((child) =>
-						isNodeOfType(child, NodeType.TEXT_NODE)
-					)
-				) {
+				if (Array.from(fragment.childNodes).some((child) => isTextNode(child))) {
 					throwHierarchyRequestError('can not insert a Text node under a Document');
 				}
 				// Otherwise, if node has one element child and either parent has an element child,
@@ -591,7 +587,7 @@ export function replaceChildWithNode<TChild extends Node>(
 
 	// 5. If either node is a Text node and parent is a document, or node is a doctype and parent is
 	// not a document, then throw a HierarchyRequestError.
-	if (isNodeOfType(node, NodeType.TEXT_NODE) && isNodeOfType(parent, NodeType.DOCUMENT_NODE)) {
+	if (isTextNode(node) && isNodeOfType(parent, NodeType.DOCUMENT_NODE)) {
 		throwHierarchyRequestError('can not insert a Text node under a Document');
 	}
 	if (
@@ -615,11 +611,7 @@ export function replaceChildWithNode<TChild extends Node>(
 						'can not insert more than one element under a Document'
 					);
 				}
-				if (
-					Array.from(fragment.childNodes).some((child) =>
-						isNodeOfType(child, NodeType.TEXT_NODE)
-					)
-				) {
+				if (Array.from(fragment.childNodes).some((child) => isTextNode(child))) {
 					throwHierarchyRequestError('can not insert a Text node under a Document');
 				}
 				// Otherwise, if node has one element child and either parent has an element child
