@@ -133,7 +133,7 @@ function splitText(node: Text, offset: number): Text {
 	// 6. Let parent be node’s parent.
 	const parent = node.parentNode;
 
-	// 7. If parent is non-null, then:
+	// 7. If parent is not null:
 	if (parent !== null) {
 		// 7.1. Insert new node into parent before node’s next sibling.
 		insertNode(newNode, parent, node.nextSibling);

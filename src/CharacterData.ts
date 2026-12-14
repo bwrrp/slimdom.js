@@ -39,7 +39,7 @@ export default abstract class CharacterData
 	public set nodeValue(newValue: string | null) {
 		newValue = ifNullActAsIfEmptyString(newValue);
 
-		// Set an existing attribute value with this and new value.
+		// Replace data with node node, offset 0, count node's length, and data value.
 		replaceData(this, 0, this.length, newValue);
 	}
 
@@ -50,7 +50,7 @@ export default abstract class CharacterData
 	public set textContent(newValue: string | null) {
 		newValue = ifNullActAsIfEmptyString(newValue);
 
-		// Set an existing attribute value with this and new value.
+		// Replace data with node node, offset 0, count node's length, and data value.
 		replaceData(this, 0, this.length, newValue);
 	}
 
@@ -61,14 +61,16 @@ export default abstract class CharacterData
 		// (not necessary due to recursion)
 
 		// 2. Switch on this:
-		// Any other node - Return the result of locating a namespace prefix for its parent element,
-		// if its parent element is non-null, and null otherwise.
+		// Any other node
+		// 1. If this's parent element is null, then return null.
 		const parentElement = this.parentElement;
-		if (parentElement !== null) {
-			return parentElement.lookupPrefix(namespace);
+		if (parentElement === null) {
+			return null;
 		}
 
-		return null;
+		// 2. Return the result of locating a namespace prefix for this's parent element using
+		// namespace.
+		return parentElement.lookupPrefix(namespace);
 	}
 
 	public lookupNamespaceURI(prefix: string | null): string | null {

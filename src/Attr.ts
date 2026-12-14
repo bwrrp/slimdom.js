@@ -53,13 +53,14 @@ export default class Attr extends Node {
 		// (not necessary due to recursion)
 
 		// 2. Switch on this:
-		// Attr - Return the result of locating a namespace prefix for its element, if its element
-		// is non-null, and null otherwise.
-		if (this.ownerElement !== null) {
-			return this.ownerElement.lookupPrefix(namespace);
+		// Attr
+		// 1. If this's element is null, then return null.
+		if (this.ownerElement === null) {
+			return null;
 		}
 
-		return null;
+		// 2. Return the result of locating a namespace prefix for this's element using namespace.
+		return this.ownerElement.lookupPrefix(namespace);
 	}
 
 	public lookupNamespaceURI(prefix: string | null): string | null {

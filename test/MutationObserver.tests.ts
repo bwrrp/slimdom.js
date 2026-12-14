@@ -568,6 +568,43 @@ describe('MutationObserver', () => {
 
 			return null;
 		},
+
+		'records the correct siblings when appending the last child to its own parent': (
+			observer
+		) => {
+			const parent = document.createElement('parent');
+			const a = parent.appendChild(document.createElement('a'));
+			const b = parent.appendChild(document.createElement('b'));
+			observer.observe(parent, { childList: true });
+
+			parent.appendChild(b);
+
+			return [
+				{ type: 'childList', target: parent, removedNodes: [b], previousSibling: a },
+				{ type: 'childList', target: parent, addedNodes: [b], previousSibling: a },
+			];
+		},
+
+		'records a single record when replacing children with an existing child': (observer) => {
+			const parent = document.createElement('parent');
+			const a = parent.appendChild(document.createElement('a'));
+			const b = parent.appendChild(document.createElement('b'));
+			const c = parent.appendChild(document.createElement('c'));
+			observer.observe(parent, { childList: true });
+
+			parent.replaceChildren(b);
+
+			return [
+				{
+					type: 'childList',
+					target: parent,
+					addedNodes: [b],
+					removedNodes: [a, b, c],
+					previousSibling: null,
+					nextSibling: null,
+				},
+			];
+		},
 	};
 
 	// Mutation Observer callbacks run in a microtask, which run before normal tasks such as a
