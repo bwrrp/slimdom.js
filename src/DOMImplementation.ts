@@ -133,19 +133,19 @@ export default class DOMImplementation {
 		doctype.ownerDocument = doc;
 		doc.appendChild(doctype);
 
-		// 4. Append the result of creating an element given doc, html, and the HTML namespace, to
-		// doc.
+		// 4. Append the result of creating an element given doc, "html", and the HTML namespace,
+		// to doc.
 		const htmlElement = createElement(doc, 'html', HTML_NAMESPACE);
 		doc.appendChild(htmlElement);
 
-		// 5. Append the result of creating an element given doc, head, and the HTML namespace, to
-		// the html element created earlier.
+		// 5. Append the result of creating an element given doc, "head", and the HTML namespace,
+		// to the html element created earlier.
 		const headElement = createElement(doc, 'head', HTML_NAMESPACE);
 		htmlElement.appendChild(headElement);
 
 		// 6. If title is given:
 		if (title !== null) {
-			// 6.1. Append the result of creating an element given doc, title, and the HTML
+			// 6.1. Append the result of creating an element given doc, "title", and the HTML
 			// namespace, to the head element created earlier.
 			const titleElement = createElement(doc, 'title', HTML_NAMESPACE);
 			headElement.appendChild(titleElement);
@@ -155,8 +155,8 @@ export default class DOMImplementation {
 			titleElement.appendChild(doc.createTextNode(title));
 		}
 
-		// 7. Append the result of creating an element given doc, body, and the HTML namespace, to
-		// the html element created earlier.
+		// 7. Append the result of creating an element given doc, "body", and the HTML namespace,
+		// to the html element created earlier.
 		htmlElement.appendChild(createElement(doc, 'body', HTML_NAMESPACE));
 
 		// 8. doc’s origin is this’s associated document’s origin.

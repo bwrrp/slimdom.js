@@ -67,13 +67,15 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		// (not necessary due to recursion)
 
 		// 2. Switch on this:
-		// Document - Return the result of locating a namespace prefix for its document element, if
-		// its document element is non-null, and null otherwise.
-		if (this.documentElement !== null) {
-			return this.documentElement.lookupPrefix(namespace);
+		// Document
+		// 1. If this's document element is null, then return null.
+		if (this.documentElement === null) {
+			return null;
 		}
 
-		return null;
+		// 2. Return the result of locating a namespace prefix for this's document element using
+		// namespace.
+		return this.documentElement.lookupPrefix(namespace);
 	}
 
 	public lookupNamespaceURI(prefix: string | null): string | null {
@@ -193,23 +195,18 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		// lowercase.
 		// (html documents not implemented)
 
-		// 3. Let is be the value of is member of options, or null if no such member exists.
+		// 3. Let is be null.
+		// 4. If options is a dictionary and options["is"] exists, then set is to it.
 		// (custom elements not implemented)
 
-		// 4. Let namespace be the HTML namespace, if this is an HTML document or
-		// this’s content type is "application/xhtml+xml", and null otherwise.
+		// 5. Let namespace be the HTML namespace, if this is an HTML document or this’s content
+		// type is "application/xhtml+xml"; otherwise null.
 		// (html documents not implemented)
 		const namespace: string | null = null;
 
-		// 5. Let element be the result of creating an element given this, localName,
-		// namespace, null, is, and with the synchronous custom elements flag set.
-		const element = createElement(this, localName, namespace, null);
-
-		// 6. If is is non-null, then set an attribute value for element using "is" and is.
-		// (custom elements not implemented)
-
-		// 7. Return element.
-		return element;
+		// 6. Return the result of creating an element given this, localName, namespace, null, is,
+		// and true.
+		return createElement(this, localName, namespace, null);
 	}
 
 	/**
@@ -376,8 +373,7 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		}
 
 		// 2. If node is a shadow root, then throw a HierarchyRequestError.
-		// 3. If node is a DocumentFragment node and its host is non-null, then return node.
-		// Note: unfortunately this does not throw for web compatibility.
+		// 3. If node is a DocumentFragment node whose host is non-null, then return.
 		// (shadow dom and HTML templates not implemented)
 
 		// 4. Adopt node into this.
