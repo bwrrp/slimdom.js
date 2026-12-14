@@ -309,13 +309,13 @@ export default abstract class Node {
 			node1 = attr1.ownerElement;
 		}
 
-		// 5. If node2 is an attribute, then:
+		// 5. If node2 is an attribute:
 		if (isAttrNode(node2)) {
 			// 5.1. Set attr2 to node2 and node2 to attr2's element.
 			attr2 = node2;
 			node2 = attr2.ownerElement;
 
-			// 5.2. If attr1 and node1 are non-null, and node2 is node1, then:
+			// 5.2. If attr1 and node1 are non-null, and node2 is node1:
 			if (attr1 !== null && node1 !== null && node2 === node1) {
 				// 5.2.1. For each attr in node2’s attribute list:
 				for (const attr of (node2 as Element).attributes) {

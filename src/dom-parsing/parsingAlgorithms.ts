@@ -611,7 +611,7 @@ function normalizeLineEndings(input: string): string {
 }
 
 function appendParsedNode(parent: Node, child: Node): void {
-	// We can bypass all of the pre-insertion checks as the parser guarantees that we won't try any
+	// We can bypass all of the pre-insert checks as the parser guarantees that we won't try any
 	// invalid combinations of node types here, that there is at most a single doctype and that that
 	// doctype is parsed before any elements. Other constraints, such as not having text at the root
 	// and not having more than one root element, are covered in the parse loop. We can also bypass

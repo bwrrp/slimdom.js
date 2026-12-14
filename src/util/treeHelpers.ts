@@ -54,6 +54,7 @@ export function getInclusiveAncestors(node: Node): Node[] {
  * @returns The node document for node
  */
 export function getNodeDocument(node: Node): Document {
+	// A document's node document is itself.
 	if (isNodeOfType(node, NodeType.DOCUMENT_NODE)) {
 		return node as Document;
 	}
@@ -120,10 +121,10 @@ export function getListOfElementsWithQualifiedName(qualifiedName: string, root: 
 		const element = node as Element;
 
 		if (
-			// 1. If qualifiedName is "*" (U+002A), return a HTMLCollection rooted at root, whose
+			// 1. If qualifiedName is U+002A (*), then return an HTMLCollection rooted at root, whose
 			// filter matches only descendant elements.
 			qualifiedName === '\u002a' ||
-			// 2. Otherwise, if root’s node document is an HTML document, return a HTMLCollection
+			// 2. Otherwise, if root’s node document is an HTML document, return an HTMLCollection
 			// rooted at root, whose filter matches the following descendant elements:
 			//    - Whose namespace is the HTML namespace and whose qualified name is qualifiedName,
 			//      in ASCII lowercase.
@@ -131,7 +132,7 @@ export function getListOfElementsWithQualifiedName(qualifiedName: string, root: 
 			//      qualifiedName.
 			// (html documents not implemented)
 
-			// 3. Otherwise, return a HTMLCollection rooted at root, whose filter matches descendant
+			// 3. Otherwise, return an HTMLCollection rooted at root, whose filter matches descendant
 			// elements whose qualified name is qualifiedName.
 			element.nodeName === qualifiedName
 		) {
@@ -157,7 +158,7 @@ export function getListOfElementsWithNamespaceAndLocalName(
 	localName: string,
 	root: Node
 ): Element[] {
-	// 1. If namespace is the empty string, set it to null.
+	// 1. If namespace is the empty string, then set it to null.
 	if (namespace === '') {
 		namespace = null;
 	}
@@ -171,14 +172,14 @@ export function getListOfElementsWithNamespaceAndLocalName(
 		const element = node as Element;
 
 		if (
-			// 2. If both namespace and localName are "*" (U+002A), return a HTMLCollection
+			// 2. If both namespace and localName are U+002A (*), then return an HTMLCollection
 			//    rooted at root, whose filter matches descendant elements.
-			// 3. Otherwise, if namespace is "*" (U+002A), return a HTMLCollection rooted at
-			//    root, whose filter matches descendant elements whose local name is localName.
-			// 4. Otherwise, if localName is "*" (U+002A), return a HTMLCollection rooted at
-			//    root, whose filter matches descendant elements whose namespace is namespace.
-			// 5. Otherwise, return a HTMLCollection rooted at root, whose filter matches
-			//    descendant elements whose namespace is namespace and local name is localName.
+			// 3. If namespace is U+002A (*), then return an HTMLCollection rooted at root, whose
+			//    filter matches descendant elements whose local name is localName.
+			// 4. If localName is U+002A (*), then return an HTMLCollection rooted at root, whose
+			//    filter matches descendant elements whose namespace is namespace.
+			// 5. Return an HTMLCollection rooted at root, whose filter matches descendant elements
+			//    whose namespace is namespace and local name is localName.
 			(namespace === '\u002a' || element.namespaceURI === namespace) &&
 			(localName === '\u002a' || element.localName === localName)
 		) {

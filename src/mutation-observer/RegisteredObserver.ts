@@ -91,7 +91,7 @@ export default class RegisteredObserver {
 		// does not contain name or namespace is non-null
 		// (attributeFilter not implemented)
 
-		// type is "characterData" and options["characterData"] is not true
+		// type is "characterData" and options["characterData"] either does not exist or is false
 		if (type === 'characterData' && !this.options.characterData) {
 			return;
 		}

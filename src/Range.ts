@@ -197,7 +197,7 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 	const originalEndNode = range.endContainer;
 	const originalEndOffset = range.endOffset;
 
-	// 4. If original start node is original end node and it is a CharacterData node, then:
+	// 4. If original start node is original end node and it is a CharacterData node:
 	if (originalStartNode === originalEndNode && isCharacterDataNode(originalStartNode)) {
 		// 4.1. Let clone be a clone of original start node.
 		const clone = originalStartNode.cloneNode();
@@ -330,7 +330,7 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 		newOffset = 1 + getNodeIndex(referenceNode);
 	}
 
-	// 15. If first partially contained child is a CharacterData node, then:
+	// 15. If first partially contained child is a CharacterData node:
 	if (
 		firstPartiallyContainedChild !== null &&
 		isCharacterDataNode(firstPartiallyContainedChild)
@@ -401,7 +401,7 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 		}
 	});
 
-	// 18. If last partially contained child is a CharacterData node, then:
+	// 18. If last partially contained child is a CharacterData node:
 	if (lastPartiallyContainedChild && isCharacterDataNode(lastPartiallyContainedChild)) {
 		// Note: In this case, last partially contained child is original end node.
 

@@ -27,16 +27,11 @@ export default function createElementNS(
 		localName,
 	} = validateAndExtract(namespace, qualifiedName);
 
-	// 2. Let is be the value of is member of options, or null if no such member exists.
+	// 2. Let is be null.
+	// 3. If options is a dictionary and options["is"] exists, then set is to it.
 	// (custom elements not implemented)
 
-	// 3. Let element be the result of creating an element given document, localName, namespace,
-	// prefix, is, and with the synchronous custom elements flag set.
-	const element = createElement(document, localName, validatedNamespace, prefix);
-
-	// 4. If is is non-null, then set an attribute value for element using "is" and is.
-	// (custom elements not implemented)
-
-	// 5. Return element.
-	return element;
+	// 4. Return the result of creating an element given document, localName, namespace, prefix,
+	// is, and true.
+	return createElement(document, localName, validatedNamespace, prefix);
 }

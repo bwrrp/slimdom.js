@@ -88,10 +88,10 @@ export default class NotifySet {
 					// observers whose observer is mo from node's registered observer list.
 					removeTransientRegisteredObserversForObserver(mo);
 
-					// 6.4. If records is not empty, then invoke mo’s callback with « records, mo »,
-					// and mo. If this throws an exception, catch it, and report the exception.
-					// (A try/catch is not necessary here, as this microtask does nothing else and
-					// letting the exception through will likely cause the environment to report it)
+					// 6.4. If records is not empty, then invoke mo’s callback with « records, mo »
+					// and "report", and with callback this value mo.
+					// (Reporting is left to the environment: this microtask does nothing else, so
+					// letting an exception through will likely cause the environment to report it)
 					if (records.length > 0) {
 						mo._callback(records, mo);
 					}

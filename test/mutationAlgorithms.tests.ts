@@ -129,6 +129,17 @@ describe('DOM mutations', () => {
 			expect(() => document.insertBefore(element, element)).toThrow('HierarchyRequestError');
 		});
 
+		it('adopts the children of a fragment from another document, but not the fragment', () => {
+			const otherDocument = new slimdom.Document();
+			const fragment = otherDocument.createDocumentFragment();
+			const child = fragment.appendChild(otherDocument.createElement('child'));
+			const parent = document.createElement('parent');
+			parent.appendChild(fragment);
+			expect(parent.firstChild).toBe(child);
+			expect(child.ownerDocument).toBe(document);
+			expect(fragment.ownerDocument).toBe(otherDocument);
+		});
+
 		describe('effect on ranges', () => {
 			let range: slimdom.Range;
 			beforeEach(() => {
@@ -145,6 +156,18 @@ describe('DOM mutations', () => {
 				parent.insertBefore(document.createTextNode('test'), child);
 				expect(range.startContainer).toBe(parent);
 				expect(range.startOffset).toBe(2);
+			});
+
+			it('updates ranges as if a node is removed before it is inserted', () => {
+				const parent = document.createElement('parent');
+				parent.appendChild(document.createElement('a'));
+				const b = parent.appendChild(document.createElement('b'));
+				const c = parent.appendChild(document.createElement('c'));
+				range.setStart(parent, 2);
+				range.collapse(true);
+				parent.insertBefore(c, b);
+				expect(range.startContainer).toBe(parent);
+				expect(range.startOffset).toBe(3);
 			});
 		});
 	});

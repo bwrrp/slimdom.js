@@ -64,7 +64,7 @@ export function validateAndExtract(
 	// 4. Let localName be qualifiedName.
 	let localName = qualifiedName;
 
-	// 5. If qualifiedName contains a U+003A (:), then:
+	// 5. If qualifiedName contains a U+003A (:):
 	const index = qualifiedName.indexOf(':');
 	if (index >= 0) {
 		// 5.1. Let splitResult be the result of running strictly split given qualifiedName and
