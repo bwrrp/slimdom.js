@@ -2,6 +2,7 @@ import MutationRecord from './MutationRecord';
 import NotifySet from './NotifyList';
 import RegisteredObserver from './RegisteredObserver';
 import Node from '../Node';
+import { WeakRef } from '../context/WeakRef';
 import { expectArity } from '../util/errorHelpers';
 import { asObject } from '../util/typeHelpers';
 
@@ -58,9 +59,10 @@ export default class MutationObserver {
 	public _callback: MutationCallback;
 
 	/**
-	 * The list of nodes on which this observer is a RegisteredObserver's observer.
+	 * The node list (a list of weak references to nodes) on which this observer is a
+	 * RegisteredObserver's observer.
 	 */
-	public _nodes: Node[] = [];
+	public _nodes: WeakRef<Node>[] = [];
 
 	/**
 	 * The list of MutationRecord objects collected so far.
@@ -84,14 +86,9 @@ export default class MutationObserver {
 		expectArity(arguments, 1);
 		callback = asObject(callback, Function);
 
-		// 1. Let mo be a new MutationObserver object whose callback is callback.
+		// The new MutationObserver(callback) constructor steps are to set this's callback to
+		// callback.
 		this._callback = callback;
-
-		// 2. Append mo to mo's relevant agent's mutation observers.
-		// (for efficiency, this implementation only tracks MutationObserver objects that have
-		// records queued)
-
-		// 3. Return mo.
 	}
 
 	/**
@@ -175,7 +172,7 @@ export default class MutationObserver {
 	disconnect() {
 		// 1. For each node of this’s node list, remove any registered observer from
 		// node's registered observer list for which this is the observer.
-		this._nodes.forEach((node) => node._registeredObservers.removeForObserver(this));
+		this._nodes.forEach((ref) => ref.deref()?._registeredObservers.removeForObserver(this));
 		this._nodes.length = 0;
 
 		// 2. Empty this’s record queue.

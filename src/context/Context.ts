@@ -78,9 +78,9 @@ export class DefaultContext implements Context {
 	public document!: Document;
 
 	/**
-	 * The NotifyList instance is shared between all MutationObserver objects. It holds references
-	 * to all MutationObserver instances that have collected records, and is responsible for
-	 * invoking their callbacks when control returns to the event loop.
+	 * The NotifyList instance is shared between all MutationObserver objects. It holds the pending
+	 * mutation observers (all MutationObserver instances that have collected records), and is
+	 * responsible for invoking their callbacks when control returns to the event loop.
 	 */
 	public _notifySet: NotifySet = new NotifySet();
 

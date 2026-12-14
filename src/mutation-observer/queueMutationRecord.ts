@@ -79,6 +79,7 @@ export default function queueMutationRecord(type: string, target: Node, data: Mu
 		}
 
 		// 4.2. Enqueue record to observer’s record queue.
+		// 4.3. Append observer to the surrounding agent's pending mutation observers.
 		context._notifySet.appendRecord(observer, record);
 	});
 

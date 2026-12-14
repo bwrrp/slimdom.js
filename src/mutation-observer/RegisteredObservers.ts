@@ -2,6 +2,7 @@ import { MutationObserverInit, default as MutationObserver } from './MutationObs
 import { MutationRecordInit } from './MutationRecord';
 import RegisteredObserver from './RegisteredObserver';
 import Node from '../Node';
+import { createWeakRef } from '../context/WeakRef';
 
 /**
  * Each node has an associated list of registered observers.
@@ -53,8 +54,8 @@ export default class RegisteredObservers {
 			// 8.1. Append a new registered observer whose observer is this and
 			// options is options to target's registered observer list.
 			this._registeredObservers.push(new RegisteredObserver(observer, this._node, options));
-			// 8.2. Append target to this's node list.
-			observer._nodes.push(this._node);
+			// 8.2. Append a weak reference to target to this's node list.
+			observer._nodes.push(createWeakRef(this._node));
 		}
 	}
 
