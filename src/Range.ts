@@ -340,8 +340,8 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 		const clone = firstPartiallyContainedChild.cloneNode();
 
 		// 15.2. Set the data of clone to the result of substringing data with node original start
-		// node, offset original start offset, and count original start node’s length minus original
-		// start offset.
+		// node, offset original start offset, and count original start node’s length − original start
+		// offset.
 		clone.data = firstPartiallyContainedChild.substringData(
 			originalStartOffset,
 			firstPartiallyContainedChild.length - originalStartOffset
@@ -352,7 +352,7 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 
 		if (!isClone) {
 			// 15.4 Replace data with node original start node, offset original start offset, count
-			// original start node's length minus original start offset, and data the empty string.
+			// original start node's length − original start offset, and data the empty string.
 			// (step not used when cloning contents)
 			firstPartiallyContainedChild.replaceData(
 				originalStartOffset,
@@ -896,8 +896,8 @@ export default class Range implements AbstractRange {
 		}
 
 		// 7. If original start node is a CharacterData node, then replace data with node original
-		// start node, offset original start offset, count original start node's length minus
-		// original start offset, data the empty string.
+		// start node, offset original start offset, count original start node's length − original
+		// start offset, data the empty string.
 		if (isCharacterDataNode(originalStartNode)) {
 			originalStartNode.replaceData(
 				originalStartOffset,

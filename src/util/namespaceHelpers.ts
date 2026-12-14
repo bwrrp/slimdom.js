@@ -61,14 +61,18 @@ export function validateAndExtract(
 	// 3. Let prefix be null.
 	let prefix: string | null = null;
 
-	// 4.  Let localName be qualifiedName.
+	// 4. Let localName be qualifiedName.
 	let localName = qualifiedName;
 
-	// 5. If qualifiedName contains a ":" (U+003A), then split the string on it and set prefix to
-	// the part before and localName to the part after.
+	// 5. If qualifiedName contains a U+003A (:), then:
 	const index = qualifiedName.indexOf(':');
 	if (index >= 0) {
+		// 5.1. Let splitResult be the result of running strictly split given qualifiedName and
+		// U+003A (:).
+		// (qualifiedName was validated as a QName, so it contains exactly one colon here)
+		// 5.2. Set prefix to splitResult[0].
 		prefix = qualifiedName.substring(0, index);
+		// 5.3. Set localName to splitResult[1].
 		localName = qualifiedName.substring(index + 1);
 	}
 

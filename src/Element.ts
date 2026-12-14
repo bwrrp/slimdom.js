@@ -720,7 +720,7 @@ export function createElement(
 }
 
 /**
- * To get an attribute by name given a qualifiedName and element element, run these steps:
+ * To get an attribute by name given a string qualifiedName and an element element:
  *
  * @param qualifiedName - The qualified name of the attribute to get
  * @param element       - The element to get the attribute on
@@ -738,8 +738,8 @@ function getAttributeByName(qualifiedName: string, element: Element): Attr | nul
 }
 
 /**
- * To get an attribute by namespace and local name given a namespace, localName, and element
- * element, run these steps:
+ * To get an attribute by namespace and local name given null or a string namespace, a string
+ * localName, and an element element:
  *
  * @param namespace - Namespace for the attribute
  * @param localName - Local name for the attribute
@@ -767,7 +767,7 @@ function getAttributeByNamespaceAndLocalName(
 }
 
 /**
- * To set an attribute given an attr and element, run these steps:
+ * To set an attribute given an attribute attr and an element element:
  *
  * @param attr    - The new attribute to set
  * @param element - The element to set attr on
@@ -803,8 +803,9 @@ function setAttribute(attr: Attr, element: Element): Attr | null {
 }
 
 /**
- * To set an attribute value for an element element using a localName and value, and an optional
- * prefix, and namespace, run these steps:
+ * To set an attribute value given an element element, a string localName, a string value, an
+ * optional null or string prefix (default null), and an optional null or string namespace (default
+ * null):
  *
  * @param element   - Element to set the attribute value on
  * @param localName - Local name of the attribute
@@ -819,15 +820,11 @@ function setAttributeValue(
 	prefix: string | null,
 	namespace: string | null
 ): void {
-	// 1. If prefix is not given, set it to null.
-	// 2. If namespace is not given, set it to null.
-	// (handled by default values)
-
-	// 3. Let attribute be the result of getting an attribute given namespace, localName, and
+	// 1. Let attribute be the result of getting an attribute given namespace, localName, and
 	// element.
 	const attribute = getAttributeByNamespaceAndLocalName(namespace, localName, element);
 
-	// 4. If attribute is null, create an attribute whose namespace is namespace, namespace prefix
+	// 2. If attribute is null, create an attribute whose namespace is namespace, namespace prefix
 	// is prefix, local name is localName, value is value, and node document is element’s node
 	// document, then append this attribute to element, and then return.
 	if (attribute === null) {
@@ -838,12 +835,12 @@ function setAttributeValue(
 		return;
 	}
 
-	// 5. Change attribute to value.
+	// 3. Change attribute to value.
 	changeAttribute(attribute, value);
 }
 
 /**
- * To remove an attribute by name given a qualifiedName and element element, run these steps:
+ * To remove an attribute by name given a string qualifiedName and an element element:
  *
  * @param qualifiedName - Qualified name of the attribute
  * @param element       - The element to remove the attribute from
@@ -864,8 +861,8 @@ function removeAttributeByName(qualifiedName: string, element: Element): Attr | 
 }
 
 /**
- * To remove an attribute by namespace and local name given a namespace, localName, and element
- * element, run these steps:
+ * To remove an attribute by namespace and local name given null or a string namespace, a string
+ * localName, and an element element:
  *
  * @param namespace - The namespace of the attribute
  * @param localName - The local name of the attribute

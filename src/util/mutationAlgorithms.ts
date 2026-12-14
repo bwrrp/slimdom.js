@@ -578,7 +578,7 @@ export function preRemoveChild<TChild extends Node>(child: TChild, parent: Node)
  * @param suppressObservers - Whether to skip enqueueing a mutation record for this mutation
  */
 export function removeNode(node: Node, suppressObservers: boolean = false): void {
-	// 1. Let parent be node's parent
+	// 1. Let parent be node's parent.
 	// 2. Assert: parent is non-null.
 	const parent = node.parentNode!;
 
@@ -1046,13 +1046,12 @@ export function insertNodeIntoRange(node: Node, range: Range): void {
 		removeNode(node);
 	}
 
-	// 10. Let newOffset be parent's length if referenceNode is null, and referenceNode's index
-	// otherwise.
+	// 10. Let newOffset be parent's length if referenceNode is null; otherwise referenceNode's
+	// index.
 	let newOffset =
 		referenceNode === null ? determineLengthOfNode(parent) : getNodeIndex(referenceNode);
 
-	// 11. Increase newOffset by node's length if node is a DocumentFragment node, and one
-	// otherwise.
+	// 11. Increase newOffset by node's length if node is a DocumentFragment node; otherwise 1.
 	if (isNodeOfType(node, NodeType.DOCUMENT_FRAGMENT_NODE)) {
 		newOffset += determineLengthOfNode(node);
 	} else {
