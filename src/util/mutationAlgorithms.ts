@@ -1,12 +1,22 @@
 import { getContext } from '../context/Context';
 import queueMutationRecord from '../mutation-observer/queueMutationRecord';
 import { throwHierarchyRequestError, throwNotFoundError } from './errorHelpers';
-import { NodeType, isNodeOfType, isTextNode, isDocumentFragment } from './NodeType';
+import {
+	NodeType,
+	isNodeOfType,
+	isTextNode,
+	isDocumentFragment,
+	isElement,
+	isCharacterDataNode,
+	isDocument,
+	isDocumentType,
+} from './NodeType';
 import {
 	getNodeDocument,
 	getNodeIndex,
 	forEachInclusiveDescendant,
 	determineLengthOfNode,
+	getRootOfNode,
 } from './treeHelpers';
 import { insertIntoChildren, removeFromChildren } from './treeMutations';
 import Document from '../Document';
@@ -324,6 +334,193 @@ export function appendNode<TNode extends Node>(node: TNode, parent: Node): TNode
 }
 
 /**
+ * The live range pre-remove steps given a node node, are as follows:
+ *
+ * @param node - The node being removed
+ */
+function runLiveRangePreRemoveSteps(node: Node): void {
+	// 1. Let parent be node’s parent.
+	// 2. Assert: parent is not null.
+	const parent = node.parentNode!;
+
+	// 3. Let index be node’s index.
+	const index = getNodeIndex(node);
+
+	const context = getContext(node);
+	context.forEachRange((range) => {
+		// 4. For each live range whose start node is an inclusive descendant of node, set its start
+		// to (parent, index).
+		if (node.contains(range.startContainer)) {
+			range.startContainer = parent;
+			range.startOffset = index;
+		}
+
+		// 5. For each live range whose end node is an inclusive descendant of node, set its end to
+		// (parent, index).
+		if (node.contains(range.endContainer)) {
+			range.endContainer = parent;
+			range.endOffset = index;
+		}
+
+		// 6. For each live range whose start node is parent and start offset is greater than index,
+		// decrease its start offset by one.
+		if (range.startContainer === parent && range.startOffset > index) {
+			range.startOffset -= 1;
+		}
+
+		// 7. For each live range whose end node is parent and end offset is greater than index,
+		// decrease its end offset by one.
+		if (range.endContainer === parent && range.endOffset > index) {
+			range.endOffset -= 1;
+		}
+	});
+}
+
+/**
+ * To move a node node into a node newParent before a node-or-null child:
+ *
+ * @param node      - The node to move
+ * @param newParent - The parent to move node into
+ * @param child     - The child before which to move node, or null to move to the end of newParent
+ */
+export function moveNode(node: Node, newParent: Node, child: Node | null): void {
+	// 1. If newParent’s shadow-including root is not the same as node’s shadow-including root, then
+	// throw a "HierarchyRequestError" DOMException.
+	// Note: This has the side effect of ensuring that a move is only performed if newParent’s
+	// connected is node’s connected.
+	if (getRootOfNode(newParent) !== getRootOfNode(node)) {
+		throwHierarchyRequestError('The node to move and the new parent must be in the same tree');
+	}
+
+	// 2. If node is a host-including inclusive ancestor of newParent, then throw a
+	// "HierarchyRequestError" DOMException.
+	if (node.contains(newParent)) {
+		throwHierarchyRequestError('The node to move must not be an ancestor of its new parent');
+	}
+
+	// 3. If child is non-null and its parent is not newParent, then throw a "NotFoundError"
+	// DOMException.
+	if (child !== null && child.parentNode !== newParent) {
+		throwNotFoundError('The child before which to move must be a child of the new parent');
+	}
+
+	// 4. If node is not an Element or a CharacterData node, then throw a "HierarchyRequestError"
+	// DOMException.
+	if (!isElement(node) && !isCharacterDataNode(node)) {
+		throwHierarchyRequestError('The node to move must be an element or character data node');
+	}
+
+	// 5. If node is a Text node and newParent is a document, then throw a "HierarchyRequestError"
+	// DOMException.
+	if (isTextNode(node) && isDocument(newParent)) {
+		throwHierarchyRequestError('A text node can not be moved under a document');
+	}
+
+	// 6. If newParent is a document, node is an Element node, and either newParent has an element
+	// child, child is a doctype, or child is non-null and a doctype is following child then throw a
+	// "HierarchyRequestError" DOMException.
+	if (isDocument(newParent) && isElement(node)) {
+		if (newParent.documentElement) {
+			throwHierarchyRequestError('The new parent already has a document element');
+		}
+		if (child && isDocumentType(child)) {
+			throwHierarchyRequestError('An element can not be moved before a doctype');
+		}
+		if (child && newParent.doctype && getNodeIndex(newParent.doctype) > getNodeIndex(child)) {
+			throwHierarchyRequestError('An element can not be moved before a doctype');
+		}
+	}
+
+	// 7. Let oldParent be node’s parent.
+	// 8. Assert: oldParent is non-null.
+	const oldParent = node.parentNode!;
+
+	// 9. Run the live range pre-remove steps, given node.
+	runLiveRangePreRemoveSteps(node);
+
+	// 10. For each NodeIterator object iterator whose root’s node document is node’s node document,
+	// run the NodeIterator pre-remove steps given node and iterator.
+	// (NodeIterator not implemented)
+
+	// 11. Let oldPreviousSibling be node’s previous sibling.
+	const oldPreviousSibling = node.previousSibling;
+
+	// 12. Let oldNextSibling be node’s next sibling.
+	const oldNextSibling = node.nextSibling;
+
+	// 13. Remove node from oldParent’s children.
+	removeFromChildren(node, oldParent);
+
+	// 14. If node is assigned, then run assign slottables for node’s assigned slot.
+	// 15. If oldParent’s root is a shadow root, and oldParent is a slot whose assigned nodes is
+	// empty, then run signal a slot change for oldParent.
+	// 16. If node has an inclusive descendant that is a slot:
+	// 16.1. Run assign slottables for a tree with oldParent’s root.
+	// 16.2. Run assign slottables for a tree with node.
+	// (shadow dom not implemented)
+
+	// 17. If child is non-null:
+	if (child) {
+		const childIndex = getNodeIndex(child);
+		const context = getContext(node);
+		context.forEachRange((range) => {
+			// 17.1. For each live range whose start node is newParent and start offset is greater
+			// than child’s index, increase its start offset by 1.
+			if (range.startContainer === newParent && range.startOffset > childIndex) {
+				range.startOffset += 1;
+			}
+
+			// 17.2. For each live range whose end node is newParent and end offset is greater than
+			// child’s index, increase its end offset by 1.
+			if (range.endContainer === newParent && range.endOffset > childIndex) {
+				range.endOffset += 1;
+			}
+		});
+	}
+
+	// 18. Let newPreviousSibling be child’s previous sibling if child is non-null, and newParent’s
+	// last child otherwise.
+	const newPreviousSibling = child ? child.previousSibling : newParent.lastChild;
+
+	// 19. If child is null, then append node to newParent’s children.
+	// 20. Otherwise, insert node into newParent’s children before child’s index.
+	insertIntoChildren(node, newParent, child);
+
+	// 21. If newParent is a shadow host whose shadow root’s slot assignment is "named" and node is
+	// a slottable, then assign a slot for node.
+	// 22. If newParent’s root is a shadow root, and newParent is a slot whose assigned nodes is
+	// empty, then run signal a slot change for newParent.
+	// 23. Run assign slottables for a tree with node’s root.
+	// (shadow dom not implemented)
+
+	// 24. For each shadow-including inclusive descendant inclusiveDescendant of node, in
+	// shadow-including tree order:
+	// 24.1. If inclusiveDescendant is node, then run the moving steps with inclusiveDescendant and
+	// oldParent. Otherwise, run the moving steps with inclusiveDescendant and null.
+	// (moving steps not implemented)
+	// 24.2. If inclusiveDescendant is custom and newParent is connected, then enqueue a custom
+	// element callback reaction with inclusiveDescendant, callback name "connectedMoveCallback",
+	// and « ».
+	// (custom elements not implemented)
+
+	// 25. Queue a tree mutation record for oldParent with « », « node », oldPreviousSibling, and
+	// oldNextSibling.
+	queueMutationRecord('childList', oldParent, {
+		removedNodes: [node],
+		previousSibling: oldPreviousSibling,
+		nextSibling: oldNextSibling,
+	});
+
+	// 26. Queue a tree mutation record for newParent with « node », « », newPreviousSibling, and
+	// child.
+	queueMutationRecord('childList', newParent, {
+		addedNodes: [node],
+		previousSibling: newPreviousSibling,
+		nextSibling: child,
+	});
+}
+
+/**
  * To replace a child with node within a parent, run these steps:
  *
  * @param child  - The child node to replace
@@ -597,82 +794,52 @@ export function removeNode(node: Node, suppressObservers: boolean = false): void
 	// 2. Assert: parent is non-null.
 	const parent = node.parentNode!;
 
-	// 3. Let index be node’s index.
-	const index = getNodeIndex(node);
+	// 3. Run the live range pre-remove steps, given node.
+	runLiveRangePreRemoveSteps(node);
 
-	const context = getContext(node);
-	context.forEachRange((range) => {
-		// 4. For each live range whose start node is an inclusive descendant of node, set its start
-		// to (parent, index).
-		if (node.contains(range.startContainer)) {
-			range.startContainer = parent;
-			range.startOffset = index;
-		}
-
-		// 5. For each live range whose end node is an inclusive descendant of node, set its end to
-		// (parent, index).
-		if (node.contains(range.endContainer)) {
-			range.endContainer = parent;
-			range.endOffset = index;
-		}
-
-		// 6. For each live range whose start node is parent and start offset is greater than index,
-		// decrease its start offset by one.
-		if (range.startContainer === parent && range.startOffset > index) {
-			range.startOffset -= 1;
-		}
-
-		// 7. For each live range whose end node is parent and end offset is greater than index,
-		// decrease its end offset by one.
-		if (range.endContainer === parent && range.endOffset > index) {
-			range.endOffset -= 1;
-		}
-	});
-
-	// 8. For each NodeIterator object iterator whose root’s node document is node’s node document,
+	// 4. For each NodeIterator object iterator whose root’s node document is node’s node document,
 	// run the NodeIterator pre-remove steps given node and iterator.
 	// (NodeIterator not implemented)
 
-	// 9. Let oldPreviousSibling be node’s previous sibling.
+	// 5. Let oldPreviousSibling be node’s previous sibling.
 	const oldPreviousSibling = node.previousSibling;
 
-	// 10. Let oldNextSibling be node’s next sibling.
+	// 6. Let oldNextSibling be node’s next sibling.
 	const oldNextSibling = node.nextSibling;
 
-	// 11. Remove node from its parent’s children.
+	// 7. Remove node from its parent’s children.
 	removeFromChildren(node, parent);
 
-	// 12. If node is assigned, then run assign slottables for node’s assigned slot.
+	// 8. If node is assigned, then run assign slottables for node’s assigned slot.
 	// (shadow dom not implemented)
 
-	// 13. If parent's root is a shadow root, and parent is a slot whose assigned nodes is the empty
+	// 9. If parent's root is a shadow root, and parent is a slot whose assigned nodes is the empty
 	// list, then run signal a slot change for parent.
 	// (shadow dom not implemented)
 
-	// 14. If node has an inclusive descendant that is a slot:
-	// 14.1. Run assign slottables for a tree with parent’s tree.
-	// 14.2. Run assign slottables for a tree with node’s tree.
+	// 10. If node has an inclusive descendant that is a slot:
+	// 10.1. Run assign slottables for a tree with parent’s root.
+	// 10.2. Run assign slottables for a tree with node.
 	// (shadow dom not implemented)
 
-	// 15. Run the removing steps with node and parent.
+	// 11. Run the removing steps with node and parent.
 	// (removing steps not implemented)
 
-	// 16. Let isParentConnected be parent's connected.
-	// 17. If node is custom and isParentConnected is true, then enqueue a custom element callback
+	// 12. Let isParentConnected be parent's connected.
+	// 13. If node is custom and isParentConnected is true, then enqueue a custom element callback
 	// reaction with node, callback name "disconnectedCallback", and « ».
 	// It is intentional for now that custom elements do not get parent passed. This might change in
 	// the future if there is a need.
 	// (custom elements not implemented)
 
-	// 18. For each shadow-including descendant descendant of node, in shadow-including tree order:
-	// 18.1. Run the removing steps with descendant and null.
+	// 14. For each shadow-including descendant descendant of node, in shadow-including tree order:
+	// 14.1. Run the removing steps with descendant and null.
 	// (shadow dom not implemented)
-
-	// 18.2. If descendant is custom and isParentConnected is true, then enqueue a custom element
+	// 14.2. If descendant is custom and isParentConnected is true, then enqueue a custom element
 	// callback reaction with descendant, callback name "disconnectedCallback", and « ».
 	// (custom elements not implemented)
 
-	// 19. For each inclusive ancestor inclusiveAncestor of parent, and then for each registered of
+	// 15. For each inclusive ancestor inclusiveAncestor of parent, and then for each registered of
 	// inclusiveAncestor's registered observer list, if registered's options's subtree is true, then
 	// append a new transient registered observer whose observer is registered's observer, options
 	// is registered's options, and source is registered to node's registered observer list.
@@ -684,7 +851,7 @@ export function removeNode(node: Node, suppressObservers: boolean = false): void
 		inclusiveAncestor._registeredObservers.appendTransientRegisteredObservers(node);
 	}
 
-	// 20. If suppress observers flag is unset, queue a tree mutation record for parent with « »,
+	// 16. If suppress observers flag is unset, queue a tree mutation record for parent with « »,
 	// « node », oldPreviousSibling, and oldNextSibling
 	if (!suppressObservers) {
 		queueMutationRecord('childList', parent, {
@@ -694,7 +861,7 @@ export function removeNode(node: Node, suppressObservers: boolean = false): void
 		});
 	}
 
-	// 21. Run the children changed steps for parent
+	// 17. Run the children changed steps for parent
 	// (children changed steps not implemented)
 }
 
