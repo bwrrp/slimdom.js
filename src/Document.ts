@@ -35,6 +35,18 @@ import {
 } from './util/treeHelpers';
 
 /**
+ * Options for {@link Document.importNode}.
+ *
+ * @public
+ */
+export interface ImportNodeOptions {
+	/**
+	 * If true, only node itself is imported, without its descendants. Defaults to false.
+	 */
+	selfOnly?: boolean;
+}
+
+/**
  * 3.5. Interface Document
  *
  * @public
@@ -218,17 +230,17 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		// lowercase.
 		// (html documents not implemented)
 
-		// 3. Let is be null.
-		// 4. If options is a dictionary and options["is"] exists, then set is to it.
+		// 3. Let registry and is be the result of flattening element creation options given options
+		// and this.
 		// (custom elements not implemented)
 
-		// 5. Let namespace be the HTML namespace, if this is an HTML document or this’s content
+		// 4. Let namespace be the HTML namespace, if this is an HTML document or this’s content
 		// type is "application/xhtml+xml"; otherwise null.
 		// (html documents not implemented)
 		const namespace: string | null = null;
 
-		// 6. Return the result of creating an element given this, localName, namespace, null, is,
-		// and true.
+		// 5. Return the result of creating an element given this, localName, namespace, null, is,
+		// true, and registry.
 		return createElement(this, localName, namespace, null);
 	}
 
@@ -363,9 +375,12 @@ export default class Document extends Node implements NonElementParentNode, Pare
 	 * document.
 	 *
 	 * @param node    - The node to import
-	 * @param subtree - Whether to also import node's descendants
+	 * @param options - Whether to also import node's descendants, or an ImportNodeOptions object
 	 */
-	public importNode<TNode extends Node>(node: TNode, subtree: boolean = false): TNode {
+	public importNode<TNode extends Node>(
+		node: TNode,
+		options: boolean | ImportNodeOptions = false
+	): TNode {
 		expectArity(arguments, 1);
 		node = asObject(node, Node);
 
@@ -374,8 +389,31 @@ export default class Document extends Node implements NonElementParentNode, Pare
 			throwNotSupportedError('importing a Document node is not supported');
 		}
 
-		// 2. Return the result of cloning a node given node with document set to this and subtree
-		// set to subtree.
+		// 2. Let subtree be false.
+		let subtree = false;
+
+		// 3. Let registry be null.
+		// (custom elements not implemented)
+
+		// 4. If options is a boolean, then set subtree to options.
+		// (WebIDL converts null and objects to the dictionary, and anything else to a boolean)
+		if (typeof options !== 'object' && typeof options !== 'function') {
+			subtree = Boolean(options);
+		} else {
+			// 5. Otherwise:
+			// 5.1. Set subtree to the negation of options["selfOnly"].
+			subtree = !(options !== null && Boolean(options.selfOnly));
+
+			// 5.2. If options["customElementRegistry"] exists, then set registry to it.
+			// (custom elements not implemented)
+		}
+
+		// 6. If registry is null, then set registry to the result of looking up a custom element
+		// registry given this.
+		// (custom elements not implemented)
+
+		// 7. Return the result of cloning a node given node with document set to this, subtree set
+		// to subtree, and fallbackRegistry set to registry.
 		return cloneNode(node, this, subtree);
 	}
 
@@ -487,7 +525,8 @@ export default class Document extends Node implements NonElementParentNode, Pare
 	 * @returns A shallow copy of this
 	 */
 	public _copy(document: Document): Document {
-		// Set copy’s encoding, content type, URL, origin, type, and mode, to those of node.
+		// Set copy’s encoding, content type, URL, origin, type, mode, and custom element registry to
+		// those of node.
 		// (properties not implemented)
 
 		const context = getContext(document);

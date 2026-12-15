@@ -60,7 +60,7 @@ export default class Text extends CharacterData {
 	 * @returns A shallow copy of this
 	 */
 	public _copy(document: Document): Text {
-		// Set copy’s data, to that of node.
+		// Set copy’s data to that of node.
 		const context = getContext(document);
 		const copy = new context.Text(this.data);
 		copy.ownerDocument = document;

@@ -3,6 +3,7 @@ export { default as CDATASection } from './CDATASection';
 export { default as CharacterData } from './CharacterData';
 export { default as Comment } from './Comment';
 export { default as Document } from './Document';
+export type { ImportNodeOptions } from './Document';
 export { default as DocumentFragment } from './DocumentFragment';
 export { default as DocumentType } from './DocumentType';
 export { default as DOMImplementation } from './DOMImplementation';

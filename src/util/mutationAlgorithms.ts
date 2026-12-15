@@ -289,13 +289,29 @@ export function insertNode(
 		// 7.7.1. Run the insertion steps with inclusiveDescendant.
 		// (insertion steps not implemented)
 
-		// 7.7.2. If inclusiveDescendant is connected:
-		// 7.7.2.1. If inclusiveDescendant is custom, then enqueue a custom element callback
+		// 7.7.2. If inclusiveDescendant is not connected, then continue.
+		// 7.7.3. If inclusiveDescendant is an element:
+		// 7.7.3.1. If inclusiveDescendant’s custom element registry is null, then set
+		// inclusiveDescendant’s custom element registry to the result of looking up a custom
+		// element registry given inclusiveDescendant’s parent.
+		// 7.7.3.2. Otherwise, if inclusiveDescendant’s custom element registry’s is scoped is
+		// true, append inclusiveDescendant’s node document to inclusiveDescendant’s custom
+		// element registry’s scoped document set.
+		// 7.7.3.3. If inclusiveDescendant is custom, then enqueue a custom element callback
 		// reaction with inclusiveDescendant, callback name "connectedCallback", and « ».
-		// 7.7.2.2. Otherwise, try to upgrade inclusiveDescendant.
+		// 7.7.3.4. Otherwise, try to upgrade inclusiveDescendant.
 		// Note: If this successfully upgrades inclusiveDescendant, its connectedCallback will be
 		// enqueued automatically during the upgrade an element algorithm.
-		// (custom elements not implemented)
+		// 7.7.4. Otherwise, if inclusiveDescendant is a shadow root:
+		// 7.7.4.1. If inclusiveDescendant’s custom element registry is null and
+		// inclusiveDescendant’s keep custom element registry null is false, then set
+		// inclusiveDescendant’s custom element registry to the result of looking up a custom
+		// element registry given inclusiveDescendant’s host.
+		// 7.7.4.2. Otherwise, if inclusiveDescendant’s custom element registry is non-null and
+		// inclusiveDescendant’s custom element registry’s is scoped is true, append
+		// inclusiveDescendant’s node document to inclusiveDescendant’s custom element registry’s
+		// scoped document set.
+		// (custom elements and shadow dom not implemented)
 	});
 
 	// 8. If suppress observers flag is unset, then queue a tree mutation record for parent with

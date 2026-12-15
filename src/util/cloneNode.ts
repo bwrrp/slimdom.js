@@ -5,7 +5,8 @@ import { appendNode } from './mutationAlgorithms';
 import { getNodeDocument } from './treeHelpers';
 
 /**
- * To clone a single node given a node node and document document:
+ * To clone a single node given a node node, document document, and null or a
+ * CustomElementRegistry object fallbackRegistry:
  *
  * @param node     - The node to clone
  * @param document - The document used to create the copy
@@ -15,18 +16,22 @@ import { getNodeDocument } from './treeHelpers';
 export function cloneSingleNode<TNode extends Node>(node: TNode, document: Document): TNode {
 	// 1. Let copy be null.
 	// 2. If node is an element:
-	// 2.1. Set copy to the result of creating an element, given document, node’s local name,
-	// node’s namespace, node’s namespace prefix, and node’s is value.
-	// 2.2. For each attribute of node’s attribute list:
-	// 2.2.1. Let copyAttribute be the result of cloning a single node given attribute and
-	// document.
-	// 2.2.2. Append copyAttribute to copy.
+	// 2.1. Let registry be node’s custom element registry.
+	// 2.2. If registry is null, then set registry to fallbackRegistry.
+	// (custom elements not implemented)
+	// 2.3. Set copy to the result of creating an element, given document, node’s local name,
+	// node’s namespace, node’s namespace prefix, node’s is value, false, and registry.
+	// 2.4. For each attribute of node’s attribute list:
+	// 2.4.1. Let copyAttribute be the result of cloning a single node given attribute, document,
+	// and null.
+	// 2.4.2. Append copyAttribute to copy.
 	// 3. Otherwise, set copy to a node that implements the same interfaces as node, and fulfills
 	// these additional requirements, switching on the interface node implements:
-	// Document: Set copy’s encoding, content type, URL, origin, type, and mode, to those of node.
-	// DocumentType: Set copy’s name, public ID, and system ID, to those of node.
-	// Attr: Set copy’s namespace, namespace prefix, local name, and value, to those of node.
-	// Text, Comment: Set copy’s data, to that of node.
+	// Document: Set copy’s encoding, content type, URL, origin, type, mode, and custom element
+	// registry to those of node.
+	// DocumentType: Set copy’s name, public ID, and system ID to those of node.
+	// Attr: Set copy’s namespace, namespace prefix, local name, and value to those of node.
+	// Text, Comment: Set copy’s data to that of node.
 	// ProcessingInstruction: Set copy’s target and data to those of node.
 	// Otherwise: Do nothing.
 	// 4. Assert: copy is a node.
@@ -41,7 +46,8 @@ export function cloneSingleNode<TNode extends Node>(node: TNode, document: Docum
 
 /**
  * To clone a node given a node node and an optional document document (default node’s node
- * document), boolean subtree (default false), and node-or-null parent (default null):
+ * document), boolean subtree (default false), node-or-null parent (default null), and null or a
+ * CustomElementRegistry object fallbackRegistry (default null):
  *
  * @param node     - The node to clone
  * @param document - The document used to create the copy
@@ -58,7 +64,8 @@ export default function cloneNode<TNode extends Node>(
 ): TNode {
 	// 1. Assert: node is not a document or node is document.
 
-	// 2. Let copy be the result of cloning a single node given node and document.
+	// 2. Let copy be the result of cloning a single node given node, document, and
+	// fallbackRegistry.
 	const copy = cloneSingleNode(node, document);
 
 	// 3. Run any cloning steps defined for node in other applicable specifications and pass node,
@@ -71,7 +78,8 @@ export default function cloneNode<TNode extends Node>(
 	}
 
 	// 5. If subtree is true, then for each child of node’s children, in tree order: clone a node
-	// given child with document set to document, subtree set to subtree, and parent set to copy.
+	// given child with document set to document, subtree set to subtree, parent set to copy, and
+	// fallbackRegistry set to fallbackRegistry.
 	if (subtree) {
 		for (let child = node.firstChild; child; child = child.nextSibling) {
 			cloneNode(child, document, subtree, copy);
@@ -80,11 +88,14 @@ export default function cloneNode<TNode extends Node>(
 
 	// 6. If node is an element, node is a shadow host, and node’s shadow root’s clonable is true:
 	// 6.1. Assert: copy is not a shadow host.
-	// 6.2. Attach a shadow root with copy, node’s shadow root’s mode, true, node’s shadow root’s
-	// serializable, node’s shadow root’s delegates focus, and node’s shadow root’s slot assignment.
-	// 6.3. Set copy’s shadow root’s declarative to node’s shadow root’s declarative.
-	// 6.4. For each child of node’s shadow root’s children, in tree order: clone a node given child
+	// 6.2. Let shadowRootRegistry be node’s shadow root’s custom element registry.
+	// 6.3. Attach a shadow root with copy, node’s shadow root’s mode, true, node’s shadow root’s
+	// serializable, node’s shadow root’s delegates focus, node’s shadow root’s slot assignment, and
+	// shadowRootRegistry.
+	// 6.4. Set copy’s shadow root’s declarative to node’s shadow root’s declarative.
+	// 6.5. For each child of node’s shadow root’s children, in tree order: clone a node given child
 	// with document set to document, subtree set to subtree, and parent set to copy’s shadow root.
+	// Note: This intentionally does not pass the fallbackRegistry argument.
 	// (shadow dom not implemented)
 
 	// 7. Return copy.
