@@ -36,7 +36,7 @@ export default class CDATASection extends Text {
 	 * @returns A shallow copy of this
 	 */
 	public _copy(document: Document): CDATASection {
-		// Set copy’s data, to that of node.
+		// Set copy’s data to that of node.
 		const context = getContext(document);
 		const copy = new context.CDATASection(this.data);
 		copy.ownerDocument = document;

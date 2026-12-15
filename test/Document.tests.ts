@@ -356,6 +356,34 @@ describe('Document', () => {
 			expect((child.firstChild as slimdom.Text).data).toBe('content');
 		});
 
+		describe('options', () => {
+			let element: slimdom.Element;
+			beforeEach(() => {
+				element = otherDocument.createElement('test');
+				element.appendChild(otherDocument.createElement('child'));
+			});
+
+			function importsDescendants(options: any): boolean {
+				return document.importNode(element, options).firstChild !== null;
+			}
+
+			it('treats booleans and other non-object values as the subtree flag', () => {
+				expect(importsDescendants(true)).toBe(true);
+				expect(importsDescendants(false)).toBe(false);
+				expect(importsDescendants(undefined)).toBe(false);
+				expect(importsDescendants(1)).toBe(true);
+				expect(importsDescendants('')).toBe(false);
+			});
+
+			it('treats objects and null as ImportNodeOptions', () => {
+				expect(importsDescendants({})).toBe(true);
+				expect(importsDescendants(null)).toBe(true);
+				expect(importsDescendants({ selfOnly: false })).toBe(true);
+				expect(importsDescendants({ selfOnly: true })).toBe(false);
+				expect(importsDescendants({ selfOnly: 1 })).toBe(false);
+			});
+		});
+
 		it('throws if given a document node', () => {
 			expect(() => document.importNode(otherDocument, true)).toThrow('NotSupportedError');
 		});

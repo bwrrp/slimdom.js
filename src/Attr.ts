@@ -137,7 +137,7 @@ export default class Attr extends Node {
 	 * @returns A shallow copy of this
 	 */
 	public _copy(document: Document): Attr {
-		// Set copy’s namespace, namespace prefix, local name, and value, to those of node.
+		// Set copy’s namespace, namespace prefix, local name, and value to those of node.
 		const context = getContext(document);
 		const copy = new context.Attr(
 			this.namespaceURI,

@@ -7,7 +7,7 @@ Fast, tiny, standards-compliant XML DOM implementation for node and the browser.
 
 This is a (partial) implementation of the following specifications:
 
--   [DOM living standard][domstandard], as last updated 7 March 2025
+-   [DOM living standard][domstandard], as last updated 14 April 2025
 -   [DOM Parsing and Serialization W3C Editor's Draft][domparsing], as last updated 2 May 2021
 -   [Extensible Markup Language (XML) 1.0 (Fifth Edition)][xmlstandard]
 -   [Namespaces in XML 1.0 (Third Edition)][xml-names]
@@ -119,7 +119,7 @@ This implementation offers no special treatment of HTML documents, which means t
 
 This library does not currently implement events, including the `Event` / `EventTarget` interfaces. It also currently does not contain an implementation of `AbortController` / `AbortSignal`. As these may have wider applications than browser-specific use cases, please file an issue if you have a use for these in your application and would like support for them to be added.
 
-There is currently no support for shadow DOM, so no `Slottable` / `ShadowRoot` interfaces and no `slot` / `attachShadow` / `shadowRoot` on `Element`. Slimdom also does not support the APIs for custom elements using the `is` option on `createElement` / `createElementNS`.
+There is currently no support for shadow DOM, so no `Slottable` / `ShadowRoot` interfaces and no `slot` / `attachShadow` / `shadowRoot` on `Element`. Slimdom also does not support the APIs for custom elements using the `is` option on `createElement` / `createElementNS`, nor the `customElementRegistry` options and properties.
 
 This library has no notion of URLs (`baseURI` on `Node`, and `URL` / `documentURI` on `Document`), nor of encodings (`characterSet` / `charset` / `inputEncoding` on `Document`). This library only deals with JavaScript strings, not raw byte streams.
 
