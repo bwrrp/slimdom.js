@@ -605,6 +605,51 @@ describe('MutationObserver', () => {
 				},
 			];
 		},
+
+		'records a removal and an addition for moveBefore': (observer) => {
+			const parent = document.createElement('parent');
+			const a = parent.appendChild(document.createElement('a'));
+			const b = parent.appendChild(document.createElement('b'));
+			const c = parent.appendChild(document.createElement('c'));
+			const x = a.appendChild(document.createElement('x'));
+			observer.observe(parent, { childList: true, subtree: true });
+
+			a.moveBefore(c, x);
+
+			return [
+				{
+					type: 'childList',
+					target: parent,
+					addedNodes: [],
+					removedNodes: [c],
+					previousSibling: b,
+					nextSibling: null,
+				},
+				{
+					type: 'childList',
+					target: a,
+					addedNodes: [c],
+					removedNodes: [],
+					previousSibling: null,
+					nextSibling: x,
+				},
+			];
+		},
+
+		'records a move before itself as a removal and an addition': (observer) => {
+			const parent = document.createElement('parent');
+			const a = parent.appendChild(document.createElement('a'));
+			const b = parent.appendChild(document.createElement('b'));
+			const c = parent.appendChild(document.createElement('c'));
+			observer.observe(parent, { childList: true });
+
+			parent.moveBefore(b, b);
+
+			return [
+				{ type: 'childList', removedNodes: [b], previousSibling: a, nextSibling: c },
+				{ type: 'childList', addedNodes: [b], previousSibling: a, nextSibling: c },
+			];
+		},
 	};
 
 	// Mutation Observer callbacks run in a microtask, which run before normal tasks such as a

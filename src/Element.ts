@@ -11,6 +11,7 @@ import {
 	getDescendantTextContent,
 	insertNodesAfter,
 	insertNodesBefore,
+	moveNode,
 	prependNodes,
 	removeFromParent,
 	replaceChildren,
@@ -36,7 +37,12 @@ import {
 	XMLNS_NAMESPACE,
 } from './util/namespaceHelpers';
 import { NodeType } from './util/NodeType';
-import { asNullableString, asObject, ifNullActAsIfEmptyString } from './util/typeHelpers';
+import {
+	asNullableObject,
+	asNullableString,
+	asObject,
+	ifNullActAsIfEmptyString,
+} from './util/typeHelpers';
 import {
 	getListOfElementsWithNamespaceAndLocalName,
 	getListOfElementsWithQualifiedName,
@@ -189,6 +195,23 @@ export default class Element
 
 	public replaceChildren(...nodes: (Node | string)[]): void {
 		replaceChildren(this, nodes);
+	}
+
+	public moveBefore(node: Node, child: Node | null): void {
+		expectArity(arguments, 2);
+		node = asObject(node, Node);
+		child = asNullableObject(child, Node);
+
+		// 1. Let referenceChild be child.
+		let referenceChild = child;
+
+		// 2. If referenceChild is node, then set referenceChild to node’s next sibling.
+		if (referenceChild === node) {
+			referenceChild = node.nextSibling;
+		}
+
+		// 3. Move node into this before referenceChild.
+		moveNode(node, this, referenceChild);
 	}
 
 	// NonDocumentTypeChildNode

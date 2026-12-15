@@ -26,6 +26,7 @@ export interface ParentNode {
 	prepend(...nodes: (Node | string)[]): void;
 	append(...nodes: (Node | string)[]): void;
 	replaceChildren(...nodes: (Node | string)[]): void;
+	moveBefore(node: Node, child: Node | null): void;
 }
 // Document implements ParentNode;
 // DocumentFragment implements ParentNode;

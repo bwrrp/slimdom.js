@@ -10,9 +10,10 @@ import {
 	getDescendantTextContent,
 	stringReplaceAll,
 	replaceChildren,
+	moveNode,
 } from './util/mutationAlgorithms';
 import { NodeType } from './util/NodeType';
-import { ifNullActAsIfEmptyString } from './util/typeHelpers';
+import { asNullableObject, asObject, ifNullActAsIfEmptyString } from './util/typeHelpers';
 
 /**
  * @public
@@ -90,6 +91,23 @@ export default class DocumentFragment extends Node implements NonElementParentNo
 
 	public replaceChildren(...nodes: (Node | string)[]): void {
 		replaceChildren(this, nodes);
+	}
+
+	public moveBefore(node: Node, child: Node | null): void {
+		expectArity(arguments, 2);
+		node = asObject(node, Node);
+		child = asNullableObject(child, Node);
+
+		// 1. Let referenceChild be child.
+		let referenceChild = child;
+
+		// 2. If referenceChild is node, then set referenceChild to node’s next sibling.
+		if (referenceChild === node) {
+			referenceChild = node.nextSibling;
+		}
+
+		// 3. Move node into this before referenceChild.
+		moveNode(node, this, referenceChild);
 	}
 
 	/**
