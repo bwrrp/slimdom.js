@@ -70,7 +70,10 @@ export function appendAttribute(
 	// 2. Set attribute’s element to element.
 	attribute.ownerElement = element;
 
-	// 3. Handle attribute changes for attribute with element, null, and attribute’s value.
+	// 3. Set attribute’s node document to element’s node document.
+	attribute.ownerDocument = element.ownerDocument!;
+
+	// 4. Handle attribute changes for attribute with element, null, and attribute’s value.
 	if (!suppressObservers) {
 		handleAttributeChanges(attribute, element, null, attribute.value);
 	}
@@ -96,23 +99,28 @@ export function removeAttribute(attribute: Attr): void {
 }
 
 /**
- * To replace an attribute oldAttr with an attribute newAttr, run these steps:
+ * To replace an attribute oldAttribute with an attribute newAttribute:
  *
- * @param oldAttr - The attribute to replace
- * @param newAttr - The attribute to replace oldAttr with
+ * @param oldAttribute - The attribute to replace
+ * @param newAttribute - The attribute to replace oldAttribute with
  */
-export function replaceAttribute(oldAttr: Attr, newAttr: Attr): void {
-	// 1. Replace oldAttr by newAttr in oldAttr’s element’s attribute list.
-	const element = oldAttr.ownerElement!;
-	element.attributes.splice(element.attributes.indexOf(oldAttr), 1, newAttr);
+export function replaceAttribute(oldAttribute: Attr, newAttribute: Attr): void {
+	// 1. Let element be oldAttribute’s element.
+	const element = oldAttribute.ownerElement!;
 
-	// 2. Set newAttr’s element to oldAttr’s element.
-	newAttr.ownerElement = element;
+	// 2. Replace oldAttribute by newAttribute in element’s attribute list.
+	element.attributes.splice(element.attributes.indexOf(oldAttribute), 1, newAttribute);
 
-	// 3. Set oldAttr’s element to null.
-	oldAttr.ownerElement = null;
+	// 3. Set newAttribute’s element to element.
+	newAttribute.ownerElement = element;
 
-	// 4. Handle attribute changes for oldAttr with newAttr’s element, oldAttr’s value, and
-	// newAttr’s value.
-	handleAttributeChanges(oldAttr, newAttr.ownerElement, oldAttr.value, newAttr.value);
+	// 4. Set newAttribute’s node document to element’s node document.
+	newAttribute.ownerDocument = element.ownerDocument!;
+
+	// 5. Set oldAttribute’s element to null.
+	oldAttribute.ownerElement = null;
+
+	// 6. Handle attribute changes for oldAttribute with element, oldAttribute’s value, and
+	// newAttribute’s value.
+	handleAttributeChanges(oldAttribute, element, oldAttribute.value, newAttribute.value);
 }

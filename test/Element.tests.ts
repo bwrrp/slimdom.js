@@ -338,6 +338,28 @@ describe('Element', () => {
 			);
 		});
 
+		it('updates the node document of attributes from another document when appending', () => {
+			const otherDocument = new slimdom.Document();
+			const attr = otherDocument.createAttribute('other');
+			expect(element.setAttributeNode(attr)).toBe(null);
+			expect(attr.ownerElement).toBe(element);
+			expect(attr.ownerDocument).toBe(document);
+
+			const nsAttr = otherDocument.createAttributeNS('http://www.example.com/ns', 'prf:other');
+			expect(element.setAttributeNodeNS(nsAttr)).toBe(null);
+			expect(nsAttr.ownerDocument).toBe(document);
+		});
+
+		it('updates the node document of attributes from another document when replacing', () => {
+			const otherDocument = new slimdom.Document();
+			const oldAttr = element.getAttributeNode('test')!;
+			const attr = otherDocument.createAttribute('test');
+			expect(element.setAttributeNode(attr)).toBe(oldAttr);
+			expect(attr.ownerElement).toBe(element);
+			expect(attr.ownerDocument).toBe(document);
+			expect(oldAttr.ownerElement).toBe(null);
+		});
+
 		it('can remove attributes using their nodes', () => {
 			const attr = element.removeAttributeNode(element.attributes[1]);
 			expect(
