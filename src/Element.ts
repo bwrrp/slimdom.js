@@ -595,13 +595,14 @@ export default class Element
 	 * @returns A shallow copy of the node
 	 */
 	public _copy(document: Document): Element {
-		// 2.1. Let copy be the result of creating an element, given document, node’s local name,
+		// 2.1. Set copy to the result of creating an element, given document, node’s local name,
 		// node’s namespace, node’s namespace prefix, and node’s is value.
 		const copyElement = createElement(document, this.localName, this.namespaceURI, this.prefix);
 
 		// 2.2. For each attribute of node’s attribute list:
 		for (const attr of this.attributes) {
-			// 2.2.1. Let copyAttribute be a clone of attribute.
+			// 2.2.1. Let copyAttribute be the result of cloning a single node given attribute and
+			// document.
 			const copyAttribute = attr._copy(document);
 
 			// 2.2.2. Append copyAttribute to copy.

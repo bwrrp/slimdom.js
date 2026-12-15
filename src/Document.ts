@@ -339,10 +339,10 @@ export default class Document extends Node implements NonElementParentNode, Pare
 	 * Creates a copy of a node from an external document that can be inserted into the current
 	 * document.
 	 *
-	 * @param node - The node to import
-	 * @param deep - Whether to also import node's children
+	 * @param node    - The node to import
+	 * @param subtree - Whether to also import node's descendants
 	 */
-	public importNode<TNode extends Node>(node: TNode, deep: boolean = false): TNode {
+	public importNode<TNode extends Node>(node: TNode, subtree: boolean = false): TNode {
 		expectArity(arguments, 1);
 		node = asObject(node, Node);
 
@@ -351,9 +351,9 @@ export default class Document extends Node implements NonElementParentNode, Pare
 			throwNotSupportedError('importing a Document node is not supported');
 		}
 
-		// 2. Return a clone of node, with this and the clone children flag set if deep is
-		// true.
-		return cloneNode(node, deep, this);
+		// 2. Return the result of cloning a node given node with document set to this and subtree
+		// set to subtree.
+		return cloneNode(node, this, subtree);
 	}
 
 	/**
