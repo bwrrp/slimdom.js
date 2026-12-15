@@ -264,12 +264,16 @@ export default abstract class Node {
 	/**
 	 * Returns a copy of the current node.
 	 *
-	 * @param deep - Whether to also clone the node's descendants
+	 * @param subtree - Whether to also clone the node's descendants
 	 *
 	 * @returns A copy of the current node
 	 */
-	public cloneNode(deep: boolean = false): this {
-		return cloneNode(this, deep);
+	public cloneNode(subtree: boolean = false): this {
+		// 1. If this is a shadow root, then throw a NotSupportedError.
+		// (shadow dom not implemented)
+
+		// 2. Return the result of cloning a node given this with subtree set to subtree.
+		return cloneNode(this, undefined, subtree);
 	}
 
 	static DOCUMENT_POSITION_DISCONNECTED = 0x1;
