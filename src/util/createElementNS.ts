@@ -27,11 +27,11 @@ export default function createElementNS(
 		localName,
 	} = validateAndExtract(namespace, qualifiedName);
 
-	// 2. Let is be null.
-	// 3. If options is a dictionary and options["is"] exists, then set is to it.
+	// 2. Let registry and is be the result of flattening element creation options given options
+	// and this.
 	// (custom elements not implemented)
 
-	// 4. Return the result of creating an element given document, localName, namespace, prefix,
-	// is, and true.
+	// 3. Return the result of creating an element given document, localName, namespace, prefix,
+	// is, true, and registry.
 	return createElement(document, localName, validatedNamespace, prefix);
 }

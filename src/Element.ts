@@ -618,17 +618,21 @@ export default class Element
 	 * @returns A shallow copy of the node
 	 */
 	public _copy(document: Document): Element {
-		// 2.1. Set copy to the result of creating an element, given document, node’s local name,
-		// node’s namespace, node’s namespace prefix, and node’s is value.
+		// 2.1. Let registry be node’s custom element registry.
+		// 2.2. If registry is null, then set registry to fallbackRegistry.
+		// (custom elements not implemented)
+
+		// 2.3. Set copy to the result of creating an element, given document, node’s local name,
+		// node’s namespace, node’s namespace prefix, node’s is value, false, and registry.
 		const copyElement = createElement(document, this.localName, this.namespaceURI, this.prefix);
 
-		// 2.2. For each attribute of node’s attribute list:
+		// 2.4. For each attribute of node’s attribute list:
 		for (const attr of this.attributes) {
-			// 2.2.1. Let copyAttribute be the result of cloning a single node given attribute and
-			// document.
+			// 2.4.1. Let copyAttribute be the result of cloning a single node given attribute,
+			// document, and null.
 			const copyAttribute = attr._copy(document);
 
-			// 2.2.2. Append copyAttribute to copy.
+			// 2.4.2. Append copyAttribute to copy.
 			copyElement.setAttributeNode(copyAttribute);
 		}
 
@@ -659,9 +663,42 @@ export default class Element
 }
 
 /**
+ * To create an element internal given a document document, an interface interface a string
+ * localName, a string-or-null namespace, a string-or-null prefix, a string state, a string-or-null
+ * is, and null or a CustomElementRegistry object registry:
+ *
+ * @param document  - The node document for the new element
+ * @param localName - The local name for the new element
+ * @param namespace - The namespace URI for the new element, or null for the null namespace
+ * @param prefix    - The prefix for the new element, or null for no prefix
+ *
+ * @returns The new element
+ */
+function createElementInternal(
+	document: Document,
+	localName: string,
+	namespace: string | null,
+	prefix: string | null
+): Element {
+	// 1. Let element be a new element that implements interface, with namespace set to namespace,
+	// namespace prefix set to prefix, local name set to localName, custom element registry set to
+	// registry, custom element state set to state, custom element definition set to null, is
+	// value set to is, and node document set to document.
+	const context = getContext(document);
+	const element = new context.Element(namespace, prefix, localName);
+	element.ownerDocument = document;
+
+	// 2. Assert: element’s attribute list is empty.
+
+	// 3. Return element.
+	return element;
+}
+
+/**
  * To create an element, given a document document, string localName, string-or-null namespace,
- * and optionally a string-or-null prefix (default null), string-or-null is (default null), and
- * boolean synchronousCustomElements (default false):
+ * and optionally a string-or-null prefix (default null), string-or-null is (default null), boolean
+ * synchronousCustomElements (default false), and "default", null, or a CustomElementRegistry
+ * object registry (default "default"):
  *
  * @param document  - The node document for the new element
  * @param localName - The local name for the new element
@@ -679,73 +716,72 @@ export function createElement(
 	// 1. Let result be null.
 	let result = null;
 
-	// 2. Let definition be the result of looking up a custom element definition given document,
+	// 2. If registry is "default", then set registry to the result of looking up a custom element
+	// registry given document.
+	// (custom elements not implemented)
+
+	// 3. Let definition be the result of looking up a custom element definition given registry,
 	// namespace, localName, and is.
 	// (custom elements not implemented)
 
-	// 3. If definition is non-null, and definition’s name is not equal to its local name (i.e.,
+	// 4. If definition is non-null, and definition’s name is not equal to its local name (i.e.,
 	// definition represents a customized built-in element):
-	// 3.1. Let interface be the element interface for localName and the HTML namespace.
-	// 3.2. Set result to a new element that implements interface, with no attributes, namespace set
-	// to the HTML namespace, namespace prefix set to prefix, local name set to localName, custom
-	// element state set to "undefined", custom element definition set to null, is value set to is,
-	// and node document set to document.
-	// 3.3. If synchronousCustomElements is true, then run this step while catching any exceptions:
-	// 3.3.1. Upgrade result using definition.
-	// 3.3.catch. If this step threw an exception exception:
-	// 3.3.catch.1. Report exception for definition’s constructor’s corresponding JavaScript
+	// 4.1. Let interface be the element interface for localName and the HTML namespace.
+	// 4.2. Set result to the result of creating an element internal given document, interface,
+	// localName, the HTML namespace, prefix, "undefined", is, and registry.
+	// 4.3. If synchronousCustomElements is true, then run this step while catching any exceptions:
+	// 4.3.1. Upgrade result using definition.
+	// 4.3.catch. If this step threw an exception exception:
+	// 4.3.catch.1. Report exception for definition’s constructor’s corresponding JavaScript
 	// object’s associated realm’s global object.
-	// 3.3.catch.2. Set result’s custom element state to "failed".
-	// 3.4. Otherwise, enqueue a custom element upgrade reaction given result and definition.
+	// 4.3.catch.2. Set result’s custom element state to "failed".
+	// 4.4. Otherwise, enqueue a custom element upgrade reaction given result and definition.
 	// (custom elements not implemented)
 
-	// 4. Otherwise, if definition is non-null:
-	// 4.1. If synchronousCustomElements is true, then run these steps while catching any
-	// exceptions:
-	// 4.1.1. Let C be definition’s constructor.
-	// 4.1.2. Set result to the result of constructing C, with no arguments.
-	// 4.1.3. Assert: result’s custom element state and custom element definition are initialized.
-	// 4.1.4. Assert: result’s namespace is the HTML namespace.
+	// 5. Otherwise, if definition is non-null:
+	// 5.1. If synchronousCustomElements is true:
+	// 5.1.1. Let C be definition’s constructor.
+	// 5.1.2. Set the surrounding agent’s active custom element constructor map[C] to registry.
+	// 5.1.3. Run these steps while catching any exceptions:
+	// 5.1.3.1. Set result to the result of constructing C, with no arguments.
+	// 5.1.3.2. Assert: result’s custom element state and custom element definition are
+	// initialized.
+	// 5.1.3.3. Assert: result’s namespace is the HTML namespace.
 	// IDL enforces that result is an HTMLElement object, which all use the HTML namespace.
-	// 4.1.5. If result’s attribute list is not empty, then throw a NotSupportedError.
-	// 4.1.6. If result has children, then throw a NotSupportedError.
-	// 4.1.7. If result’s parent is not null, then throw a NotSupportedError.
-	// 4.1.8. If result’s node document is not document, then throw a NotSupportedError.
-	// 4.1.9. If result’s local name is not equal to localName, then throw a NotSupportedError.
-	// 4.1.10. Set result’s namespace prefix to prefix.
-	// 4.1.11. Set result’s is value to null.
-	// 4.1.catch. If any of these steps threw an exception exception:
-	// 4.1.catch.1. Report exception for definition’s constructor’s corresponding JavaScript
+	// 5.1.3.4. If result’s attribute list is not empty, then throw a NotSupportedError.
+	// 5.1.3.5. If result has children, then throw a NotSupportedError.
+	// 5.1.3.6. If result’s parent is not null, then throw a NotSupportedError.
+	// 5.1.3.7. If result’s node document is not document, then throw a NotSupportedError.
+	// 5.1.3.8. If result’s local name is not equal to localName, then throw a NotSupportedError.
+	// 5.1.3.9. Set result’s namespace prefix to prefix.
+	// 5.1.3.10. Set result’s is value to null.
+	// 5.1.3.11. Set result’s custom element registry to registry.
+	// 5.1.3.catch. If any of these steps threw an exception exception:
+	// 5.1.3.catch.1. Report exception for definition’s constructor’s corresponding JavaScript
 	// object’s associated realm’s global object.
-	// 4.1.catch.2. Set result to a new element that implements the HTMLUnknownElement interface,
-	// with no attributes, namespace set to the HTML namespace, namespace prefix set to prefix,
-	// local name set to localName, custom element state set to "failed", custom element definition
-	// set to null, is value set to null, and node document set to document.
-	// 4.2. Otherwise:
-	// 4.2.1. Set result to a new element that implements the HTMLElement interface, with no
-	// attributes, namespace set to the HTML namespace, namespace prefix set to prefix, local name
-	// set to localName, custom element state set to "undefined", custom element definition set to
-	// null, is value set to null, and node document set to document.
-	// 4.2.2. Enqueue a custom element upgrade reaction given result and definition.
+	// 5.1.3.catch.2. Set result to the result of creating an element internal given document,
+	// HTMLUnknownElement, localName, the HTML namespace, prefix, "failed", null, and registry.
+	// 5.1.4. Remove the surrounding agent’s active custom element constructor map[C].
+	// Note: Under normal circumstances it will already have been removed at this point.
+	// 5.2. Otherwise:
+	// 5.2.1. Set result to the result of creating an element internal given document,
+	// HTMLElement, localName, the HTML namespace, prefix, "undefined", null, and registry.
+	// 5.2.2. Enqueue a custom element upgrade reaction given result and definition.
 	// (custom elements not implemented)
 
-	// 5. Otherwise:
-	// 5.1. Let interface be the element interface for localName and namespace.
+	// 6. Otherwise:
+	// 6.1. Let interface be the element interface for localName and namespace.
 	// (interfaces other than Element not implemented)
 
-	// 5.2. Set result to a new element that implements interface, with no attributes, namespace set
-	// to namespace, namespace prefix set to prefix, local name set to localName, custom element
-	// state set to "uncustomized", custom element definition set to null, is value set to is, and
-	// node document set to document.
-	const context = getContext(document);
-	result = new context.Element(namespace, prefix, localName);
-	result.ownerDocument = document;
+	// 6.2. Set result to the result of creating an element internal given document, interface,
+	// localName, namespace, prefix, "uncustomized", is, and registry.
+	result = createElementInternal(document, localName, namespace, prefix);
 
-	// 5.3. If namespace is the HTML namespace, and either localName is a valid custom element name
+	// 6.3. If namespace is the HTML namespace, and either localName is a valid custom element name
 	// or is is non-null, then set result’s custom element state to "undefined".
 	// (custom elements not implemented)
 
-	// 6. Return result.
+	// 7. Return result.
 	return result;
 }
 

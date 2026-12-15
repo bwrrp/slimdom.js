@@ -123,7 +123,7 @@ export default class DocumentType extends Node implements ChildNode {
 	 * @returns A shallow copy of this
 	 */
 	public _copy(document: Document): DocumentType {
-		// Set copy’s name, public ID, and system ID, to those of node.
+		// Set copy’s name, public ID, and system ID to those of node.
 		const context = getContext(document);
 		const copy = new context.DocumentType(this.name, this.publicId, this.systemId);
 		copy.ownerDocument = document;
