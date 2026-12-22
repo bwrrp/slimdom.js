@@ -339,25 +339,33 @@ export default class Element
 		// document, then set qualifiedName to qualifiedName in ASCII lowercase.
 		// (html documents not implemented)
 
-		// 3. Let verifiedValue be the result of calling get trusted type compliant attribute value
-		// with qualifiedName, null, this, and value.
-		// (trusted types not implemented, so verifiedValue is value)
-
-		// 4. Let attribute be the first attribute in this’s attribute list whose
-		// qualified name is qualifiedName, and null otherwise.
+		// 3. Let attribute be the first attribute in this's attribute list whose qualified name is
+		// qualifiedName, and null otherwise.
 		const attribute = getAttributeByName(qualifiedName, this);
 
-		// 5. If attribute is non-null, then change attribute to verifiedValue and return.
+		// 4. Let verifiedValue be the result of running these steps:
+		// 4.1. If attribute is null, then return the result of calling get trusted type compliant
+		// attribute value with qualifiedName, null, this, and value.
+		// 4.2. Return the result of calling get trusted type compliant attribute value with
+		// attribute's local name, attribute's namespace, this, and value.
+		// (trusted types not implemented, so verifiedValue is value)
+
+		// 5. Set attribute to the first attribute in this's attribute list whose qualified name is
+		// qualifiedName, and null otherwise.
+		// (not necessary, as the attribute list can only change here if trusted types callbacks
+		// modify it)
+
+		// 6. If attribute is non-null, then change attribute to verifiedValue and return.
 		if (attribute !== null) {
 			changeAttribute(attribute, value);
 			return;
 		}
 
-		// 6. Set attribute to the result of creating an attribute given this’s node document,
+		// 7. Set attribute to the result of creating an attribute given this’s node document,
 		// qualifiedName, null, null, and verifiedValue.
 		const newAttribute = createAttribute(this.ownerDocument!, qualifiedName, null, null, value);
 
-		// 7. Append attribute to this.
+		// 8. Append attribute to this.
 		appendAttribute(newAttribute, this);
 	}
 

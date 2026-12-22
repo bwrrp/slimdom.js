@@ -506,12 +506,11 @@ export function moveNode(node: Node, newParent: Node, child: Node | null): void 
 
 	// 25. For each shadow-including inclusive descendant inclusiveDescendant of node, in
 	// shadow-including tree order:
-	// 25.1. Let isSubtreeRoot be true if inclusiveDescendant is node; otherwise false.
-	// 25.2. If inclusiveDescendant is custom and newParent is connected, then enqueue a custom
+	// 25.1. If inclusiveDescendant is custom and newParent is connected, then enqueue a custom
 	// element callback reaction with inclusiveDescendant, callback name "connectedMoveCallback",
 	// and « ».
 	// (custom elements not implemented)
-	// 25.3. Run the moving steps with inclusiveDescendant, isSubtreeRoot, and oldParent.
+	// 25.2. Run the moving steps with inclusiveDescendant, oldParent, and node.
 	// Note: Because the move algorithm is a separate primitive from insert and remove, it does not
 	// invoke the insertion steps or removing steps for inclusiveDescendant.
 	// (moving steps not implemented)
@@ -714,14 +713,14 @@ export function removeNode(node: Node, suppressObservers: boolean = false): void
 	// change in the future if there is a need.
 	// (custom elements not implemented)
 
-	// 13. Run the removing steps with node, true, and parent.
+	// 13. Run the removing steps with node and parent.
 	// (removing steps not implemented)
 
 	// 14. For each shadow-including descendant descendant of node, in shadow-including tree order:
 	// 14.1. If descendant is custom and isParentConnected is true, then enqueue a custom element
 	// callback reaction with descendant, callback name "disconnectedCallback", and « ».
 	// (custom elements not implemented)
-	// 14.2. Run the removing steps with descendant, false, and parent.
+	// 14.2. Run the removing steps with descendant and parent.
 	// (removing steps not implemented)
 
 	// 15. Add transient registered observers given node and parent.
