@@ -8,7 +8,7 @@ import ProcessingInstruction from '../ProcessingInstruction';
 import Text from '../Text';
 import {
 	matchesCharProduction,
-	matchesNameProduction,
+	isValidXmlName,
 	matchesPubidCharProduction,
 } from '../dom-parsing/parsingAlgorithms';
 import { throwInvalidStateError } from '../util/errorHelpers';
@@ -216,7 +216,7 @@ function serializeElementNode(
 	// well-formed element.
 	if (
 		requireWellFormed &&
-		(element.localName.indexOf(':') >= 0 || !matchesNameProduction(element.localName))
+		(element.localName.indexOf(':') >= 0 || !isValidXmlName(element.localName))
 	) {
 		throw new Error(
 			`Can not serialize an element because the localName "${element.localName}" is not allowed.`
@@ -476,7 +476,7 @@ function serializeAttributes(
 		if (
 			requireWellFormed &&
 			(attr.localName.indexOf(':') >= 0 ||
-				!matchesNameProduction(attr.localName) ||
+				!isValidXmlName(attr.localName) ||
 				(attr.localName === 'xmlns' && attr.namespaceURI === null))
 		) {
 			throw new Error(

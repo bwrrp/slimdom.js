@@ -218,6 +218,32 @@ export const CompleteName = complete(Name);
 
 const NCName = filter(Name, (name) => !name.includes(':'), ['name must not contain colon'], true);
 
+// From Namespaces in XML 1.0:
+// [4] NCName ::= Name - (Char* ':' Char*)
+// (unlike NCName above, which rejects a Name containing a colon, this stops before the colon)
+function isValidNCNameStartChar(cp: number): boolean {
+	return cp !== COLON_CP && isValidNameStartChar(cp);
+}
+function isValidNCNameChar(cp: number): boolean {
+	return cp !== COLON_CP && isValidNameChar(cp);
+}
+const NCNameUpToColon = recognize(
+	preceded(
+		codepoint(isValidNCNameStartChar, ['valid name start character']),
+		codepoints(isValidNCNameChar)
+	)
+);
+
+// [7] QName ::= PrefixedName | UnprefixedName
+// [8] PrefixedName ::= Prefix ':' LocalPart
+// [9] UnprefixedName ::= LocalPart
+// [10] Prefix ::= NCName
+// [11] LocalPart ::= NCName
+const COLON = token(':');
+const QName = recognize(preceded(NCNameUpToColon, optional(preceded(COLON, NCNameUpToColon))));
+
+export const CompleteQName = complete(QName);
+
 // [6] Names ::= Name (#x20 Name)*
 // const Names = then(Name, star(preceded(SPACE, Name)), (first, next) => [first, ...next]);
 
@@ -1025,13 +1051,14 @@ const intSubset: Parser<MarkupdeclEvent[]> = filterUndefined(
 // const extSubset = then(optional(TextDecl), extSubsetDecl, () => undefined);
 
 // [28] doctypedecl ::= '<!DOCTYPE' S Name (S ExternalID)? S? ('[' intSubset ']' S?)? '>'
+// Namespaces spec makes this a QName
 const doctypedecl: Parser<DoctypedeclEvent> = preceded(
 	DOCTYPE_START,
 	cut(
 		map(
 			sequence(
 				S,
-				Name,
+				QName,
 				optional(preceded(S, ExternalID)),
 				optional(S),
 				optional(

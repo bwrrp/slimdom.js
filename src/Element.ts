@@ -4,7 +4,6 @@ import Attr from './Attr';
 import Document from './Document';
 import Node from './Node';
 import { getContext } from './context/Context';
-import { matchesNameProduction } from './dom-parsing/parsingAlgorithms';
 import { serializeFragment } from './dom-parsing/serializationAlgorithms';
 import {
 	appendNodes,
@@ -31,6 +30,7 @@ import {
 	throwNotFoundError,
 } from './util/errorHelpers';
 import {
+	isValidAttributeLocalName,
 	validateAndExtract,
 	locateNamespacePrefix,
 	XML_NAMESPACE,
@@ -325,10 +325,13 @@ export default class Element
 		qualifiedName = String(qualifiedName);
 		value = String(value);
 
-		// 1. If qualifiedName does not match the Name production in XML, then throw an
+		// 1. If qualifiedName is not a valid attribute local name, then throw an
 		// InvalidCharacterError.
-		if (!matchesNameProduction(qualifiedName)) {
-			throwInvalidCharacterError('The qualified name does not match the Name production');
+		// Note: Despite the parameter naming, qualifiedName is only used as a qualified name if an
+		// attribute already exists with that qualified name. Otherwise, it is used as the local name
+		// of the new attribute. We only need to validate it for the latter case.
+		if (!isValidAttributeLocalName(qualifiedName)) {
+			throwInvalidCharacterError('The qualified name is not a valid attribute local name');
 		}
 
 		// 2. If this is in the HTML namespace and its node document is an HTML
@@ -367,13 +370,14 @@ export default class Element
 		qualifiedName = String(qualifiedName);
 		value = String(value);
 
-		// 1. Let namespace, prefix, and localName be the result of passing namespace and
-		// qualifiedName to validate and extract.
+		// 1. Let (namespace, prefix, localName) be the result of validating and extracting
+		// namespace and qualifiedName given "element".
+		// (this is a bug in the standard, fixed in a later version to use "attribute" instead)
 		const {
 			namespace: validatedNamespace,
 			prefix,
 			localName,
-		} = validateAndExtract(namespace, qualifiedName);
+		} = validateAndExtract(namespace, qualifiedName, 'attribute');
 
 		// 2. Set an attribute value for this using localName, value, and also prefix
 		// and namespace.
@@ -417,10 +421,12 @@ export default class Element
 	 * @param force         - If true, adds the attribute, if false removes it
 	 */
 	public toggleAttribute(qualifiedName: string, force?: boolean): boolean {
-		// 1. If qualifiedName does not match the Name production in XML, then throw an
+		// 1. If qualifiedName is not a valid attribute local name, then throw an
 		// "InvalidCharacterError" DOMException.
-		if (!matchesNameProduction(qualifiedName)) {
-			throwInvalidCharacterError('The qualified name does not match the Name production');
+		// Note: See the discussion above about why we validate it as a local name, instead of a
+		// qualified name.
+		if (!isValidAttributeLocalName(qualifiedName)) {
+			throwInvalidCharacterError('The qualified name is not a valid attribute local name');
 		}
 
 		// 2. If this is in the HTML namespace and its node document is an HTML

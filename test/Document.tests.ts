@@ -267,18 +267,66 @@ describe('Document', () => {
 		});
 
 		it('throws if given an invalid name', () => {
-			expect(() => document.createElement(String.fromCodePoint(0x200b))).toThrow(
-				'InvalidCharacterError'
-			);
+			for (const name of [
+				'',
+				'a b',
+				'a\tb',
+				'a\fb',
+				'a>',
+				'a/',
+				'a\0',
+				'1a',
+				'-a',
+				'.a',
+				'_a b',
+				'_a@',
+				'\u00d8 ',
+			]) {
+				expect(() => document.createElement(name)).toThrow('InvalidCharacterError');
+			}
+		});
+
+		it('allows any valid element local name', () => {
+			for (const name of [
+				'a@b',
+				'a=b',
+				'a:b',
+				'_a',
+				':a',
+				'\u00d7',
+				'\u200b',
+				'\u{1f4a9}',
+				'\u00d8-.:_0',
+				'\u2028',
+				'\u00d8\u2029',
+				'a\u2028',
+				'\ud800',
+			]) {
+				expect(document.createElement(name).localName).toBe(name);
+			}
 		});
 	});
 
 	describe('.createElementNS', () => {
 		it('throws if given an invalid name', () => {
-			expect(() => document.createElementNS(null, String.fromCodePoint(0x200b))).toThrow(
-				'InvalidCharacterError'
-			);
-			expect(() => document.createElementNS(null, 'a:b:c')).toThrow('InvalidCharacterError');
+			for (const qualifiedName of ['', 'a b', '1a', 'prf:1a', 'prf:', ':a', 'a b:c']) {
+				expect(() =>
+					document.createElementNS('http://www.example.com/ns', qualifiedName)
+				).toThrow('InvalidCharacterError');
+			}
+		});
+
+		it('splits the qualified name on the first colon', () => {
+			const element = document.createElementNS('http://www.example.com/ns', 'a:b:c');
+			expect(element.prefix).toBe('a');
+			expect(element.localName).toBe('b:c');
+			expect(() => document.createElementNS(null, 'a:b:c')).toThrow('NamespaceError');
+		});
+
+		it('allows names that are not valid in XML', () => {
+			const element = document.createElementNS('http://www.example.com/ns', 'p@x:\u200b');
+			expect(element.prefix).toBe('p@x');
+			expect(element.localName).toBe('\u200b');
 		});
 
 		it('throws if given a prefixed name without a namespace', () => {
@@ -435,9 +483,31 @@ describe('Document', () => {
 
 	describe('.createAttribute', () => {
 		it('throws if given an invalid name', () => {
-			expect(() => document.createAttribute(String.fromCodePoint(0x200b))).toThrow(
-				'InvalidCharacterError'
-			);
+			for (const name of ['', 'a b', 'a=b', 'a/', 'a>', 'a\0']) {
+				expect(() => document.createAttribute(name)).toThrow('InvalidCharacterError');
+			}
+		});
+
+		it('allows any valid attribute local name', () => {
+			for (const name of ['1a', '-a', '@', 'a:b', '\u200b']) {
+				expect(document.createAttribute(name).localName).toBe(name);
+			}
+		});
+	});
+
+	describe('.createAttributeNS', () => {
+		it('throws if given an invalid name', () => {
+			for (const qualifiedName of ['', 'a=b', 'prf:a=b', 'prf:', ':a', 'a b:c']) {
+				expect(() =>
+					document.createAttributeNS('http://www.example.com/ns', qualifiedName)
+				).toThrow('InvalidCharacterError');
+			}
+		});
+
+		it('validates the local name as an attribute local name', () => {
+			const attr = document.createAttributeNS('http://www.example.com/ns', 'prf:1a');
+			expect(attr.prefix).toBe('prf');
+			expect(attr.localName).toBe('1a');
 		});
 	});
 
