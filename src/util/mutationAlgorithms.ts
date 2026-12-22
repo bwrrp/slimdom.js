@@ -467,18 +467,21 @@ export function moveNode(node: Node, newParent: Node, child: Node | null): void 
 	// 16.2. Run assign slottables for a tree with node.
 	// (shadow dom not implemented)
 
-	// 17. If child is non-null:
+	// 17. Add transient registered observers given node and oldParent.
+	const context = getContext(node);
+	addTransientRegisteredObservers(node, oldParent, context);
+
+	// 18. If child is non-null:
 	if (child) {
 		const childIndex = getNodeIndex(child);
-		const context = getContext(node);
 		context.forEachRange((range) => {
-			// 17.1. For each live range whose start node is newParent and start offset is greater
+			// 18.1. For each live range whose start node is newParent and start offset is greater
 			// than child’s index: increase its start offset by 1.
 			if (range.startContainer === newParent && range.startOffset > childIndex) {
 				range.startOffset += 1;
 			}
 
-			// 17.2. For each live range whose end node is newParent and end offset is greater than
+			// 18.2. For each live range whose end node is newParent and end offset is greater than
 			// child’s index: increase its end offset by 1.
 			if (range.endContainer === newParent && range.endOffset > childIndex) {
 				range.endOffset += 1;
@@ -486,34 +489,34 @@ export function moveNode(node: Node, newParent: Node, child: Node | null): void 
 		});
 	}
 
-	// 18. Let newPreviousSibling be child’s previous sibling if child is non-null, and newParent’s
+	// 19. Let newPreviousSibling be child’s previous sibling if child is non-null, and newParent’s
 	// last child otherwise.
 	const newPreviousSibling = child ? child.previousSibling : newParent.lastChild;
 
-	// 19. If child is null, then append node to newParent’s children.
-	// 20. Otherwise, insert node into newParent’s children before child’s index.
+	// 20. If child is null, then append node to newParent’s children.
+	// 21. Otherwise, insert node into newParent’s children before child’s index.
 	insertIntoChildren(node, newParent, child);
 
-	// 21. If newParent is a shadow host whose shadow root’s slot assignment is "named" and node is
+	// 22. If newParent is a shadow host whose shadow root’s slot assignment is "named" and node is
 	// a slottable, then assign a slot for node.
-	// 22. If newParent’s root is a shadow root, and newParent is a slot whose assigned nodes is
+	// 23. If newParent’s root is a shadow root, and newParent is a slot whose assigned nodes is
 	// empty, then run signal a slot change for newParent.
-	// 23. Run assign slottables for a tree with node’s root.
+	// 24. Run assign slottables for a tree with node’s root.
 	// (shadow dom not implemented)
 
-	// 24. For each shadow-including inclusive descendant inclusiveDescendant of node, in
+	// 25. For each shadow-including inclusive descendant inclusiveDescendant of node, in
 	// shadow-including tree order:
-	// 24.1. Let isSubtreeRoot be true if inclusiveDescendant is node; otherwise false.
-	// 24.2. Run the moving steps with inclusiveDescendant, isSubtreeRoot, and oldParent.
+	// 25.1. Let isSubtreeRoot be true if inclusiveDescendant is node; otherwise false.
+	// 25.2. Run the moving steps with inclusiveDescendant, isSubtreeRoot, and oldParent.
 	// Note: Because the move algorithm is a separate primitive from insert and remove, it does not
 	// invoke the insertion steps or removing steps for inclusiveDescendant.
 	// (moving steps not implemented)
-	// 24.3. If inclusiveDescendant is custom and newParent is connected, then enqueue a custom
+	// 25.3. If inclusiveDescendant is custom and newParent is connected, then enqueue a custom
 	// element callback reaction with inclusiveDescendant, callback name "connectedMoveCallback",
 	// and « ».
 	// (custom elements not implemented)
 
-	// 25. Queue a tree mutation record for oldParent with « », « node », oldPreviousSibling, and
+	// 26. Queue a tree mutation record for oldParent with « », « node », oldPreviousSibling, and
 	// oldNextSibling.
 	queueMutationRecord('childList', oldParent, {
 		removedNodes: [node],
@@ -521,7 +524,7 @@ export function moveNode(node: Node, newParent: Node, child: Node | null): void 
 		nextSibling: oldNextSibling,
 	});
 
-	// 26. Queue a tree mutation record for newParent with « node », « », newPreviousSibling, and
+	// 27. Queue a tree mutation record for newParent with « node », « », newPreviousSibling, and
 	// child.
 	queueMutationRecord('childList', newParent, {
 		addedNodes: [node],
