@@ -36,11 +36,19 @@ import {
  * @public
  */
 export interface AbstractRange {
-	readonly startContainer: Node;
 	readonly startOffset: number;
-	readonly endContainer: Node;
 	readonly endOffset: number;
 	readonly collapsed: boolean;
+}
+
+/**
+ * Interface NodeRange
+ *
+ * @public
+ */
+export interface NodeRange extends AbstractRange {
+	readonly startContainer: Node;
+	readonly endContainer: Node;
 }
 
 interface StaticRangeInit {
@@ -54,7 +62,7 @@ interface StaticRangeInit {
  * Interface StaticRange
  *
  * Updating live ranges in response to node tree mutations can be expensive. For every node tree
- * change, all affected Range objects need to be updated. Even if the application is uninterested in
+ * change, all affected live ranges need to be updated. Even if the application is uninterested in
  * some live ranges, it still has to pay the cost of keeping them up-to-date when a mutation occurs.
  *
  * A StaticRange object is a lightweight range that does not update when the node tree mutates. It
@@ -62,7 +70,7 @@ interface StaticRangeInit {
  *
  * @public
  */
-export class StaticRange implements AbstractRange {
+export class StaticRange implements NodeRange {
 	public readonly startContainer: Node;
 	public readonly startOffset: number;
 	public readonly endContainer: Node;
@@ -106,7 +114,7 @@ export class StaticRange implements AbstractRange {
  *
  * @param range - The range to check
  */
-function isCollapsed(range: AbstractRange): boolean {
+function isCollapsed(range: NodeRange): boolean {
 	return range.startContainer === range.endContainer && range.startOffset === range.endOffset;
 }
 
@@ -118,7 +126,7 @@ function isCollapsed(range: AbstractRange): boolean {
  * @param callback - Callback to invoke for each contained node, should not modify node's position
  *                   in the tree
  */
-function forEachNodeContainedInRange(range: AbstractRange, callback: (node: Node) => void): void {
+function forEachNodeContainedInRange(range: NodeRange, callback: (node: Node) => void): void {
 	if (range.collapsed) {
 		return;
 	}
@@ -371,7 +379,7 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 		// 17.2. Append clone to fragment.
 		appendNode(clone, fragment);
 
-		// 17.3. Let subrange be a new live range whose start is (originalStartNode,
+		// 17.3. Let subrange be a new Range object whose start is (originalStartNode,
 		// originalStartOffset) and whose end is (firstPartiallyContainedChild,
 		// firstPartiallyContainedChild’s length).
 		const subrange = document.createRange();
@@ -432,7 +440,7 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 		// 20.2. Append clone to fragment.
 		appendNode(clone, fragment);
 
-		// 20.3. Let subrange be a new live range whose start is (lastPartiallyContainedChild, 0)
+		// 20.3. Let subrange be a new Range object whose start is (lastPartiallyContainedChild, 0)
 		// and whose end is (originalEndNode, originalEndOffset).
 		const subrange = document.createRange();
 		subrange.setStart(lastPartiallyContainedChild, 0);
@@ -457,7 +465,7 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
  *
  * @returns The common ancestor of range's start node and end node
  */
-function getCommonAncestor(range: AbstractRange): Node {
+function getCommonAncestor(range: NodeRange): Node {
 	// 1. Let container be range's start node.
 	// 2. While container is not an inclusive ancestor of range's end node: set container to
 	// container's parent.
@@ -486,7 +494,7 @@ function getCommonAncestor(range: AbstractRange): Node {
  *
  * @public
  */
-export default class Range implements AbstractRange {
+export default class Range implements NodeRange {
 	public startContainer: Node;
 	public startOffset: number;
 	public endContainer: Node;
@@ -497,8 +505,8 @@ export default class Range implements AbstractRange {
 	}
 
 	/**
-	 * The Range() constructor, when invoked, must return a new live range with (current global
-	 * object’s associated Document, 0) as its start and end.
+	 * The new Range() constructor steps are to set this's start and end to (current global object's
+	 * associated Document, 0).
 	 */
 	constructor() {
 		const context = getContext(this);

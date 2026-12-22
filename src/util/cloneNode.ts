@@ -35,7 +35,9 @@ export function cloneSingleNode<TNode extends Node>(node: TNode, document: Docum
 	// Document:
 	// 1. Set copy’s encoding, content type, URL, origin, type, mode, and allow declarative shadow
 	// roots, to those of node.
-	// 2. If node’s custom element registry’s is scoped is true, then set copy’s custom element
+	// 2. Set copy’s base URL override to the result of running node’s get the base URL.
+	// (base URL not implemented)
+	// 3. If node’s custom element registry’s is scoped is true, then set copy’s custom element
 	// registry to node’s custom element registry.
 	// DocumentType: Set copy’s name, public ID, and system ID to those of node.
 	// Attr: Set copy’s namespace, namespace prefix, local name, and value to those of node.
