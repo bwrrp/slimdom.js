@@ -7,7 +7,7 @@ Fast, tiny, standards-compliant XML DOM implementation for node and the browser.
 
 This is a (partial) implementation of the following specifications:
 
--   [DOM living standard][domstandard], as last updated 9 June 2025
+-   [DOM living standard][domstandard], as last updated 28 May 2026
 -   [DOM Parsing and Serialization W3C Editor's Draft][domparsing], as last updated 2 May 2021
 -   [Extensible Markup Language (XML) 1.0 (Fifth Edition)][xmlstandard]
 -   [Namespaces in XML 1.0 (Third Edition)][xml-names]
@@ -15,6 +15,7 @@ This is a (partial) implementation of the following specifications:
 See the 'Features and Limitations' section below for details on what's included and what's not.
 
 [domstandard]: https://dom.spec.whatwg.org/
+[trusted-types]: https://w3c.github.io/trusted-types/dist/spec/
 [domparsing]: https://w3c.github.io/DOM-Parsing/
 [xmlstandard]: https://www.w3.org/TR/xml/
 [xml-names]: https://www.w3.org/TR/xml-names/
@@ -126,6 +127,8 @@ This library does not currently implement events, including the `Event` / `Event
 There is currently no support for shadow DOM, so no `Slottable` / `ShadowRoot` interfaces and no `slot` / `attachShadow` / `shadowRoot` on `Element`. Slimdom also does not support the APIs for custom elements using the `is` option on `createElement` / `createElementNS`, nor the `customElementRegistry` options and properties.
 
 This library has no notion of URLs (`baseURI` on `Node`, and `URL` / `documentURI` on `Document`), nor of encodings (`characterSet` / `charset` / `inputEncoding` on `Document`). This library only deals with JavaScript strings, not raw byte streams.
+
+This library does not implement [Trusted Types][trusted-types], so attribute values are always set as given, and `setAttribute` / `setAttributeNS` only accept string values.
 
 This library omits properties and methods that exist mainly for web compatibility reasons (`insertAdjacentElement` / `insertAdjacentText` on `Element`, `hasFeature` on `DOMImplementation`, `specified` on `Attr`, the `XSLTProcessor` interface). This also includes all interfaces and interface members listed as historical / removed in the [DOM living standard][domstandard].
 
