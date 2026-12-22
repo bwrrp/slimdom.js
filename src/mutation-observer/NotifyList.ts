@@ -8,7 +8,7 @@ declare const queueMicrotask: undefined | ((callback: AnyCallback) => void);
 /* istanbul ignore next */
 function queueMicrotaskWithAppropriateApi(
 	callback: AnyCallback,
-	thisArg: NotifySet,
+	thisArg: unknown,
 	...args: any[]
 ): void {
 	if (typeof queueMicrotask === 'function') {
@@ -21,8 +21,21 @@ function queueMicrotaskWithAppropriateApi(
 }
 
 /**
- * Tracks the pending mutation observers (MutationObserver instances which have a non-empty record
- * queue) and schedules their callbacks to be called.
+ * Reports an exception thrown by a callback, without interrupting the caller. The exception is
+ * thrown again in a separate microtask, so the environment reports it as uncaught, the same way it
+ * would for an exception in a callback of queueMicrotask.
+ *
+ * @param error - The exception to report
+ */
+function reportException(error: unknown): void {
+	queueMicrotaskWithAppropriateApi(() => {
+		throw error;
+	}, null);
+}
+
+/**
+ * Tracks the pending mutation observers (MutationObserver instances which have collected records or
+ * transient registered observers) and schedules their callbacks to be called.
  */
 export default class NotifySet {
 	private _notifySet: Set<MutationObserver> = new Set();
@@ -90,28 +103,23 @@ export default class NotifySet {
 		// (shadow dom not implemented)
 
 		// 6. For each mo of notifyList:
-		// [HTML]
 		notifyList.forEach((mo) => {
-			queueMicrotaskWithAppropriateApi(
-				(mo: MutationObserver) => {
-					// 6.1. Let records be a clone of mo’s record queue.
-					// 6.2. Empty mo’s record queue.
-					const records = mo.takeRecords();
+			// 6.1. Let records be a clone of mo’s record queue.
+			// 6.2. Empty mo’s record queue.
+			const records = mo.takeRecords();
 
-					// 6.3. Remove transient registered observers for mo.
-					removeTransientRegisteredObservers(mo);
+			// 6.3. Remove transient registered observers for mo.
+			removeTransientRegisteredObservers(mo);
 
-					// 6.4. If records is not empty, then invoke mo’s callback with « records, mo »
-					// and "report", and with callback this value mo.
-					// (Reporting is left to the environment: this microtask does nothing else, so
-					// letting an exception through will likely cause the environment to report it)
-					if (records.length > 0) {
-						mo._callback(records, mo);
-					}
-				},
-				this,
-				mo
-			);
+			// 6.4. If records is not empty, then invoke mo’s callback with « records, mo » and
+			// "report", and with callback this value mo.
+			if (records.length > 0) {
+				try {
+					mo._callback(records, mo);
+				} catch (error) {
+					reportException(error);
+				}
+			}
 		});
 
 		// 7. For each slot of signalSet: fire an event named slotchange, with its bubbles attribute
