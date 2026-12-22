@@ -31,51 +31,53 @@ export default class RegisteredObservers {
 	 */
 	public register(observer: MutationObserver, options: MutationObserverInit) {
 		// (continuing from MutationObserver#observe)
-		// 7. For each registered of target’s registered observer list: if registered’s observer is
-		// this:
-		const registeredObservers = this._registeredObservers;
-		let hasRegisteredObserverForObserver = false;
-		registeredObservers.forEach((registered) => {
-			if (registered.observer !== observer) {
-				return;
-			}
+		// 7. Let registered be the registered observer in target's registered observer list that
+		// is not a transient registered observer and whose observer is this, if any; otherwise
+		// null.
+		// Note: If target was in a subtree that this observes and was removed or moved, target's
+		// registered observer list can also contain transient registered observers whose observer
+		// is this. These are ignored, as they are removed the next time mutation observers are
+		// notified.
+		const registered = this._registeredObservers.find(
+			(registered) => registered.source === null && registered.observer === observer
+		);
 
-			hasRegisteredObserverForObserver = true;
-
-			// 7.1. For each node of this’s node list: remove all transient registered observers
-			// whose source is registered from node’s registered observer list.
+		// 8. If registered is non-null:
+		if (registered !== undefined) {
+			// 8.1. For each node of this's transient node set: remove all transient registered
+			// observers whose source is registered from node's registered observer list.
 			removeTransientRegisteredObserversForSource(registered);
 
-			// 7.2. Set registered’s options to options.
+			// 8.2. Set registered's options to options.
 			registered.options = options;
-		});
-
-		// 8. Otherwise:
-		if (!hasRegisteredObserverForObserver) {
-			// 8.1. Append a new registered observer whose observer is this and
-			// options is options to target's registered observer list.
+		} else {
+			// 9. Otherwise:
+			// 9.1. Append a new registered observer whose observer is this and options is options
+			// to target's registered observer list.
 			this._registeredObservers.push(new RegisteredObserver(observer, this._node, options));
-			// 8.2. Append a weak reference to target to this's node list.
+
+			// 9.2. Append a weak reference to target to this's node list.
 			observer._nodes.push(createWeakRef(this._node));
 		}
 	}
 
 	/**
-	 * Removes the given transient registered observer.
+	 * Removes the given transient registered observer, if it is still present.
 	 *
-	 * Transient registered observers never have a corresponding entry in the observer's list of
-	 * nodes. They are guaranteed to be present in the array, as MutationObserver#_transients and
-	 * RegisteredObservers#_registeredObservers are kept in sync.
+	 * Transient registered observers never have a corresponding entry in the observer's node list.
+	 * They are tracked in MutationObserver#_transients, but may have already been removed from this
+	 * list by removeForObserver, as disconnect() removes all registered observers on the nodes in
+	 * its node list before removing its transient registered observers.
 	 *
 	 * @param transientRegisteredObserver - The registered observer to remove
 	 */
 	public removeTransientRegisteredObserver(
 		transientRegisteredObserver: RegisteredObserver
 	): void {
-		this._registeredObservers.splice(
-			this._registeredObservers.indexOf(transientRegisteredObserver),
-			1
-		);
+		const index = this._registeredObservers.indexOf(transientRegisteredObserver);
+		if (index >= 0) {
+			this._registeredObservers.splice(index, 1);
+		}
 	}
 
 	/**
@@ -210,16 +212,20 @@ export function addTransientRegisteredObservers(node: Node, parent: Node, contex
 }
 
 /**
- * Removes all transient registered observers whose observer is observer.
+ * To remove transient registered observers for a MutationObserver object observer:
  *
  * @param observer - The mutation observer object to remove transient registered observers for
  */
-export function removeTransientRegisteredObserversForObserver(observer: MutationObserver): void {
+export function removeTransientRegisteredObservers(observer: MutationObserver): void {
+	// 1. For each node of observer's transient node set: remove all transient registered observers
+	// whose observer is observer from node's registered observer list.
 	observer._transients.forEach((transientRegisteredObserver) => {
 		transientRegisteredObserver.node._registeredObservers.removeTransientRegisteredObserver(
 			transientRegisteredObserver
 		);
 	});
+
+	// 2. Empty observer's transient node set.
 	observer._transients.length = 0;
 }
 

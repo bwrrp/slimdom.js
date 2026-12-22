@@ -1,6 +1,6 @@
 import { default as MutationObserver } from './MutationObserver';
 import MutationRecord from './MutationRecord';
-import { removeTransientRegisteredObserversForObserver } from './RegisteredObservers';
+import { removeTransientRegisteredObservers } from './RegisteredObservers';
 
 type AnyCallback = (...args: any[]) => void;
 declare const queueMicrotask: undefined | ((callback: AnyCallback) => void);
@@ -98,9 +98,8 @@ export default class NotifySet {
 					// 6.2. Empty mo’s record queue.
 					const records = mo.takeRecords();
 
-					// 6.3. For each node of mo’s node list: remove all transient registered
-					// observers whose observer is mo from node’s registered observer list.
-					removeTransientRegisteredObserversForObserver(mo);
+					// 6.3. Remove transient registered observers for mo.
+					removeTransientRegisteredObservers(mo);
 
 					// 6.4. If records is not empty, then invoke mo’s callback with « records, mo »
 					// and "report", and with callback this value mo.
