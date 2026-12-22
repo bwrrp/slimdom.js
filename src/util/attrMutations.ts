@@ -3,8 +3,7 @@ import Element from '../Element';
 import queueMutationRecord from '../mutation-observer/queueMutationRecord';
 
 /**
- * To handle attribute changes for an attribute attribute with element, oldValue, and newValue, run
- * these steps:
+ * To handle attribute changes for attribute (an attribute) given element, oldValue, and newValue:
  *
  * @param attribute - The attribute that is being changed
  * @param element   - The element that has the attribute
@@ -36,7 +35,7 @@ export function handleAttributeChanges(
 }
 
 /**
- * To change an attribute attribute to value:
+ * To change attribute (an attribute) to value:
  *
  * @param attribute - The attribute to change
  * @param value     - The new value for the attribute
@@ -53,7 +52,7 @@ export function changeAttribute(attribute: Attr, value: string): void {
 }
 
 /**
- * To append an attribute attribute to an element element:
+ * To append attribute (an attribute) to element (an element):
  *
  * @param attribute         - The attribute to append
  * @param element           - The element to append attribute to
@@ -80,7 +79,7 @@ export function appendAttribute(
 }
 
 /**
- * To remove an attribute attribute:
+ * To remove attribute (an attribute):
  *
  * @param attribute - The attribute to remove
  */
@@ -99,7 +98,7 @@ export function removeAttribute(attribute: Attr): void {
 }
 
 /**
- * To replace an attribute oldAttribute with an attribute newAttribute:
+ * To replace oldAttribute (an attribute) with newAttribute (an attribute):
  *
  * @param oldAttribute - The attribute to replace
  * @param newAttribute - The attribute to replace oldAttribute with

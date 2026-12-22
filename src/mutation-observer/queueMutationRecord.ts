@@ -6,10 +6,10 @@ import Node from '../Node';
 /**
  * 3.3.2. Queuing a mutation record
  *
- * To queue a mutation record of type for target with name, namespace, oldValue, addedNodes,
+ * To queue a mutation record of type for target given name, namespace, oldValue, addedNodes,
  * removedNodes, previousSibling, and nextSibling:
  *
- * To queue a tree mutation record for target with addedNodes, removedNodes, previousSibling, and
+ * To queue a tree mutation record for target given addedNodes, removedNodes, previousSibling, and
  * nextSibling:
  *  - Assert: either addedNodes or removedNodes is not empty.
  *  - Queue a mutation record of "childList" for target with null, null, null, addedNodes,

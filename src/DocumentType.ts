@@ -60,7 +60,7 @@ export default class DocumentType extends Node implements ChildNode {
 
 		// 2. Return the result of running locate a namespace for this using prefix.
 
-		// To locate a namespace for a node using prefix, switch on node: DocumentType
+		// To locate a namespace for node given prefix, switch on node: DocumentType
 		// Return null.
 		return null;
 	}

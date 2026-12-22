@@ -81,7 +81,7 @@ export default abstract class CharacterData
 
 		// 2. Return the result of running locate a namespace for this using prefix.
 
-		// To locate a namespace for a node using prefix, switch on node: Any other node
+		// To locate a namespace for node given prefix, switch on node: Any other node
 		// 1. If its parent element is null, then return null.
 		const parentElement = this.parentElement;
 		if (parentElement === null) {
@@ -214,8 +214,8 @@ export default abstract class CharacterData
 }
 
 /**
- * To replace data of a node node with an integer offset, integer count, string data, and an
- * optional boolean piAttributesAlreadyUpdated (default false):
+ * To replace data of node (a node) given offset (an integer), count (an integer), data (a string),
+ * and piAttributesAlreadyUpdated (a boolean) with default false:
  *
  * (piAttributesAlreadyUpdated is omitted, as processing instruction attributes are not
  * implemented)
@@ -305,7 +305,7 @@ export function replaceData(
 }
 
 /**
- * To substring data of a node node with an integer offset and integer count:
+ * To substring data of node (a node) given offset (an integer) and count (an integer):
  *
  * @param node   - The node to get data from
  * @param offset - The offset at which to start the substring

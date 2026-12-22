@@ -6,7 +6,7 @@ import { expectArity, throwInvalidCharacterError } from './util/errorHelpers';
 import { NodeType } from './util/NodeType';
 
 /**
- * To initialize a ProcessingInstruction node pi, with target and data:
+ * To initialize pi (a ProcessingInstruction node), given target and data:
  *
  * @param pi     - The processing instruction to initialize
  * @param target - The target of the processing instruction
@@ -88,12 +88,16 @@ export default class ProcessingInstruction extends CharacterData {
 	public _copy(document: Document): ProcessingInstruction {
 		// Set copy to the result of creating a node that implements the same interfaces as node,
 		// given document.
-		// Set copy’s target and data to those of node.
+		// 1. Set copy’s target and data to those of node.
 		// (data is set directly, as it may contain "?>" if it was changed after initialization)
 		const context = getContext(document);
 		const copy = new context.ProcessingInstruction(this.target);
 		copy._data = this._data;
 		copy.ownerDocument = document;
+
+		// 2. Update attributes from data given copy.
+		// (processing instruction attributes not implemented)
+
 		return copy;
 	}
 }
