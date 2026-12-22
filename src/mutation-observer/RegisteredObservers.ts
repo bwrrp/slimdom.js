@@ -193,7 +193,7 @@ export default class RegisteredObservers {
 }
 
 /**
- * To add transient registered observers given a node node and a node parent:
+ * To add transient registered observers given node (a node) and parent (a node):
  *
  * @param node    - The node that was removed or moved
  * @param parent  - The former parent of node
@@ -212,7 +212,7 @@ export function addTransientRegisteredObservers(node: Node, parent: Node, contex
 }
 
 /**
- * To remove transient registered observers for a MutationObserver object observer:
+ * To remove transient registered observers for observer (a MutationObserver object):
  *
  * @param observer - The mutation observer object to remove transient registered observers for
  */

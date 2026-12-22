@@ -103,7 +103,7 @@ export function forEachInclusiveDescendant(node: Node, callback: (node: Node) =>
 }
 
 /**
- * The list of elements with qualified name qualifiedName for a node root is the HTMLCollection
+ * The list of elements with qualified name qualifiedName for root (a node) is the HTMLCollection
  * returned by the following algorithm:
  *
  * (this implementation returns a non-live array instead)
@@ -144,7 +144,7 @@ export function getListOfElementsWithQualifiedName(qualifiedName: string, root: 
 }
 
 /**
- * The list of elements with namespace namespace and local name localName for a node root is the
+ * The list of elements with namespace namespace and local name localName for root (a node) is the
  * HTMLCollection returned by the following algorithm:
  *
  * (this implementation returns a non-live array instead)

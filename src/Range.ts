@@ -1,3 +1,4 @@
+import CharacterData from './CharacterData';
 import DocumentFragment from './DocumentFragment';
 import Node from './Node';
 import { getContext } from './context/Context';
@@ -176,8 +177,36 @@ function forEachNodeContainedInRange(range: NodeRange, callback: (node: Node) =>
 }
 
 /**
- * To extract a live range range:
- * To clone the contents of a live range range:
+ * To clone part of a CharacterData node given node (a CharacterData node), offset (an integer), and
+ * count (an integer):
+ *
+ * @param node   - The CharacterData node to clone part of
+ * @param offset - The offset of the part to clone
+ * @param count  - The length of the part to clone
+ *
+ * @returns The clone
+ */
+function clonePartOfCharacterDataNode(
+	node: CharacterData,
+	offset: number,
+	count: number
+): CharacterData {
+	// 1. Let clone be a clone of node.
+	const clone = node.cloneNode();
+
+	// 2. Set clone's data to the result of substringing data of node with offset and count.
+	clone.data = node.substringData(offset, count);
+
+	// 3. If clone is a ProcessingInstruction node, then update attributes from data given clone.
+	// (processing instruction attributes not implemented)
+
+	// 4. Return clone.
+	return clone;
+}
+
+/**
+ * To extract range (a live range):
+ * To clone the contents of range (a live range):
  * (algorithms merged as they are very similar)
  *
  * @param range   - the live range to extract (or clone) contents of
@@ -205,21 +234,19 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 
 	// 4. If originalStartNode is originalEndNode and it is a CharacterData node:
 	if (originalStartNode === originalEndNode && isCharacterDataNode(originalStartNode)) {
-		// 4.1. Let clone be a clone of originalStartNode.
-		const clone = originalStartNode.cloneNode();
-
-		// 4.2. Set clone’s data to the result of substringing data of originalStartNode with
-		// originalStartOffset and originalEndOffset − originalStartOffset.
-		clone.data = originalStartNode.substringData(
+		// 4.1. Let clone be the result of cloning part of a CharacterData node given
+		// originalStartNode, originalStartOffset, and originalEndOffset − originalStartOffset.
+		const clone = clonePartOfCharacterDataNode(
+			originalStartNode,
 			originalStartOffset,
 			originalEndOffset - originalStartOffset
 		);
 
-		// 4.3. Append clone to fragment.
+		// 4.2. Append clone to fragment.
 		appendNode(clone, fragment);
 
 		if (!isClone) {
-			// 4.4. Replace data of originalStartNode with originalStartOffset, originalEndOffset −
+			// 4.3. Replace data of originalStartNode with originalStartOffset, originalEndOffset −
 			// originalStartOffset, and the empty string.
 			// (step not used when cloning contents)
 			originalStartNode.replaceData(
@@ -229,7 +256,7 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 			);
 		}
 
-		// 4.5. Return fragment.
+		// 4.4. Return fragment.
 		return fragment;
 	}
 
@@ -347,21 +374,20 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 		isCharacterDataNode(firstPartiallyContainedChild)
 	) {
 		// Note: In this case, firstPartiallyContainedChild is originalStartNode.
-		// 16.1. Let clone be a clone of originalStartNode.
-		const clone = firstPartiallyContainedChild.cloneNode();
-
-		// 16.2. Set the data of clone to the result of substringing data of originalStartNode
-		// with originalStartOffset and originalStartNode’s length − originalStartOffset.
-		clone.data = firstPartiallyContainedChild.substringData(
+		// 16.1. Let clone be the result of cloning part of a CharacterData node given
+		// originalStartNode, originalStartOffset, and originalStartNode’s length −
+		// originalStartOffset.
+		const clone = clonePartOfCharacterDataNode(
+			firstPartiallyContainedChild,
 			originalStartOffset,
 			firstPartiallyContainedChild.length - originalStartOffset
 		);
 
-		// 16.3. Append clone to fragment.
+		// 16.2. Append clone to fragment.
 		appendNode(clone, fragment);
 
 		if (!isClone) {
-			// 16.4. Replace data of originalStartNode with originalStartOffset, originalStartNode’s
+			// 16.3. Replace data of originalStartNode with originalStartOffset, originalStartNode’s
 			// length − originalStartOffset, and the empty string.
 			// (step not used when cloning contents)
 			firstPartiallyContainedChild.replaceData(
@@ -415,18 +441,19 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 	if (lastPartiallyContainedChild && isCharacterDataNode(lastPartiallyContainedChild)) {
 		// Note: In this case, lastPartiallyContainedChild is originalEndNode.
 
-		// 19.1. Let clone be a clone of originalEndNode.
-		const clone = lastPartiallyContainedChild.cloneNode();
+		// 19.1. Let clone be the result of cloning part of a CharacterData node given
+		// originalEndNode, 0, and originalEndOffset.
+		const clone = clonePartOfCharacterDataNode(
+			lastPartiallyContainedChild,
+			0,
+			originalEndOffset
+		);
 
-		// 19.2. Set clone’s data to the result of substringing data of originalEndNode with 0 and
-		// originalEndOffset.
-		clone.data = lastPartiallyContainedChild.substringData(0, originalEndOffset);
-
-		// 19.3. Append clone to fragment.
+		// 19.2. Append clone to fragment.
 		appendNode(clone, fragment);
 
 		if (!isClone) {
-			// 19.4. Replace data of originalEndNode with 0, originalEndOffset, and the empty
+			// 19.3. Replace data of originalEndNode with 0, originalEndOffset, and the empty
 			// string.
 			// (step not used when cloning contents)
 			lastPartiallyContainedChild.replaceData(0, originalEndOffset, '');
@@ -459,7 +486,7 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 }
 
 /**
- * To get the common ancestor of a live range range:
+ * To get the common ancestor of range (a live range):
  *
  * @param range - The range for which to get the common ancestor
  *
