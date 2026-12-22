@@ -86,6 +86,8 @@ export default class ProcessingInstruction extends CharacterData {
 	 * @returns A shallow copy of this
 	 */
 	public _copy(document: Document): ProcessingInstruction {
+		// Set copy to the result of creating a node that implements the same interfaces as node,
+		// given document.
 		// Set copy’s target and data to those of node.
 		// (data is set directly, as it may contain "?>" if it was changed after initialization)
 		const context = getContext(document);

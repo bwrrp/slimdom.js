@@ -19,7 +19,7 @@ export function cloneSingleNode<TNode extends Node>(node: TNode, document: Docum
 	// 2.1. Let registry be node’s custom element registry.
 	// 2.2. If registry is null, then set registry to fallbackRegistry.
 	// 2.3. If registry is a global custom element registry, then set registry to document’s
-	// effective global custom element registry.
+	// custom element registry’s effective global custom element registry.
 	// (custom elements not implemented)
 	// 2.4. Set copy to the result of creating an element, given document, node’s local name,
 	// node’s namespace, node’s namespace prefix, node’s is value, false, and registry.
@@ -27,8 +27,11 @@ export function cloneSingleNode<TNode extends Node>(node: TNode, document: Docum
 	// 2.5.1. Let copyAttribute be the result of cloning a single node given attribute, document,
 	// and null.
 	// 2.5.2. Append copyAttribute to copy.
-	// 3. Otherwise, set copy to a node that implements the same interfaces as node, and fulfills
-	// these additional requirements, switching on the interface node implements:
+	// 3. Otherwise, if node is a document, set copy to the result of creating a document that
+	// implements the same interfaces as node, given document’s relevant realm.
+	// 4. Otherwise, set copy to the result of creating a node that implements the same interfaces
+	// as node, given document.
+	// 5. Fulfill these additional requirements, switching on the interface node implements:
 	// Document:
 	// 1. Set copy’s encoding, content type, URL, origin, type, mode, and allow declarative shadow
 	// roots, to those of node.
@@ -39,13 +42,13 @@ export function cloneSingleNode<TNode extends Node>(node: TNode, document: Docum
 	// Text, Comment: Set copy’s data to that of node.
 	// ProcessingInstruction: Set copy’s target and data to those of node.
 	// Otherwise: Do nothing.
-	// 4. Assert: copy is a node.
-	// 5. If node is a document, then set document to copy.
-	// 6. Set copy’s node document to document.
+	// 6. Assert: copy is a node.
+	// 7. If node is a document, then set document to copy.
+	// 8. Set copy’s node document to document.
 	// (all handled by _copy method)
 	const copy = node._copy(document) as TNode;
 
-	// 7. Return copy.
+	// 9. Return copy.
 	return copy;
 }
 
@@ -95,10 +98,10 @@ export default function cloneNode<TNode extends Node>(
 	// 6.1. Assert: copy is not a shadow host.
 	// 6.2. Let shadowRootRegistry be node’s shadow root’s custom element registry.
 	// 6.3. If shadowRootRegistry is a global custom element registry, then set shadowRootRegistry
-	// to document’s effective global custom element registry.
-	// 6.4. Attach a shadow root with copy, node’s shadow root’s mode, true, node’s shadow root’s
-	// serializable, node’s shadow root’s delegates focus, node’s shadow root’s slot assignment, and
-	// shadowRootRegistry.
+	// to document’s custom element registry’s effective global custom element registry.
+	// 6.4. Attach a shadow root with copy, node’s shadow root’s mode, node’s shadow root’s
+	// delegates focus, node’s shadow root’s serializable, node’s shadow root’s slot assignment,
+	// true, and shadowRootRegistry.
 	// 6.5. Set copy’s shadow root’s declarative to node’s shadow root’s declarative.
 	// 6.6. Set copy’s shadow root’s keep custom element registry null to node’s shadow root’s keep
 	// custom element registry null.

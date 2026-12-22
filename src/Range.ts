@@ -1,6 +1,7 @@
 import DocumentFragment from './DocumentFragment';
 import Node from './Node';
 import { getContext } from './context/Context';
+import { createDocumentFragment } from './util/createNode';
 import {
 	expectArity,
 	throwHierarchyRequestError,
@@ -177,10 +178,10 @@ function forEachNodeContainedInRange(range: AbstractRange, callback: (node: Node
  * @returns a DocumentFragment with the extracted or cloned contents
  */
 function extractRange(range: Range, isClone: boolean): DocumentFragment {
-	// 1. Let fragment be a new DocumentFragment node whose node document is range's start node's
+	// 1. Let fragment be the result of creating a document fragment given range's start node's
 	// node document.
 	const document = getNodeDocument(range.startContainer);
-	const fragment = document.createDocumentFragment();
+	const fragment = createDocumentFragment(document);
 
 	// 2. If range is collapsed, then return fragment.
 	if (range.collapsed) {

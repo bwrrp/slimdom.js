@@ -19,8 +19,8 @@ import {
 	getRootOfNode,
 } from './treeHelpers';
 import { insertIntoChildren, removeFromChildren } from './treeMutations';
+import { createDocumentFragment, createTextNode } from './createNode';
 import Document from '../Document';
-import DocumentFragment from '../DocumentFragment';
 import Element from '../Element';
 import { ParentNode, ChildNode } from '../mixins';
 import Node from '../Node';
@@ -779,8 +779,8 @@ export function adoptNode(node: Node, document: Document): void {
 		// - inclusiveDescendant’s custom element registry is null and inclusiveDescendant’s keep
 		//   custom element registry null is false; or
 		// - inclusiveDescendant’s custom element registry is a global custom element registry,
-		// then set inclusiveDescendant’s custom element registry to document’s effective global
-		// custom element registry.
+		// then set inclusiveDescendant’s custom element registry to document’s custom element
+		// registry’s effective global custom element registry.
 		// (shadow dom not implemented)
 
 		// 3.3. Otherwise, if inclusiveDescendant is an element:
@@ -792,9 +792,15 @@ export function adoptNode(node: Node, document: Document): void {
 			}
 
 			// 3.3.2. If inclusiveDescendant’s custom element registry is null or
-			// inclusiveDescendant’s custom element registry’s is scoped is false, then set
-			// inclusiveDescendant’s custom element registry to document’s effective global custom
-			// element registry.
+			// inclusiveDescendant’s custom element registry’s is scoped is false:
+			// 3.3.2.1. Let registry be null.
+			// 3.3.2.2. If inclusiveDescendant’s custom element registry is non-null,
+			// inclusiveDescendant’s parent is null, or inclusiveDescendant’s parent is an exclusive
+			// DocumentFragment node, then set registry to document’s custom element registry.
+			// 3.3.2.3. Otherwise, set registry to the result of looking up a custom element
+			// registry given inclusiveDescendant’s parent.
+			// 3.3.2.4. Set inclusiveDescendant’s custom element registry to registry’s effective
+			// global custom element registry.
 			// (custom elements not implemented)
 
 			// 3.3.3. If inclusiveDescendant is custom, then enqueue a custom element callback
@@ -842,11 +848,10 @@ export function stringReplaceAll(parent: Node, newValue: string): void {
 	// 1. Let node be null.
 	let node = null;
 
-	// 2. If string is not the empty string, then set node to a new Text node whose data is string
-	// and node document is parent’s node document.
+	// 2. If string is not the empty string, then set node to the result of creating a text node
+	// given parent’s node document and string.
 	if (newValue !== '') {
-		const context = getContext(parent);
-		node = new context.Text(newValue);
+		node = createTextNode(getNodeDocument(parent), newValue);
 	}
 
 	// 3. Replace all with node within parent.
@@ -862,14 +867,14 @@ export function stringReplaceAll(parent: Node, newValue: string): void {
  * @returns A single node representing nodes
  */
 function convertNodesIntoNode(nodes: (Node | string)[], document: Document): Node {
-	// 1. Replace each string of nodes with a new Text node whose data is the string and node
-	// document is document.
+	// 1. Replace each string in nodes with the result of creating a text node given document and
+	// the string.
 	const actualNodes: Node[] = nodes.map((nodeOrString) => {
 		// IDL actually coerces every non-node (e.g., null) into a string here
 		if (nodeOrString instanceof Node) {
 			return nodeOrString;
 		}
-		return document.createTextNode(String(nodeOrString));
+		return createTextNode(document, String(nodeOrString));
 	});
 
 	// 2. If nodes's size is 1, then return nodes[0].
@@ -877,8 +882,8 @@ function convertNodesIntoNode(nodes: (Node | string)[], document: Document): Nod
 		return actualNodes[0];
 	}
 
-	// 3. Let fragment be a new DocumentFragment node whose node document is document.
-	const fragment = document.createDocumentFragment();
+	// 3. Let fragment be the result of creating a document fragment given document.
+	const fragment = createDocumentFragment(document);
 
 	// 4. For each node of nodes: append node to fragment.
 	actualNodes.forEach((node) => {
