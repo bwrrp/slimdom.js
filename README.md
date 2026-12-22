@@ -7,7 +7,7 @@ Fast, tiny, standards-compliant XML DOM implementation for node and the browser.
 
 This is a (partial) implementation of the following specifications:
 
--   [DOM living standard][domstandard], as last updated 14 April 2025
+-   [DOM living standard][domstandard], as last updated 9 June 2025
 -   [DOM Parsing and Serialization W3C Editor's Draft][domparsing], as last updated 2 May 2021
 -   [Extensible Markup Language (XML) 1.0 (Fifth Edition)][xmlstandard]
 -   [Namespaces in XML 1.0 (Third Edition)][xml-names]
@@ -102,6 +102,10 @@ const xml3 = slimdom.serializeToWellFormedString(fragment);
 This library does not implement HTML parsing, which means no `insertAdjacentHTML` on `Element`, nor `createContextualFragment` on `Range`. The `innerHTML` and `outerHTML` properties are read-only. If you need to parse HTML, see [this example][parse5-example] which shows how to connect the [parse5][parse5] HTML parser with the help of the [dom-treeadapter][dom-treeadapter] library.
 
 To guard against [entity expansion attacks][billion-laughs], the parser by default limits how much entity expansion is allowed to increase the document size. To avoid blocking legitimate uses of entity expansion, this limit is only enforced after a certain output size threshold is reached. You can adjust these values by setting the `entityExpansionMaxAmplification` and `entityExpansionThreshold` options when calling `parseXmlDocument`. Please [open an issue][new-issue] if you ever need to increase these values for a non-attack input.
+
+### Name validation
+
+On 9 June 2025, the WHATWG DOM specification was updated to relax the previous requirement that all names must be valid XML names. This library implements this relaxation, which means that names passed to DOM methods (except for processing instruction targets) now follow the relaxed rules. Parsing documents and `serializeToWellFormedString` still follow the XML specification rules. If you want to validate names passed to DOM methods according to the XML rules, use the `isValidXmlName` and `isValidXmlQName` functions before calling the DOM methods.
 
 ### CSS Selectors and XPath
 

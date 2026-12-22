@@ -30,19 +30,6 @@ describe('Element', () => {
 		expect(element.prefix).toBe('prf');
 	});
 
-	it('follows XML 1.0 fifth edition rules regarding allowed characters', () => {
-		function nameThrows(name: string) {
-			expect(() => document.createElement(name)).toThrow('InvalidCharacterError');
-		}
-		function nameAllowed(name: string) {
-			expect(document.createElement(name).nodeName).toBe(name);
-		}
-		nameThrows('\u00d7');
-		nameAllowed('\u00d8');
-		nameAllowed('\u0132sbeer');
-		nameAllowed('\u{1f4a9}');
-	});
-
 	it('can not change its nodeValue', () => {
 		element.nodeValue = 'test';
 		expect(element.nodeValue).toBe(null);
@@ -165,9 +152,24 @@ describe('Element', () => {
 		});
 
 		it('throws if the attribute name is invalid', () => {
-			expect(() => element.setAttribute(String.fromCodePoint(0x200b), 'value')).toThrow(
-				'InvalidCharacterError'
-			);
+			expect(() => element.setAttribute('a=b', 'value')).toThrow('InvalidCharacterError');
+			expect(() => element.setAttribute('', 'value')).toThrow('InvalidCharacterError');
+		});
+
+		it('allows names that are valid attribute local names', () => {
+			element.setAttribute('1a', 'value');
+			expect(element.getAttribute('1a')).toBe('value');
+		});
+
+		it('validates the local name of namespaced attributes as an attribute local name', () => {
+			element.setAttributeNS('http://www.example.com/ns', 'prf:1a', 'value');
+			expect(element.getAttributeNS('http://www.example.com/ns', '1a')).toBe('value');
+			expect(() =>
+				element.setAttributeNS('http://www.example.com/ns', 'prf:a=b', 'value')
+			).toThrow('InvalidCharacterError');
+			expect(() =>
+				element.setAttributeNS('http://www.example.com/ns', ':a', 'value')
+			).toThrow('InvalidCharacterError');
 		});
 
 		it('has the attributes', () => {
@@ -306,7 +308,7 @@ describe('Element', () => {
 		});
 
 		it('throws when trying to toggle an attribute with an invalid name', () => {
-			expect(() => element.toggleAttribute('0')).toThrow();
+			expect(() => element.toggleAttribute('a=b')).toThrow('InvalidCharacterError');
 		});
 
 		it('can set attributes using their nodes', () => {
@@ -345,7 +347,10 @@ describe('Element', () => {
 			expect(attr.ownerElement).toBe(element);
 			expect(attr.ownerDocument).toBe(document);
 
-			const nsAttr = otherDocument.createAttributeNS('http://www.example.com/ns', 'prf:other');
+			const nsAttr = otherDocument.createAttributeNS(
+				'http://www.example.com/ns',
+				'prf:other'
+			);
 			expect(element.setAttributeNodeNS(nsAttr)).toBe(null);
 			expect(nsAttr.ownerDocument).toBe(document);
 		});

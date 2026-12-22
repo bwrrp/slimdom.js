@@ -11,7 +11,7 @@ import ProcessingInstruction from './ProcessingInstruction';
 import Text from './Text';
 import Range from './Range';
 import { getContext } from './context/Context';
-import { matchesNameProduction } from './dom-parsing/parsingAlgorithms';
+import { isValidXmlName } from './dom-parsing/parsingAlgorithms';
 import cloneNode from './util/cloneNode';
 import createElementNS from './util/createElementNS';
 import {
@@ -27,7 +27,11 @@ import {
 	replaceChildren,
 } from './util/mutationAlgorithms';
 import { NodeType, isNodeOfType } from './util/NodeType';
-import { validateAndExtract } from './util/namespaceHelpers';
+import {
+	isValidAttributeLocalName,
+	isValidElementLocalName,
+	validateAndExtract,
+} from './util/namespaceHelpers';
 import { asNullableObject, asNullableString, asObject } from './util/typeHelpers';
 import {
 	getListOfElementsWithNamespaceAndLocalName,
@@ -221,9 +225,9 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		expectArity(arguments, 1);
 		localName = String(localName);
 
-		// 1. If localName does not match the Name production, then throw an InvalidCharacterError.
-		if (!matchesNameProduction(localName)) {
-			throwInvalidCharacterError('The local name is not a valid Name');
+		// 1. If localName is not a valid element local name, then throw an InvalidCharacterError.
+		if (!isValidElementLocalName(localName)) {
+			throwInvalidCharacterError('The local name is not a valid element local name');
 		}
 
 		// 2. If this is an HTML document, then set localName to localName in ASCII
@@ -350,7 +354,7 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		data = String(data);
 
 		// 1. If target does not match the Name production, then throw an InvalidCharacterError.
-		if (!matchesNameProduction(target)) {
+		if (!isValidXmlName(target)) {
 			throwInvalidCharacterError('The target is not a valid Name');
 		}
 
@@ -365,9 +369,6 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		const pi = new context.ProcessingInstruction(target, data);
 		pi.ownerDocument = this;
 		return pi;
-
-		// Note: No check is performed that target contains "xml" or ":", or that data contains
-		// characters that match the Char production.
 	}
 
 	/**
@@ -455,10 +456,9 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		expectArity(arguments, 1);
 		localName = String(localName);
 
-		// 1. If localName does not match the Name production in XML, then throw an
-		// InvalidCharacterError.
-		if (!matchesNameProduction(localName)) {
-			throwInvalidCharacterError('The local name is not a valid Name');
+		// 1. If localName is not a valid attribute local name, then throw an InvalidCharacterError.
+		if (!isValidAttributeLocalName(localName)) {
+			throwInvalidCharacterError('The local name is not a valid attribute local name');
 		}
 
 		// 2. If this is an HTML document, then set localName to localName in ASCII
@@ -486,13 +486,13 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		namespace = asNullableString(namespace);
 		qualifiedName = String(qualifiedName);
 
-		// 1. Let namespace, prefix, and localName be the result of passing namespace and
-		// qualifiedName to validate and extract.
+		// 1. Let (namespace, prefix, localName) be the result of validating and extracting
+		// namespace and qualifiedName given "attribute".
 		const {
 			namespace: validatedNamespace,
 			prefix,
 			localName,
-		} = validateAndExtract(namespace, qualifiedName);
+		} = validateAndExtract(namespace, qualifiedName, 'attribute');
 
 		// 2. Return a new attribute whose namespace is namespace, namespace prefix is prefix, local
 		// name is localName, and node document is this.

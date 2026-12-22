@@ -19,13 +19,13 @@ export default function createElementNS(
 	namespace: string | null,
 	qualifiedName: string
 ): Element {
-	// 1. Let namespace, prefix, and localName be the result of passing namespace and qualifiedName
-	// to validate and extract.
+	// 1. Let (namespace, prefix, localName) be the result of validating and extracting namespace
+	// and qualifiedName given "element".
 	const {
 		namespace: validatedNamespace,
 		prefix,
 		localName,
-	} = validateAndExtract(namespace, qualifiedName);
+	} = validateAndExtract(namespace, qualifiedName, 'element');
 
 	// 2. Let registry and is be the result of flattening element creation options given options
 	// and this.

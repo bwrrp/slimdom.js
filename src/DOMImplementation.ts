@@ -4,8 +4,8 @@ import { createElement } from './Element';
 import XMLDocument from './XMLDocument';
 import { getContext } from './context/Context';
 import createElementNS from './util/createElementNS';
-import { expectArity } from './util/errorHelpers';
-import { HTML_NAMESPACE, validateQualifiedName } from './util/namespaceHelpers';
+import { expectArity, throwInvalidCharacterError } from './util/errorHelpers';
+import { HTML_NAMESPACE, isValidDoctypeName } from './util/namespaceHelpers';
 import { asNullableObject, asNullableString, legacyNullToEmptyString } from './util/typeHelpers';
 
 /**
@@ -24,28 +24,29 @@ export default class DOMImplementation {
 	}
 
 	/**
-	 * Returns a doctype, with the given qualifiedName, publicId, and systemId.
+	 * Returns a doctype, with the given name, publicId, and systemId.
 	 *
-	 * @param qualifiedName - Qualified name for the doctype
-	 * @param publicId      - Public ID for the doctype
-	 * @param systemId      - System ID for the doctype
+	 * @param name     - Name for the doctype
+	 * @param publicId - Public ID for the doctype
+	 * @param systemId - System ID for the doctype
 	 *
 	 * @returns The new doctype node
 	 */
-	createDocumentType(qualifiedName: string, publicId: string, systemId: string): DocumentType {
+	createDocumentType(name: string, publicId: string, systemId: string): DocumentType {
 		expectArity(arguments, 3);
-		qualifiedName = String(qualifiedName);
+		name = String(name);
 		publicId = String(publicId);
 		systemId = String(systemId);
 
-		// 1. Validate qualifiedName.
-		validateQualifiedName(qualifiedName);
+		// 1. If name is not a valid doctype name, then throw an InvalidCharacterError.
+		if (!isValidDoctypeName(name)) {
+			throwInvalidCharacterError('The name is not a valid doctype name');
+		}
 
-		// 2. Return a new doctype, with qualifiedName as its name, publicId as its public ID, and
-		// systemId as its system ID, and with its node document set to the associated document of
-		// this.
+		// 2. Return a new doctype, with name as its name, publicId as its public ID, and systemId
+		// as its system ID, and with its node document set to the associated document of this.
 		const context = getContext(this._document);
-		const doctype = new context.DocumentType(qualifiedName, publicId, systemId);
+		const doctype = new context.DocumentType(name, publicId, systemId);
 		doctype.ownerDocument = this._document;
 		return doctype;
 	}
