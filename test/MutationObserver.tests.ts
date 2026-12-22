@@ -669,6 +669,37 @@ describe('MutationObserver', () => {
 				{ type: 'childList', addedNodes: [b], previousSibling: a, nextSibling: c },
 			];
 		},
+
+		'records each text node merge during normalize separately': (observer) => {
+			const parent = document.appendChild(document.createElement('parent'));
+			const a = parent.appendChild(document.createTextNode('a'));
+			const b = parent.appendChild(document.createTextNode('b'));
+			const c = parent.appendChild(document.createTextNode('c'));
+			observer.observe(parent, { childList: true, characterData: true, subtree: true });
+
+			parent.normalize();
+
+			return [
+				{ type: 'characterData', target: a },
+				{ type: 'childList', removedNodes: [b], previousSibling: a, nextSibling: c },
+				{ type: 'characterData', target: a },
+				{ type: 'childList', removedNodes: [c], previousSibling: a, nextSibling: null },
+			];
+		},
+
+		'does not record anything when normalizing a normalized subtree': (observer) => {
+			const parent = document.appendChild(document.createElement('parent'));
+			parent.appendChild(document.createTextNode('a'));
+			parent
+				.appendChild(document.createElement('child'))
+				.appendChild(document.createTextNode('b'));
+			parent.appendChild(document.createTextNode('c'));
+			observer.observe(parent, { childList: true, characterData: true, subtree: true });
+
+			parent.normalize();
+
+			return null;
+		},
 	};
 
 	// Mutation Observer callbacks run in a microtask, which run before normal tasks such as a
