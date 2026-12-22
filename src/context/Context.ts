@@ -40,7 +40,7 @@ export type ElementConstructor = new (
 ) => Element;
 export type ProcessingInstructionConstructor = new (
 	target: string,
-	data: string
+	data?: string
 ) => ProcessingInstruction;
 export type RangeConstructor = new () => Range;
 export type TextConstructor = new (data: string) => Text;
