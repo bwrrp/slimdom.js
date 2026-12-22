@@ -1,6 +1,7 @@
 import { replaceData, substringData, default as CharacterData } from './CharacterData';
 import Document from './Document';
 import { getContext } from './context/Context';
+import { createTextNode } from './util/createNode';
 import { expectArity, throwIndexSizeError } from './util/errorHelpers';
 import { insertNode } from './util/mutationAlgorithms';
 import { NodeType, isNodeOfType } from './util/NodeType';
@@ -60,6 +61,8 @@ export default class Text extends CharacterData {
 	 * @returns A shallow copy of this
 	 */
 	public _copy(document: Document): Text {
+		// Set copy to the result of creating a node that implements the same interfaces as node,
+		// given document.
 		// Set copy’s data to that of node.
 		const context = getContext(document);
 		const copy = new context.Text(this.data);
@@ -123,11 +126,8 @@ function splitText(node: Text, offset: number): Text {
 	// 4. Let newData be the result of substringing data of node with offset and count.
 	const newData = substringData(node, offset, count);
 
-	// 5. Let newNode be a new Text node whose node document is node’s node document and data is
-	// newData.
-	const context = getContext(node);
-	const newNode = new context.Text(newData);
-	newNode.ownerDocument = node.ownerDocument;
+	// 5. Let newNode be the result of creating a text node given node’s node document and newData.
+	const newNode = createTextNode(node.ownerDocument!, newData);
 
 	// 6. Let parent be node’s parent.
 	const parent = node.parentNode;
