@@ -36,6 +36,7 @@ import {
 	XML_NAMESPACE,
 	XMLNS_NAMESPACE,
 } from './util/namespaceHelpers';
+import { createAttribute } from './util/createNode';
 import { NodeType } from './util/NodeType';
 import {
 	asNullableObject,
@@ -352,11 +353,9 @@ export default class Element
 			return;
 		}
 
-		// 6. Set attribute to a new attribute whose local name is qualifiedName, value is
-		// verifiedValue, and node document is this’s node document.
-		const context = getContext(this);
-		const newAttribute = new context.Attr(null, null, qualifiedName, value, this);
-		newAttribute.ownerDocument = this.ownerDocument;
+		// 6. Set attribute to the result of creating an attribute given this’s node document,
+		// qualifiedName, null, null, and verifiedValue.
+		const newAttribute = createAttribute(this.ownerDocument!, qualifiedName, null, null, value);
 
 		// 7. Append attribute to this.
 		appendAttribute(newAttribute, this);
@@ -449,13 +448,9 @@ export default class Element
 		if (attribute === null) {
 			// 4.1. If force is not given or is true,
 			if (force === undefined || force === true) {
-				// ...create an attribute whose local name is qualifiedName, value is the empty
-				// string, and node document is this’s node document,
-				const context = getContext(this);
-				const attribute = new context.Attr(null, null, qualifiedName, '', this);
-				attribute.ownerDocument = this.ownerDocument;
-				// ...then append this attribute to this,
-				appendAttribute(attribute, this);
+				// ...then append the result of creating an attribute given this’s node document
+				// and qualifiedName to this,
+				appendAttribute(createAttribute(this.ownerDocument!, qualifiedName), this);
 				// ...and then return true.
 				return true;
 			}
@@ -635,7 +630,7 @@ export default class Element
 		// 2.1. Let registry be node’s custom element registry.
 		// 2.2. If registry is null, then set registry to fallbackRegistry.
 		// 2.3. If registry is a global custom element registry, then set registry to document’s
-		// effective global custom element registry.
+		// custom element registry’s effective global custom element registry.
 		// (custom elements not implemented)
 
 		// 2.4. Set copy to the result of creating an element, given document, node’s local name,
@@ -696,17 +691,18 @@ function createElementInternal(
 	namespace: string | null,
 	prefix: string | null
 ): Element {
-	// 1. Let element be a new element that implements interface, with namespace set to namespace,
-	// namespace prefix set to prefix, local name set to localName, custom element registry set to
-	// registry, custom element state set to state, custom element definition set to null, is
-	// value set to is, and node document set to document.
+	// 1. Let element be the result of creating a node that implements interface, given document.
+	// 2. Set element’s namespace to namespace, namespace prefix to prefix, local name to
+	// localName, custom element registry to registry, custom element state to state, custom
+	// element definition to null, and is value to is.
+	// (custom elements not implemented, so registry, state, definition and is value are omitted)
 	const context = getContext(document);
 	const element = new context.Element(namespace, prefix, localName);
 	element.ownerDocument = document;
 
-	// 2. Assert: element’s attribute list is empty.
+	// 3. Assert: element’s attribute list is empty.
 
-	// 3. Return element.
+	// 4. Return element.
 	return element;
 }
 
@@ -757,28 +753,35 @@ export function createElement(
 	// 5. Otherwise, if definition is non-null:
 	// 5.1. If synchronousCustomElements is true:
 	// 5.1.1. Let C be definition’s constructor.
-	// 5.1.2. Set the surrounding agent’s active custom element constructor map[C] to registry.
-	// 5.1.3. Run these steps while catching any exceptions:
-	// 5.1.3.1. Set result to the result of constructing C, with no arguments.
-	// 5.1.3.2. Assert: result’s custom element state and custom element definition are
-	// initialized.
-	// 5.1.3.3. Assert: result’s namespace is the HTML namespace.
+	// 5.1.2. Let previousRegistry be the surrounding agent’s active custom element constructor
+	// map[C] with default null.
+	// 5.1.3. Set the surrounding agent’s active custom element constructor map[C] to registry.
+	// 5.1.4. Run these steps while catching any exceptions:
+	// 5.1.4.1. Set result to the result of constructing C, with no arguments.
+	// 5.1.4.2. Assert: one of the following is true:
+	// - result’s custom element state is "custom" and its custom element definition is non-null;
+	// - result’s custom element state is "precustomized"; or
+	// - result’s custom element state is neither "custom" nor "precustomized" and its custom
+	//   element definition is null.
+	// 5.1.4.3. Assert: result’s namespace is the HTML namespace.
 	// IDL enforces that result is an HTMLElement object, which all use the HTML namespace.
-	// 5.1.3.4. If result’s attribute list is not empty, then throw a NotSupportedError.
-	// 5.1.3.5. If result has children, then throw a NotSupportedError.
-	// 5.1.3.6. If result’s parent is non-null, then throw a NotSupportedError.
-	// 5.1.3.7. If result’s node document is not document, then throw a NotSupportedError.
-	// 5.1.3.8. If result’s local name is not equal to localName, then throw a NotSupportedError.
-	// 5.1.3.9. Set result’s namespace prefix to prefix.
-	// 5.1.3.10. Set result’s is value to null.
-	// 5.1.3.11. Set result’s custom element registry to registry.
-	// 5.1.3.catch. If any of these steps threw an exception exception:
-	// 5.1.3.catch.1. Report exception for definition’s constructor’s corresponding JavaScript
+	// 5.1.4.4. If result’s attribute list is not empty, then throw a NotSupportedError.
+	// 5.1.4.5. If result has children, then throw a NotSupportedError.
+	// 5.1.4.6. If result’s parent is non-null, then throw a NotSupportedError.
+	// 5.1.4.7. If result’s node document is not document, then throw a NotSupportedError.
+	// 5.1.4.8. If result’s local name is not equal to localName, then throw a NotSupportedError.
+	// 5.1.4.9. Set result’s namespace prefix to prefix.
+	// 5.1.4.10. Set result’s is value to null.
+	// 5.1.4.11. Set result’s custom element registry to registry.
+	// 5.1.4.catch. If any of these steps threw an exception exception:
+	// 5.1.4.catch.1. Report exception for definition’s constructor’s corresponding JavaScript
 	// object’s associated realm’s global object.
-	// 5.1.3.catch.2. Set result to the result of creating an element internal given document,
+	// 5.1.4.catch.2. Set result to the result of creating an element internal given document,
 	// HTMLUnknownElement, localName, the HTML namespace, prefix, "failed", null, and registry.
-	// 5.1.4. Remove the surrounding agent’s active custom element constructor map[C].
-	// Note: Under normal circumstances it will already have been removed at this point.
+	// 5.1.5. If previousRegistry is null, then remove the surrounding agent’s active custom element
+	// constructor map[C].
+	// 5.1.6. Otherwise, set the surrounding agent’s active custom element constructor map[C] to
+	// previousRegistry.
 	// 5.2. Otherwise:
 	// 5.2.1. Set result to the result of creating an element internal given document,
 	// HTMLElement, localName, the HTML namespace, prefix, "undefined", null, and registry.
@@ -913,14 +916,13 @@ function setAttributeValue(
 	// element.
 	const attribute = getAttributeByNamespaceAndLocalName(namespace, localName, element);
 
-	// 2. If attribute is null, create an attribute whose namespace is namespace, namespace prefix
-	// is prefix, local name is localName, value is value, and node document is element’s node
-	// document, then append this attribute to element, and then return.
+	// 2. If attribute is null, then append the result of creating an attribute given element’s
+	// node document, localName, namespace, prefix, and value to element, and then return.
 	if (attribute === null) {
-		const context = getContext(element);
-		const attribute = new context.Attr(namespace, prefix, localName, value, element);
-		attribute.ownerDocument = element.ownerDocument;
-		appendAttribute(attribute, element);
+		appendAttribute(
+			createAttribute(element.ownerDocument!, localName, namespace, prefix, value),
+			element
+		);
 		return;
 	}
 

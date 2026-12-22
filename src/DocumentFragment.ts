@@ -129,6 +129,8 @@ export default class DocumentFragment extends Node implements NonElementParentNo
 	 * @returns A shallow copy of this
 	 */
 	public _copy(document: Document): DocumentFragment {
+		// Set copy to the result of creating a node that implements the same interfaces as node,
+		// given document.
 		const context = getContext(document);
 		const copy = new context.DocumentFragment();
 		copy.ownerDocument = document;

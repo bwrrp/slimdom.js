@@ -14,6 +14,14 @@ import { getContext } from './context/Context';
 import cloneNode from './util/cloneNode';
 import createElementNS from './util/createElementNS';
 import {
+	createAttribute,
+	createCDATASectionNode,
+	createCommentNode,
+	createDocumentFragment,
+	createProcessingInstructionNode,
+	createTextNode,
+} from './util/createNode';
+import {
 	expectArity,
 	throwInvalidCharacterError,
 	throwNotSupportedError,
@@ -271,10 +279,9 @@ export default class Document extends Node implements NonElementParentNode, Pare
 	 * @returns The new document fragment
 	 */
 	public createDocumentFragment(): DocumentFragment {
-		const context = getContext(this);
-		const documentFragment = new context.DocumentFragment();
-		documentFragment.ownerDocument = this;
-		return documentFragment;
+		// The createDocumentFragment() method steps are to return the result of creating a document
+		// fragment given this.
+		return createDocumentFragment(this);
 	}
 
 	/**
@@ -288,10 +295,9 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		expectArity(arguments, 1);
 		data = String(data);
 
-		const context = getContext(this);
-		const text = new context.Text(data);
-		text.ownerDocument = this;
-		return text;
+		// The createTextNode(data) method steps are to return the result of creating a text node
+		// given this and data.
+		return createTextNode(this, data);
 	}
 
 	/**
@@ -313,12 +319,8 @@ export default class Document extends Node implements NonElementParentNode, Pare
 			throwInvalidCharacterError('Data must not contain the string "]]>"');
 		}
 
-		// 3. Return a new CDATASection node with its data set to data and node document set to the
-		// this.
-		const context = getContext(this);
-		const cdataSection = new context.CDATASection(data);
-		cdataSection.ownerDocument = this;
-		return cdataSection;
+		// 3. Return the result of creating a CDATA section node given this and data.
+		return createCDATASectionNode(this, data);
 	}
 
 	/**
@@ -332,10 +334,9 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		expectArity(arguments, 1);
 		data = String(data);
 
-		const context = getContext(this);
-		const comment = new context.Comment(data);
-		comment.ownerDocument = this;
-		return comment;
+		// The createComment(data) method steps are to return the result of creating a comment node
+		// given this and data.
+		return createCommentNode(this, data);
 	}
 
 	/**
@@ -352,15 +353,9 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		target = String(target);
 		data = String(data);
 
-		// 1. Let pi be a new ProcessingInstruction node, with node document set to this.
-		// 2. Initialize pi with target and data.
-		// (the constructor initializes pi, after which its node document is changed to this)
-		const context = getContext(this);
-		const pi = new context.ProcessingInstruction(target, data);
-		pi.ownerDocument = this;
-
-		// 3. Return pi.
-		return pi;
+		// The createProcessingInstruction(target, data) method steps are to return the result of
+		// creating a processing instruction node given this, target, and data.
+		return createProcessingInstructionNode(this, target, data);
 	}
 
 	/**
@@ -429,13 +424,12 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		}
 
 		// 2. If node is a shadow root, then throw a HierarchyRequestError.
-		// 3. If node is a DocumentFragment node whose host is non-null, then return.
-		// (shadow dom and HTML templates not implemented)
+		// (shadow dom not implemented)
 
-		// 4. Adopt node into this.
+		// 3. Adopt node into this.
 		adoptNode(node, this);
 
-		// 5. Return node.
+		// 4. Return node.
 		return node;
 	}
 
@@ -459,12 +453,8 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		// lowercase.
 		// (html documents not implemented)
 
-		// 3. Return a new attribute whose local name is localName and node document is context
-		// object.
-		const context = getContext(this);
-		const attr = new context.Attr(null, null, localName, '', null);
-		attr.ownerDocument = this;
-		return attr;
+		// 3. Return the result of creating an attribute given this and localName.
+		return createAttribute(this, localName);
 	}
 
 	/**
@@ -488,12 +478,9 @@ export default class Document extends Node implements NonElementParentNode, Pare
 			localName,
 		} = validateAndExtract(namespace, qualifiedName, 'attribute');
 
-		// 2. Return a new attribute whose namespace is namespace, namespace prefix is prefix, local
-		// name is localName, and node document is this.
-		const context = getContext(this);
-		const attr = new context.Attr(validatedNamespace, prefix, localName, '', null);
-		attr.ownerDocument = this;
-		return attr;
+		// 2. Return the result of creating an attribute given this, localName, namespace, and
+		// prefix.
+		return createAttribute(this, localName, validatedNamespace, prefix);
 	}
 
 	/**
