@@ -11,7 +11,6 @@ import ProcessingInstruction from './ProcessingInstruction';
 import Text from './Text';
 import Range from './Range';
 import { getContext } from './context/Context';
-import { isValidXmlName } from './dom-parsing/parsingAlgorithms';
 import cloneNode from './util/cloneNode';
 import createElementNS from './util/createElementNS';
 import {
@@ -340,8 +339,8 @@ export default class Document extends Node implements NonElementParentNode, Pare
 	}
 
 	/**
-	 * Creates a new processing instruction node, with target set to target, data set to data, and
-	 * node document set to this.
+	 * Returns a new ProcessingInstruction node whose target is target, data is data, and node
+	 * document is this.
 	 *
 	 * @param target - Target for the new processing instruction
 	 * @param data   - Data for the new processing instruction
@@ -353,21 +352,14 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		target = String(target);
 		data = String(data);
 
-		// 1. If target does not match the Name production, then throw an InvalidCharacterError.
-		if (!isValidXmlName(target)) {
-			throwInvalidCharacterError('The target is not a valid Name');
-		}
-
-		// 2. If data contains the string "?>", then throw an InvalidCharacterError.
-		if (data.indexOf('?>') >= 0) {
-			throwInvalidCharacterError('Data must not contain the string "?>"');
-		}
-
-		// 3. Return a new ProcessingInstruction node, with target set to target, data set to data,
-		// and node document set to this.
+		// 1. Let pi be a new ProcessingInstruction node, with node document set to this.
+		// 2. Initialize pi with target and data.
+		// (the constructor initializes pi, after which its node document is changed to this)
 		const context = getContext(this);
 		const pi = new context.ProcessingInstruction(target, data);
 		pi.ownerDocument = this;
+
+		// 3. Return pi.
 		return pi;
 	}
 

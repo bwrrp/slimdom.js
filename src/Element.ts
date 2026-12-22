@@ -464,7 +464,7 @@ export default class Element
 			return false;
 		}
 
-		// 5. Otherwise, if force is not given or is false,
+		// 5. If force is not given or is false,
 		if (force === undefined || force === false) {
 			// ...remove an attribute given qualifiedName and this,
 			removeAttributeByName(qualifiedName, this);

@@ -7,7 +7,7 @@ Fast, tiny, standards-compliant XML DOM implementation for node and the browser.
 
 This is a (partial) implementation of the following specifications:
 
--   [DOM living standard][domstandard], as last updated 28 May 2026
+-   [DOM living standard][domstandard], as last updated 25 June 2026
 -   [DOM Parsing and Serialization W3C Editor's Draft][domparsing], as last updated 2 May 2021
 -   [Extensible Markup Language (XML) 1.0 (Fifth Edition)][xmlstandard]
 -   [Namespaces in XML 1.0 (Third Edition)][xml-names]
@@ -139,6 +139,7 @@ The following features are missing simply because I have not yet had, or heard o
 -   Iteration helpers (`NodeIterator` / `TreeWalker` / `NodeFilter`, and the `createNodeIterator` / `createTreeWalker` methods on `Document`).
 -   `attributeFilter` for mutation observers.
 -   `isConnected` / `getRootNode` / `isEqualNode` / `isSameNode` on `Node`
+-   Attributes on `ProcessingInstruction` (`hasAttributes` / `getAttributeNames` / `getAttribute` / `setAttribute` / `removeAttribute` / `toggleAttribute` / `hasAttribute`), which expose pseudo-attributes parsed from the data.
 
 [billion-laughs]: https://en.wikipedia.org/wiki/Billion_laughs_attack
 [dom-adopt-pr]: https://github.com/whatwg/dom/pull/819

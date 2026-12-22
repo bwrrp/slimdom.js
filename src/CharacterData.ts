@@ -214,7 +214,11 @@ export default abstract class CharacterData
 }
 
 /**
- * To replace data of a node node with an integer offset, integer count, and string data:
+ * To replace data of a node node with an integer offset, integer count, string data, and an
+ * optional boolean piAttributesAlreadyUpdated (default false):
+ *
+ * (piAttributesAlreadyUpdated is omitted, as processing instruction attributes are not
+ * implemented)
  *
  * @param node   - The node to replace data on
  * @param offset - The offset at which to start replacing
@@ -292,7 +296,11 @@ export function replaceData(
 		}
 	});
 
-	// 12. If node's parent is non-null, then run the children changed steps for node’s parent.
+	// 12. If node is a ProcessingInstruction node and piAttributesAlreadyUpdated is false, then
+	// update attributes from data given node.
+	// (processing instruction attributes not implemented)
+
+	// 13. If node's parent is non-null, then run the children changed steps for node’s parent.
 	// (children changed steps not implemented)
 }
 
