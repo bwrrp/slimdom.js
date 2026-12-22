@@ -129,13 +129,15 @@ export class Document extends Node implements NonElementParentNode, ParentNode {
     getElementsByTagName(qualifiedName: string): Element[];
     getElementsByTagNameNS(namespace: string | null, localName: string): Element[];
     readonly implementation: DOMImplementation;
-    importNode<TNode extends Node>(node: TNode, deep?: boolean): TNode;
+    importNode<TNode extends Node>(node: TNode, options?: boolean | ImportNodeOptions): TNode;
     // (undocumented)
     lastElementChild: Element | null;
     // (undocumented)
     lookupNamespaceURI(prefix: string | null): string | null;
     // (undocumented)
     lookupPrefix(namespace: string | null): string | null;
+    // (undocumented)
+    moveBefore(node: Node, child: Node | null): void;
     // (undocumented)
     get nodeName(): string;
     // (undocumented)
@@ -173,6 +175,8 @@ export class DocumentFragment extends Node implements NonElementParentNode, Pare
     lookupNamespaceURI(prefix: string | null): string | null;
     // (undocumented)
     lookupPrefix(namespace: string | null): string | null;
+    // (undocumented)
+    moveBefore(node: Node, child: Node | null): void;
     // (undocumented)
     get nodeName(): string;
     // (undocumented)
@@ -221,7 +225,7 @@ export class DocumentType extends Node implements ChildNode {
 }
 
 // @public
-export class DOMException extends Error {
+class DOMException_2 extends Error {
     constructor(message?: string, name?: string);
     // (undocumented)
     readonly code: number;
@@ -232,12 +236,13 @@ export class DOMException extends Error {
     // (undocumented)
     readonly stack: string | undefined;
 }
+export { DOMException_2 as DOMException }
 
 // @public (undocumented)
 export class DOMImplementation {
     constructor(document: Document);
     createDocument(namespace: string | null, qualifiedName: string | null, doctype?: DocumentType | null): XMLDocument;
-    createDocumentType(qualifiedName: string, publicId: string, systemId: string): DocumentType;
+    createDocumentType(name: string, publicId: string, systemId: string): DocumentType;
     createHTMLDocument(title?: string | null): Document;
 }
 
@@ -283,6 +288,8 @@ export class Element extends Node implements ParentNode, NonDocumentTypeChildNod
     // (undocumented)
     lookupPrefix(namespace: string | null): string | null;
     // (undocumented)
+    moveBefore(node: Node, child: Node | null): void;
+    // (undocumented)
     readonly namespaceURI: string | null;
     // (undocumented)
     get nextElementSibling(): Element | null;
@@ -322,12 +329,25 @@ export class Element extends Node implements ParentNode, NonDocumentTypeChildNod
 }
 
 // @public
+export interface ImportNodeOptions {
+    selfOnly?: boolean;
+}
+
+// @public
+export function isValidXmlName(name: string): boolean;
+
+// @public
+export function isValidXmlQName(name: string): boolean;
+
+// @public
 export class MutationObserver {
     constructor(callback: MutationCallback);
     // Warning: (ae-forgotten-export) The symbol "MutationCallback" needs to be exported by the entry point index.d.ts
     _callback: MutationCallback;
+    _creationIndex: number;
     disconnect(): void;
-    _nodes: Node[];
+    // Warning: (ae-forgotten-export) The symbol "WeakRef" needs to be exported by the entry point index.d.ts
+    _nodes: WeakRef<Node>[];
     // Warning: (ae-forgotten-export) The symbol "MutationObserverInit" needs to be exported by the entry point index.d.ts
     observe(target: Node, options: MutationObserverInit): void;
     _recordQueue: MutationRecord[];
@@ -362,7 +382,7 @@ export abstract class Node {
     // (undocumented)
     CDATA_SECTION_NODE: number;
     childNodes: Node[];
-    cloneNode(deep?: boolean): this;
+    cloneNode(subtree?: boolean): this;
     // (undocumented)
     static COMMENT_NODE: number;
     // (undocumented)
@@ -462,7 +482,7 @@ export function parseXmlFragment(input: string, options?: Partial<{
 
 // @public
 export class ProcessingInstruction extends CharacterData {
-    constructor(target: string, data: string);
+    constructor(target: string, data?: string);
     _copy(document: Document): ProcessingInstruction;
     // (undocumented)
     get nodeName(): string;
@@ -472,10 +492,10 @@ export class ProcessingInstruction extends CharacterData {
     target: string;
 }
 
-// Warning: (ae-forgotten-export) The symbol "AbstractRange" needs to be exported by the entry point index.d.ts
+// Warning: (ae-forgotten-export) The symbol "NodeRange" needs to be exported by the entry point index.d.ts
 //
 // @public
-export class Range implements AbstractRange {
+export class Range implements NodeRange {
     constructor();
     cloneContents(): DocumentFragment;
     cloneRange(): Range;
@@ -526,7 +546,7 @@ export class Range implements AbstractRange {
 export function serializeToWellFormedString(root: Node): string;
 
 // @public
-export class StaticRange implements AbstractRange {
+export class StaticRange implements NodeRange {
     // Warning: (ae-forgotten-export) The symbol "StaticRangeInit" needs to be exported by the entry point index.d.ts
     constructor(init: StaticRangeInit);
     // (undocumented)
