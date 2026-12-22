@@ -224,10 +224,8 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 		return fragment;
 	}
 
-	// 5. Let commonAncestor be originalStartNode.
-	// 6. While commonAncestor is not an inclusive ancestor of originalEndNode: set commonAncestor
-	// to its own parent.
-	// (implemented differently for performance reasons)
+	// 5. Let commonAncestor be the result of getting the common ancestor of range.
+	// (implemented differently for performance reasons, as the ancestors are used in later steps)
 	const ancestors1 = getInclusiveAncestors(range.startContainer);
 	const ancestors2 = getInclusiveAncestors(range.endContainer);
 	let firstDistinctAncestorIndex = 0;
@@ -244,20 +242,20 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 	const startContainsEnd = firstDistinctAncestorIndex === ancestors1.length;
 	const endContainsStart = firstDistinctAncestorIndex === ancestors2.length;
 
-	// 7. Let firstPartiallyContainedChild be null.
+	// 6. Let firstPartiallyContainedChild be null.
 	let firstPartiallyContainedChild: Node | null = null;
 
-	// 8. If originalStartNode is not an inclusive ancestor of originalEndNode, then set
+	// 7. If originalStartNode is not an inclusive ancestor of originalEndNode, then set
 	// firstPartiallyContainedChild to the first child of commonAncestor that is partially
 	// contained in range.
 	if (!startContainsEnd) {
 		firstPartiallyContainedChild = ancestors1[firstDistinctAncestorIndex];
 	}
 
-	// 9. Let lastPartiallyContainedChild be null.
+	// 8. Let lastPartiallyContainedChild be null.
 	let lastPartiallyContainedChild: Node | null = null;
 
-	// 10. If originalEndNode is not an inclusive ancestor of originalStartNode, then set
+	// 9. If originalEndNode is not an inclusive ancestor of originalStartNode, then set
 	// lastPartiallyContainedChild to the last child of commonAncestor that is partially contained
 	// in range.
 	if (!endContainsStart) {
@@ -271,7 +269,7 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 	// ancestor of originalEndNode. The other case is similar. Also, notice that the two children
 	// will never be equal if both are defined.
 
-	// 11. Let containedChildren be a list of all children of commonAncestor that are contained in
+	// 10. Let containedChildren be a list of all children of commonAncestor that are contained in
 	// range, in tree order.
 	// (if firstPartiallyContainedChild is null, originalStartNode contains originalEndNode, so
 	// there has to be a child at originalStartOffset)
@@ -286,7 +284,7 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 		child && child !== firstChildAfterEnd;
 		child = child!.nextSibling
 	) {
-		// 12. If any member of containedChildren is a doctype, then throw a "HierarchyRequestError"
+		// 11. If any member of containedChildren is a doctype, then throw a "HierarchyRequestError"
 		// DOMException.
 		// Note: We do not have to worry about the first or last partially contained node, because a
 		// doctype can never be partially contained. It cannot be a boundary point of a range, and
@@ -301,8 +299,8 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 		containedChildren.push(child);
 	}
 
-	// 13. Let newNode and newOffset be null.
-	// 14. If originalStartNode is an inclusive ancestor of originalEndNode, then set newNode to
+	// 12. Let newNode and newOffset be null.
+	// 13. If originalStartNode is an inclusive ancestor of originalEndNode, then set newNode to
 	// originalStartNode and newOffset to originalStartOffset.
 	// (variables not used when cloning contents, as the range does not move)
 	let newNode: Node;
@@ -311,15 +309,15 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 		newNode = originalStartNode;
 		newOffset = originalStartOffset;
 	} else {
-		// 15. Otherwise:
+		// 14. Otherwise:
 		// (steps not used when cloning contents)
 
-		// 15.1. Let referenceNode be originalStartNode.
-		// 15.2. While referenceNode’s parent is non-null and is not an inclusive ancestor of
+		// 14.1. Let referenceNode be originalStartNode.
+		// 14.2. While referenceNode’s parent is non-null and is not an inclusive ancestor of
 		// originalEndNode: set referenceNode to its parent.
 		const referenceNode = ancestors1[firstDistinctAncestorIndex];
 
-		// 15.3. Set newNode to the parent of referenceNode, and newOffset to referenceNode’s
+		// 14.3. Set newNode to the parent of referenceNode, and newOffset to referenceNode’s
 		// index + 1.
 		// Note: If referenceNode’s parent is null, it would be the root of range. And then it
 		// would be an inclusive ancestor of originalEndNode and we could not reach this point.
@@ -328,33 +326,33 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 	}
 
 	if (!isClone) {
-		// 16. Set range’s start and end to (newNode, newOffset).
+		// 15. Set range’s start and end to (newNode, newOffset).
 		// (step not used when cloning contents)
 		range.setStart(newNode, newOffset);
 		range.collapse(true);
 	}
 
-	// 17. If firstPartiallyContainedChild is a CharacterData node:
+	// 16. If firstPartiallyContainedChild is a CharacterData node:
 	if (
 		firstPartiallyContainedChild !== null &&
 		isCharacterDataNode(firstPartiallyContainedChild)
 	) {
 		// Note: In this case, firstPartiallyContainedChild is originalStartNode.
-		// 17.1. Let clone be a clone of originalStartNode.
+		// 16.1. Let clone be a clone of originalStartNode.
 		const clone = firstPartiallyContainedChild.cloneNode();
 
-		// 17.2. Set the data of clone to the result of substringing data of originalStartNode
+		// 16.2. Set the data of clone to the result of substringing data of originalStartNode
 		// with originalStartOffset and originalStartNode’s length − originalStartOffset.
 		clone.data = firstPartiallyContainedChild.substringData(
 			originalStartOffset,
 			firstPartiallyContainedChild.length - originalStartOffset
 		);
 
-		// 17.3. Append clone to fragment.
+		// 16.3. Append clone to fragment.
 		appendNode(clone, fragment);
 
 		if (!isClone) {
-			// 17.4. Replace data of originalStartNode with originalStartOffset, originalStartNode’s
+			// 16.4. Replace data of originalStartNode with originalStartOffset, originalStartNode’s
 			// length − originalStartOffset, and the empty string.
 			// (step not used when cloning contents)
 			firstPartiallyContainedChild.replaceData(
@@ -364,15 +362,15 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 			);
 		}
 	} else if (firstPartiallyContainedChild !== null) {
-		// 18. Otherwise, if firstPartiallyContainedChild is non-null:
+		// 17. Otherwise, if firstPartiallyContainedChild is non-null:
 
-		// 18.1. Let clone be a clone of firstPartiallyContainedChild.
+		// 17.1. Let clone be a clone of firstPartiallyContainedChild.
 		const clone = firstPartiallyContainedChild.cloneNode();
 
-		// 18.2. Append clone to fragment.
+		// 17.2. Append clone to fragment.
 		appendNode(clone, fragment);
 
-		// 18.3. Let subrange be a new live range whose start is (originalStartNode,
+		// 17.3. Let subrange be a new live range whose start is (originalStartNode,
 		// originalStartOffset) and whose end is (firstPartiallyContainedChild,
 		// firstPartiallyContainedChild’s length).
 		const subrange = document.createRange();
@@ -382,21 +380,21 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 			determineLengthOfNode(firstPartiallyContainedChild)
 		);
 
-		// 18.4. Let subfragment be the result of extracting / cloning the contents of subrange.
+		// 17.4. Let subfragment be the result of extracting / cloning the contents of subrange.
 		const subfragment = extractRange(subrange, isClone);
 		subrange.detach();
 
-		// 18.5. Append subfragment to clone.
+		// 17.5. Append subfragment to clone.
 		appendNode(subfragment, clone);
 	}
 
-	// 19. For each contained child of containedChildren:
+	// 18. For each contained child of containedChildren:
 	containedChildren.forEach((containedChild) => {
 		if (isClone) {
-			// 19.1. Let clone be a clone of contained child with subtree set to true.
+			// 18.1. Let clone be a clone of contained child with subtree set to true.
 			const clone = containedChild.cloneNode(true);
 
-			// 19.2. Append clone to fragment.
+			// 18.2. Append clone to fragment.
 			appendNode(clone, fragment);
 		} else {
 			// append contained child to fragment.
@@ -404,51 +402,80 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 		}
 	});
 
-	// 20. If lastPartiallyContainedChild is a CharacterData node:
+	// 19. If lastPartiallyContainedChild is a CharacterData node:
 	if (lastPartiallyContainedChild && isCharacterDataNode(lastPartiallyContainedChild)) {
 		// Note: In this case, lastPartiallyContainedChild is originalEndNode.
 
-		// 20.1. Let clone be a clone of originalEndNode.
+		// 19.1. Let clone be a clone of originalEndNode.
 		const clone = lastPartiallyContainedChild.cloneNode();
 
-		// 20.2. Set clone’s data to the result of substringing data of originalEndNode with 0 and
+		// 19.2. Set clone’s data to the result of substringing data of originalEndNode with 0 and
 		// originalEndOffset.
 		clone.data = lastPartiallyContainedChild.substringData(0, originalEndOffset);
 
-		// 20.3. Append clone to fragment.
+		// 19.3. Append clone to fragment.
 		appendNode(clone, fragment);
 
 		if (!isClone) {
-			// 20.4. Replace data of originalEndNode with 0, originalEndOffset, and the empty
+			// 19.4. Replace data of originalEndNode with 0, originalEndOffset, and the empty
 			// string.
 			// (step not used when cloning contents)
 			lastPartiallyContainedChild.replaceData(0, originalEndOffset, '');
 		}
 	} else if (lastPartiallyContainedChild !== null) {
-		// 21. Otherwise, if lastPartiallyContainedChild is non-null:
+		// 20. Otherwise, if lastPartiallyContainedChild is non-null:
 
-		// 21.1. Let clone be a clone of lastPartiallyContainedChild.
+		// 20.1. Let clone be a clone of lastPartiallyContainedChild.
 		const clone = lastPartiallyContainedChild.cloneNode();
 
-		// 21.2. Append clone to fragment.
+		// 20.2. Append clone to fragment.
 		appendNode(clone, fragment);
 
-		// 21.3. Let subrange be a new live range whose start is (lastPartiallyContainedChild, 0)
+		// 20.3. Let subrange be a new live range whose start is (lastPartiallyContainedChild, 0)
 		// and whose end is (originalEndNode, originalEndOffset).
 		const subrange = document.createRange();
 		subrange.setStart(lastPartiallyContainedChild, 0);
 		subrange.setEnd(originalEndNode, originalEndOffset);
 
-		// 21.4. Let subfragment be the result of extracting / cloning the contents of subrange.
+		// 20.4. Let subfragment be the result of extracting / cloning the contents of subrange.
 		const subfragment = extractRange(subrange, isClone);
 		subrange.detach();
 
-		// 21.5. Append subfragment to clone.
+		// 20.5. Append subfragment to clone.
 		appendNode(subfragment, clone);
 	}
 
-	// 22. Return fragment.
+	// 21. Return fragment.
 	return fragment;
+}
+
+/**
+ * To get the common ancestor of a live range range:
+ *
+ * @param range - The range for which to get the common ancestor
+ *
+ * @returns The common ancestor of range's start node and end node
+ */
+function getCommonAncestor(range: AbstractRange): Node {
+	// 1. Let container be range's start node.
+	// 2. While container is not an inclusive ancestor of range's end node: set container to
+	// container's parent.
+	// 3. Return container.
+	// (implemented differently for performance reasons)
+	const ancestors1 = getInclusiveAncestors(range.startContainer);
+	const ancestors2 = getInclusiveAncestors(range.endContainer);
+	let container = ancestors1[0];
+	let i = 0;
+	while (i < ancestors1.length && i < ancestors2.length) {
+		if (ancestors1[i] !== ancestors2[i]) {
+			break;
+		}
+
+		container = ancestors1[i];
+		++i;
+	}
+
+	return container;
 }
 
 /**
@@ -482,25 +509,13 @@ export default class Range implements AbstractRange {
 	}
 
 	/**
-	 * Get the common ancestor of the range's boundary position nodes.
-	 *
-	 * Note: for efficiency reasons, this implementation deviates from the algorithm given in 4.2.
+	 * Returns the node, furthest away from the document, that is an ancestor of both range's start
+	 * node and end node.
 	 */
 	public get commonAncestorContainer(): Node {
-		const ancestors1 = getInclusiveAncestors(this.startContainer);
-		const ancestors2 = getInclusiveAncestors(this.endContainer);
-		let commonAncestorContainer = ancestors1[0];
-		let i = 0;
-		while (i < ancestors1.length && i < ancestors2.length) {
-			if (ancestors1[i] !== ancestors2[i]) {
-				break;
-			}
-
-			commonAncestorContainer = ancestors1[i];
-			++i;
-		}
-
-		return commonAncestorContainer;
+		// The commonAncestorContainer getter steps are to return the result of getting the common
+		// ancestor of this.
+		return getCommonAncestor(this);
 	}
 
 	/**
