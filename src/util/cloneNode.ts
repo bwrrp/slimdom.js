@@ -103,7 +103,7 @@ export default function cloneNode<TNode extends Node>(
 	// 6.6. Set copy’s shadow root’s keep custom element registry null to node’s shadow root’s keep
 	// custom element registry null.
 	// 6.7. For each child of node’s shadow root’s children, in tree order: clone a node given child
-	// with document set to document, subtree set to subtree, and parent set to copy’s shadow root.
+	// with document set to document, subtree set to true, and parent set to copy’s shadow root.
 	// Note: This intentionally does not pass the fallbackRegistry argument.
 	// (shadow dom not implemented)
 
