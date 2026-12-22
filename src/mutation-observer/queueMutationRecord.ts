@@ -36,13 +36,18 @@ export default function queueMutationRecord(type: string, target: Node, data: Mu
 		);
 	}
 
+	// 4. If interestedObservers is empty, then return.
+	if (interestedObservers.length === 0) {
+		return;
+	}
+
 	const context = getContext(target);
 
-	// 4. For each observer → mappedOldValue of interestedObservers:
+	// 5. For each observer → mappedOldValue of interestedObservers:
 	interestedObservers.forEach((observer, index) => {
 		const mappedOldValue = pairedStrings[index];
 
-		// 4.1. Let record be a new MutationRecord object with its type set to type and target set
+		// 5.1. Let record be a new MutationRecord object with its type set to type and target set
 		// to target,
 		const record = new MutationRecord(type, target);
 
@@ -77,11 +82,11 @@ export default function queueMutationRecord(type: string, target: Node, data: Mu
 			record.nextSibling = data.nextSibling;
 		}
 
-		// 4.2. Enqueue record to observer’s record queue.
-		// 4.3. Append observer to the surrounding agent's pending mutation observers.
+		// 5.2. Enqueue record to observer’s record queue.
+		// 5.3. Append observer to the surrounding agent's pending mutation observers.
 		context._notifySet.appendRecord(observer, record);
 	});
 
-	// 5. Queue a mutation observer microtask.
+	// 6. Queue a mutation observer microtask.
 	context._notifySet.queueMutationObserverMicrotask();
 }

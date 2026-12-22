@@ -800,5 +800,66 @@ describe('MutationObserver', () => {
 
 			expect(observer.takeRecords()).toEqual([]);
 		});
+
+		it('are removed by disconnect', () => {
+			const root = document.appendChild(document.createElement('root'));
+			const child = root.appendChild(document.createElement('child'));
+			observer.observe(root, { attributes: true, subtree: true });
+
+			root.removeChild(child);
+			observer.disconnect();
+			child.setAttribute('test', 'value');
+
+			expect(observer.takeRecords()).toEqual([]);
+		});
+
+		it('are removed by disconnect without affecting other observers', () => {
+			const root = document.appendChild(document.createElement('root'));
+			const child = root.appendChild(document.createElement('child'));
+			const otherObserver = new slimdom.MutationObserver(callback);
+			observer.observe(root, { attributes: true, subtree: true });
+			observer.observe(child, { attributes: true });
+			otherObserver.observe(child, { attributes: true });
+
+			root.removeChild(child);
+			observer.disconnect();
+			child.setAttribute('test', 'value');
+
+			assertRecords(otherObserver.takeRecords(), [
+				{ type: 'attributes', target: child, attributeName: 'test' },
+			]);
+			otherObserver.disconnect();
+		});
+
+		it('are ignored when observing the removed node', () => {
+			const root = document.appendChild(document.createElement('root'));
+			const child = root.appendChild(document.createElement('child'));
+			const grandchild = child.appendChild(document.createElement('grandchild'));
+			observer.observe(root, { childList: true, subtree: true });
+
+			root.removeChild(child);
+			observer.observe(child, { attributes: true });
+			child.removeChild(grandchild);
+
+			assertRecords(observer.takeRecords(), [
+				{ type: 'childList', target: root, removedNodes: [child] },
+				{ type: 'childList', target: child, removedNodes: [grandchild] },
+			]);
+		});
+
+		it('are added when a node is moved out of an observed subtree', () => {
+			const root = document.appendChild(document.createElement('root'));
+			const a = root.appendChild(document.createElement('a'));
+			const b = root.appendChild(document.createElement('b'));
+			const child = a.appendChild(document.createElement('child'));
+			observer.observe(a, { attributes: true, subtree: true });
+
+			b.moveBefore(child, null);
+			child.setAttribute('test', 'value');
+
+			assertRecords(observer.takeRecords(), [
+				{ type: 'attributes', target: child, attributeName: 'test' },
+			]);
+		});
 	});
 });

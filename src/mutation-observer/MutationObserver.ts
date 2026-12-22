@@ -1,6 +1,7 @@
 import MutationRecord from './MutationRecord';
 import NotifySet from './NotifyList';
 import RegisteredObserver from './RegisteredObserver';
+import { removeTransientRegisteredObservers } from './RegisteredObservers';
 import Node from '../Node';
 import { WeakRef } from '../context/WeakRef';
 import { expectArity } from '../util/errorHelpers';
@@ -75,7 +76,11 @@ export default class MutationObserver {
 	public _recordQueue: MutationRecord[] = [];
 
 	/**
-	 * Tracks transient registered observers created for this observer, to simplify their removal.
+	 * The transient node set (a set of weak references to nodes).
+	 *
+	 * Instead of the nodes, this tracks the transient registered observers created for this
+	 * observer, to simplify their removal. As these are removed the next time mutation observers are
+	 * notified, the nodes are only referenced until then.
 	 */
 	public _transients: RegisteredObserver[] = [];
 
@@ -169,15 +174,17 @@ export default class MutationObserver {
 			);
 		}
 
-		// 7. For each registered of target’s registered observer list: if registered’s observer is
-		// this:
-		// 7.1. For each node of this’s node list: remove all transient registered observers whose
-		// source is registered from node’s registered observer list.
-		// 7.2. Set registered’s options to options.
-		// 8. Otherwise:
-		// 8.1. Append a new registered observer whose observer is this and options is
-		// options to target's registered observer list.
-		// 8.2. Append target to this's node list.
+		// 7. Let registered be the registered observer in target's registered observer list that
+		// is not a transient registered observer and whose observer is this, if any; otherwise
+		// null.
+		// 8. If registered is non-null:
+		// 8.1. For each node of this's transient node set: remove all transient registered
+		// observers whose source is registered from node's registered observer list.
+		// 8.2. Set registered's options to options.
+		// 9. Otherwise:
+		// 9.1. Append a new registered observer whose observer is this and options is options to
+		// target's registered observer list.
+		// 9.2. Append a weak reference to target to this's node list.
 		target._registeredObservers.register(this, options);
 	}
 
@@ -189,9 +196,14 @@ export default class MutationObserver {
 		// 1. For each node of this’s node list: remove any registered observer from node’s
 		// registered observer list for which this is the observer.
 		this._nodes.forEach((ref) => ref.deref()?._registeredObservers.removeForObserver(this));
+
+		// 2. Remove transient registered observers for this.
+		removeTransientRegisteredObservers(this);
+
+		// 3. Empty this's node list.
 		this._nodes.length = 0;
 
-		// 2. Empty this’s record queue.
+		// 4. Empty this’s record queue.
 		this._recordQueue.length = 0;
 	}
 
