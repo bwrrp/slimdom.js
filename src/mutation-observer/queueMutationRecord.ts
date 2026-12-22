@@ -7,11 +7,10 @@ import Node from '../Node';
  * 3.3.2. Queuing a mutation record
  *
  * To queue a mutation record of type for target with name, namespace, oldValue, addedNodes,
- * removedNodes, previousSibling and nextSibling, run these steps:
- * namespace namespace, oldValue oldValue, addedNodes addedNodes, removedNodes removedNodes,
+ * removedNodes, previousSibling, and nextSibling:
  *
  * To queue a tree mutation record for target with addedNodes, removedNodes, previousSibling, and
- * nextSibling, run these steps:
+ * nextSibling:
  *  - Assert: either addedNodes or removedNodes is not empty.
  *  - Queue a mutation record of "childList" for target with null, null, null, addedNodes,
  *    removedNodes, previousSibling, and nextSibling.
@@ -21,12 +20,12 @@ import Node from '../Node';
  * @param data   - The data for the mutation record
  */
 export default function queueMutationRecord(type: string, target: Node, data: MutationRecordInit) {
-	// 1. Let interested observers be an empty map
+	// 1. Let interestedObservers be an empty map.
 	const interestedObservers: MutationObserver[] = [];
 	const pairedStrings: (string | null | undefined)[] = [];
 
 	// 2. Let nodes be the inclusive ancestors of target.
-	// 3. For each node in nodes, ...:
+	// 3. For each node of nodes, ...:
 	for (let node: Node | null = target; node; node = node.parentNode) {
 		node._registeredObservers.collectInterestedObservers(
 			type,
@@ -47,7 +46,7 @@ export default function queueMutationRecord(type: string, target: Node, data: Mu
 		// to target,
 		const record = new MutationRecord(type, target);
 
-		// ...attributeName set to to name, attributeNamespace set to namespace...
+		// ...attributeName set to name, attributeNamespace set to namespace...
 		if (data.name !== undefined && data.namespace !== undefined) {
 			record.attributeName = data.name;
 			record.attributeNamespace = data.namespace;

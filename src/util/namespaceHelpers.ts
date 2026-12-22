@@ -112,7 +112,7 @@ const ElementLocalName = complete(
  */
 export function isValidElementLocalName(name: string): boolean {
 	// 1. If name’s length is 0, then return false.
-	// 2. If name’s 0th code point is an ASCII alpha, then:
+	// 2. If name’s 0th code point is an ASCII alpha:
 	// 2.1. If name contains ASCII whitespace, U+0000 NULL, U+002F (/), or U+003E (>), then
 	// return false.
 	// 2.2. Return true.
@@ -174,21 +174,19 @@ export function validateAndExtract(
 	// 4. If qualifiedName contains a U+003A (:):
 	const index = qualifiedName.indexOf(':');
 	if (index >= 0) {
-		// 4.1. Let splitResult be the result of running strictly split given qualifiedName and
-		// U+003A (:).
-		// 4.2. Set prefix to splitResult[0].
+		// 4.1. Set prefix to the part of qualifiedName before the first U+003A (:).
 		prefix = qualifiedName.substring(0, index);
-		// 4.3. Set localName to splitResult[1].
-		// (strictly split would discard anything after a second colon, this was fixed in a later
-		// version of the standard to set localName to the part after the first colon instead)
+
+		// 4.2. Set localName to the part of qualifiedName after the first U+003A (:).
 		localName = qualifiedName.substring(index + 1);
+
+		// 4.3. If prefix is not a valid namespace prefix, then throw an InvalidCharacterError.
+		if (!isValidNamespacePrefix(prefix)) {
+			throwInvalidCharacterError('The prefix is not a valid namespace prefix');
+		}
 	}
 
-	// 5. If prefix is not a valid namespace prefix, then throw an InvalidCharacterError.
-	// (a later version of the standard only performs this check if prefix is non-null)
-	if (prefix !== null && !isValidNamespacePrefix(prefix)) {
-		throwInvalidCharacterError('The prefix is not a valid namespace prefix');
-	}
+	// 5. Assert: prefix is either null or a valid namespace prefix.
 
 	// 6. If context is "attribute" and localName is not a valid attribute local name, then throw
 	// an InvalidCharacterError.

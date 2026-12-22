@@ -199,7 +199,7 @@ export default abstract class Node {
 				siblingsToRemove.push(sibling);
 			}
 
-			// 4. Replace data with node node, offset length, count 0, and data data.
+			// 4. Replace data of node with length, 0, and data.
 			if (data) {
 				textNode.replaceData(length, 0, data);
 			}
@@ -212,14 +212,14 @@ export default abstract class Node {
 				const currentNodeIndex = index + i + 1;
 
 				context.forEachRange((range) => {
-					// 6.1. For each live range whose start node is currentNode, add length to its
+					// 6.1. For each live range whose start node is currentNode: add length to its
 					// start offset and set its start node to node.
 					if (range.startContainer === currentNode) {
 						range.startOffset += length;
 						range.startContainer = textNode;
 					}
 
-					// 6.2. For each live range whose end node is currentNode, add length to its end
+					// 6.2. For each live range whose end node is currentNode: add length to its end
 					// offset and set its end node to node.
 					if (range.endContainer === currentNode) {
 						range.endOffset += length;
@@ -227,7 +227,7 @@ export default abstract class Node {
 					}
 
 					// 6.3. For each live range whose start node is currentNode’s parent and start
-					// offset is currentNode’s index, set its start node to node and its start
+					// offset is currentNode’s index: set its start node to node and its start
 					// offset to length.
 					if (range.startContainer === this && range.startOffset === currentNodeIndex) {
 						range.startContainer = textNode;
@@ -235,7 +235,7 @@ export default abstract class Node {
 					}
 
 					// 6.4. For each live range whose end node is currentNode’s parent and end
-					// offset is currentNode’s index, set its end node to node and its end offset to
+					// offset is currentNode’s index: set its end node to node and its end offset to
 					// length.
 					if (range.endContainer === this && range.endOffset === currentNodeIndex) {
 						range.endContainer = textNode;

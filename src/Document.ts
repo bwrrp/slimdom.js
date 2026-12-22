@@ -406,6 +406,8 @@ export default class Document extends Node implements NonElementParentNode, Pare
 			subtree = !(options !== null && Boolean(options.selfOnly));
 
 			// 5.2. If options["customElementRegistry"] exists, then set registry to it.
+			// 5.3. If registry’s is scoped is false and registry is not this’s custom element
+			// registry, then throw a NotSupportedError.
 			// (custom elements not implemented)
 		}
 
@@ -525,8 +527,10 @@ export default class Document extends Node implements NonElementParentNode, Pare
 	 * @returns A shallow copy of this
 	 */
 	public _copy(document: Document): Document {
-		// Set copy’s encoding, content type, URL, origin, type, mode, and custom element registry to
-		// those of node.
+		// 1. Set copy’s encoding, content type, URL, origin, type, mode, and allow declarative
+		// shadow roots, to those of node.
+		// 2. If node’s custom element registry’s is scoped is true, then set copy’s custom element
+		// registry to node’s custom element registry.
 		// (properties not implemented)
 
 		const context = getContext(document);
