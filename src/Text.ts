@@ -104,7 +104,7 @@ export default class Text extends CharacterData {
 }
 
 /**
- * To split a Text node node with integer offset:
+ * To split node (a Text node) given offset (an integer):
  *
  * @param node   - The text node to split
  * @param offset - The offset to split at

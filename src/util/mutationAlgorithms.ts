@@ -31,8 +31,8 @@ import Text from '../Text';
 // 3.2.3. Mutation algorithms
 
 /**
- * To ensure pre-insert validity given a node node, a node parent, null or a node child, and a list
- * of nodes childrenToExclude:
+ * To ensure pre-insert validity given node (a node), parent (a node), child (null or a node), and
+ * childrenToExclude (a list of nodes):
  *
  * @param node              - Node to check
  * @param parent            - Parent to insert under
@@ -165,7 +165,7 @@ function ensurePreInsertValidity(
 }
 
 /**
- * To pre-insert a node node into a node parent before null or node child:
+ * To pre-insert node (a node) into parent (a node) before child (null or a node):
  *
  * @param node   - Node to pre-insert
  * @param parent - Parent to insert under
@@ -207,8 +207,8 @@ export function preInsertNode<TNode extends Node>(
 }
 
 /**
- * To insert a node node into a node parent before null or a node child, with an optional boolean
- * suppressObservers (default false):
+ * To insert node (a node) into parent (a node) before child (null or a node), given
+ * suppressObservers (a boolean) with default false:
  *
  * @param node              - Node to insert
  * @param parent            - Parent to insert under
@@ -286,25 +286,25 @@ export function insertNode(
 
 		// 7.7. For each shadow-including inclusive descendant inclusiveDescendant of node, in
 		// shadow-including tree order:
-		// 7.7.1. Run the insertion steps with inclusiveDescendant.
-		// (insertion steps not implemented)
-
-		// 7.7.2. If inclusiveDescendant is not connected, then continue.
-		// 7.7.3. If inclusiveDescendant is an element and inclusiveDescendant’s custom element
-		// registry is non-null:
-		// 7.7.3.1. If inclusiveDescendant’s custom element registry’s is scoped is true, then
+		// 7.7.1. If inclusiveDescendant is connected, inclusiveDescendant is an element, and
+		// inclusiveDescendant’s custom element registry is non-null:
+		// 7.7.1.1. If inclusiveDescendant’s custom element registry’s is scoped is true, then
 		// append inclusiveDescendant’s node document to inclusiveDescendant’s custom element
 		// registry’s scoped document set.
-		// 7.7.3.2. If inclusiveDescendant is custom, then enqueue a custom element callback
+		// 7.7.1.2. If inclusiveDescendant is custom, then enqueue a custom element callback
 		// reaction with inclusiveDescendant, callback name "connectedCallback", and « ».
-		// 7.7.3.3. Otherwise, try to upgrade inclusiveDescendant.
+		// 7.7.1.3. Otherwise, try to upgrade inclusiveDescendant.
 		// Note: If this successfully upgrades inclusiveDescendant, its connectedCallback will be
 		// enqueued automatically during the upgrade an element algorithm.
-		// 7.7.4. Otherwise, if inclusiveDescendant is a shadow root, inclusiveDescendant’s custom
-		// element registry is non-null, and inclusiveDescendant’s custom element registry’s is
-		// scoped is true, then append inclusiveDescendant’s node document to inclusiveDescendant’s
-		// custom element registry’s scoped document set.
+		// 7.7.2. Otherwise, if inclusiveDescendant is connected, inclusiveDescendant is a shadow
+		// root, inclusiveDescendant’s custom element registry is non-null, and
+		// inclusiveDescendant’s custom element registry’s is scoped is true, then append
+		// inclusiveDescendant’s node document to inclusiveDescendant’s custom element registry’s
+		// scoped document set.
 		// (custom elements and shadow dom not implemented)
+
+		// 7.7.3. Run the insertion steps with inclusiveDescendant.
+		// (insertion steps not implemented)
 	});
 
 	// 8. If suppressObservers is false, then queue a tree mutation record for parent with nodes,
@@ -330,7 +330,7 @@ export function insertNode(
 }
 
 /**
- * To append a node node to a node parent: pre-insert node into parent before null.
+ * To append node (a node) to parent (a node): pre-insert node into parent before null.
  *
  * @param node   - Node to append
  * @param parent - Parent to append to
@@ -342,7 +342,7 @@ export function appendNode<TNode extends Node>(node: TNode, parent: Node): TNode
 }
 
 /**
- * The live range pre-remove steps given a node node, are:
+ * The live range pre-remove steps given node (a node), are:
  *
  * @param node - The node being removed
  */
@@ -385,7 +385,7 @@ function runLiveRangePreRemoveSteps(node: Node): void {
 }
 
 /**
- * To move a node node into a node newParent before null or a node child:
+ * To move node (a node) into newParent (a node) before child (null or a node):
  *
  * @param node      - The node to move
  * @param newParent - The parent to move node into
@@ -507,14 +507,14 @@ export function moveNode(node: Node, newParent: Node, child: Node | null): void 
 	// 25. For each shadow-including inclusive descendant inclusiveDescendant of node, in
 	// shadow-including tree order:
 	// 25.1. Let isSubtreeRoot be true if inclusiveDescendant is node; otherwise false.
-	// 25.2. Run the moving steps with inclusiveDescendant, isSubtreeRoot, and oldParent.
-	// Note: Because the move algorithm is a separate primitive from insert and remove, it does not
-	// invoke the insertion steps or removing steps for inclusiveDescendant.
-	// (moving steps not implemented)
-	// 25.3. If inclusiveDescendant is custom and newParent is connected, then enqueue a custom
+	// 25.2. If inclusiveDescendant is custom and newParent is connected, then enqueue a custom
 	// element callback reaction with inclusiveDescendant, callback name "connectedMoveCallback",
 	// and « ».
 	// (custom elements not implemented)
+	// 25.3. Run the moving steps with inclusiveDescendant, isSubtreeRoot, and oldParent.
+	// Note: Because the move algorithm is a separate primitive from insert and remove, it does not
+	// invoke the insertion steps or removing steps for inclusiveDescendant.
+	// (moving steps not implemented)
 
 	// 26. Queue a tree mutation record for oldParent with « », « node », oldPreviousSibling, and
 	// oldNextSibling.
@@ -534,7 +534,7 @@ export function moveNode(node: Node, newParent: Node, child: Node | null): void 
 }
 
 /**
- * To replace a node child with a node node within a node parent:
+ * To replace child (a node) with node (a node) within parent (a node):
  *
  * @param child  - The child node to replace
  * @param node   - The node to replace child with
@@ -599,7 +599,7 @@ export function replaceChildWithNode<TChild extends Node>(
 }
 
 /**
- * To replace all with a node or null node within a node parent:
+ * To replace all with node (a node or null) within parent (a node):
  *
  * @param node   New node to insert, or null to remove all nodes under parent
  * @param parent Parent to replace under
@@ -648,7 +648,7 @@ export function replaceAllWithNode(node: Node | null, parent: Node): void {
 }
 
 /**
- * To pre-remove a node child from a node parent:
+ * To pre-remove child (a node) from parent (a node):
  *
  * @param child  - Child node to remove
  * @param parent - Parent under which to remove child
@@ -669,7 +669,7 @@ export function preRemoveChild<TChild extends Node>(child: TChild, parent: Node)
 }
 
 /**
- * To remove a node node, with an optional boolean suppressObservers (default false):
+ * To remove node (a node), given suppressObservers (a boolean) with default false:
  *
  * @param node              - Child to remove
  * @param suppressObservers - Whether to skip enqueueing a mutation record for this mutation
@@ -707,22 +707,22 @@ export function removeNode(node: Node, suppressObservers: boolean = false): void
 	// 10.2. Run assign slottables for a tree with node.
 	// (shadow dom not implemented)
 
-	// 11. Run the removing steps with node, true, and parent.
-	// (removing steps not implemented)
-
-	// 12. Let isParentConnected be parent’s connected.
-	// 13. If node is custom and isParentConnected is true, then enqueue a custom element callback
+	// 11. Let isParentConnected be parent’s connected.
+	// 12. If node is custom and isParentConnected is true, then enqueue a custom element callback
 	// reaction with node, callback name "disconnectedCallback", and « ».
 	// Note: It is intentional for now that custom elements do not get parent passed. This might
 	// change in the future if there is a need.
 	// (custom elements not implemented)
 
-	// 14. For each shadow-including descendant descendant of node, in shadow-including tree order:
-	// 14.1. Run the removing steps with descendant, false, and parent.
+	// 13. Run the removing steps with node, true, and parent.
 	// (removing steps not implemented)
-	// 14.2. If descendant is custom and isParentConnected is true, then enqueue a custom element
+
+	// 14. For each shadow-including descendant descendant of node, in shadow-including tree order:
+	// 14.1. If descendant is custom and isParentConnected is true, then enqueue a custom element
 	// callback reaction with descendant, callback name "disconnectedCallback", and « ».
 	// (custom elements not implemented)
+	// 14.2. Run the removing steps with descendant, false, and parent.
+	// (removing steps not implemented)
 
 	// 15. Add transient registered observers given node and parent.
 	addTransientRegisteredObservers(node, parent, getContext(node));
@@ -744,7 +744,7 @@ export function removeNode(node: Node, suppressObservers: boolean = false): void
 /**
  * 3.5. Interface Document
  *
- * To adopt a node node into a document document:
+ * To adopt node (a node) into document (a document):
  *
  * @param node     - Node to adopt
  * @param document - Document to adopt node into
@@ -785,8 +785,12 @@ export function adoptNode(node: Node, document: Document): void {
 				attr.ownerDocument = document;
 			}
 
-			// 3.3.2. If inclusiveDescendant’s custom element registry is null or
-			// inclusiveDescendant’s custom element registry’s is scoped is false:
+			// 3.3.2. If any of the following are true:
+			// - inclusiveDescendant’s custom element registry is null and inclusiveDescendant’s
+			//   keep custom element registry null is false; or
+			// - inclusiveDescendant’s custom element registry is a global custom element
+			//   registry,
+			// then:
 			// 3.3.2.1. Let registry be null.
 			// 3.3.2.2. If inclusiveDescendant’s custom element registry is non-null,
 			// inclusiveDescendant’s parent is null, or inclusiveDescendant’s parent is an exclusive
@@ -809,8 +813,8 @@ export function adoptNode(node: Node, document: Document): void {
 }
 
 /**
- * The descendant text content of a node node is the concatenation of the data of all the Text node
- * descendants of node, in tree order.
+ * The descendant text content of node (a node) is the concatenation of the data of all the Text
+ * node descendants of node, in tree order.
  *
  * @param node Root node
  *
@@ -833,7 +837,7 @@ export function getDescendantTextContent(node: Node): string {
 /**
  * Implementation of the textContent setter for DocumentFragment and Element
  *
- * To string replace all with a string string within a node parent:
+ * To string replace all with string (a string) within parent (a node):
  *
  * @param parent    Node for which to set textContent
  * @param newValue  New textContent value
@@ -853,7 +857,8 @@ export function stringReplaceAll(parent: Node, newValue: string): void {
 }
 
 /**
- * To convert nodes into a node, given a list of nodes and strings nodes, and document document:
+ * To convert nodes into a node, given nodes (a list of nodes and strings) and document (a
+ * document):
  *
  * @param nodes    Nodes and/or strings to convert
  * @param document Document used to create new nodes
@@ -1053,7 +1058,7 @@ export function removeFromParent(thisObject: Node & ChildNode): void {
 }
 
 /**
- * To insert a node node into a live range range:
+ * To insert node (a node) into range (a live range):
  *
  * @param node  - the node to insert
  * @param range - the live range to insert into

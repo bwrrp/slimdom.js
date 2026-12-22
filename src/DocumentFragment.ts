@@ -66,7 +66,7 @@ export default class DocumentFragment extends Node implements NonElementParentNo
 
 		// 2. Return the result of running locate a namespace for this using prefix.
 
-		// To locate a namespace for a node using prefix, switch on node: DocumentFragment
+		// To locate a namespace for node given prefix, switch on node: DocumentFragment
 		// Return null.
 		return null;
 	}

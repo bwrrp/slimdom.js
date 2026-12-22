@@ -5,8 +5,8 @@ import { appendNode } from './mutationAlgorithms';
 import { getNodeDocument } from './treeHelpers';
 
 /**
- * To clone a single node given a node node, document document, and null or a
- * CustomElementRegistry object fallbackRegistry:
+ * To clone a single node given node (a node), document (a document), and fallbackRegistry (null or
+ * a CustomElementRegistry object):
  *
  * @param node     - The node to clone
  * @param document - The document used to create the copy
@@ -17,16 +17,20 @@ export function cloneSingleNode<TNode extends Node>(node: TNode, document: Docum
 	// 1. Let copy be null.
 	// 2. If node is an element:
 	// 2.1. Let registry be node’s custom element registry.
-	// 2.2. If registry is null, then set registry to fallbackRegistry.
+	// 2.2. If registry is null and node’s keep custom element registry null is false, then set
+	// registry to fallbackRegistry.
 	// 2.3. If registry is a global custom element registry, then set registry to document’s
 	// custom element registry’s effective global custom element registry.
 	// (custom elements not implemented)
 	// 2.4. Set copy to the result of creating an element, given document, node’s local name,
 	// node’s namespace, node’s namespace prefix, node’s is value, false, and registry.
-	// 2.5. For each attribute of node’s attribute list:
-	// 2.5.1. Let copyAttribute be the result of cloning a single node given attribute, document,
+	// 2.5. Set copy’s keep custom element registry null to node’s keep custom element registry
+	// null.
+	// (custom elements not implemented)
+	// 2.6. For each attribute of node’s attribute list:
+	// 2.6.1. Let copyAttribute be the result of cloning a single node given attribute, document,
 	// and null.
-	// 2.5.2. Append copyAttribute to copy.
+	// 2.6.2. Append copyAttribute to copy.
 	// 3. Otherwise, if node is a document, set copy to the result of creating a document that
 	// implements the same interfaces as node, given document’s relevant realm.
 	// 4. Otherwise, set copy to the result of creating a node that implements the same interfaces
@@ -42,7 +46,10 @@ export function cloneSingleNode<TNode extends Node>(node: TNode, document: Docum
 	// DocumentType: Set copy’s name, public ID, and system ID to those of node.
 	// Attr: Set copy’s namespace, namespace prefix, local name, and value to those of node.
 	// Text, Comment: Set copy’s data to that of node.
-	// ProcessingInstruction: Set copy’s target and data to those of node.
+	// ProcessingInstruction:
+	// 1. Set copy’s target and data to those of node.
+	// 2. Update attributes from data given copy.
+	// (processing instruction attributes not implemented)
 	// Otherwise: Do nothing.
 	// 6. Assert: copy is a node.
 	// 7. If node is a document, then set document to copy.
@@ -55,9 +62,11 @@ export function cloneSingleNode<TNode extends Node>(node: TNode, document: Docum
 }
 
 /**
- * To clone a node given a node node and an optional document document (default node’s node
- * document), boolean subtree (default false), node-or-null parent (default null), and null or a
- * CustomElementRegistry object fallbackRegistry (default null):
+ * To clone a node given node (a node), document (a document) with default node’s node document,
+ * subtree (a boolean) with default false, parent (a node or null) with default null,
+ * fallbackRegistry (null or a CustomElementRegistry object) with default null, and
+ * excludeDescendant (null or an algorithm that takes a node and returns a boolean) with default
+ * null:
  *
  * @param node     - The node to clone
  * @param document - The document used to create the copy
@@ -87,13 +96,17 @@ export default function cloneNode<TNode extends Node>(
 		appendNode(copy, parent);
 	}
 
-	// 5. If subtree is true, then for each child of node’s children, in tree order: clone a node
-	// given child with document set to document, subtree set to subtree, parent set to copy, and
-	// fallbackRegistry set to fallbackRegistry.
+	// 5. If subtree is true:
 	if (subtree) {
-		for (let child = node.firstChild; child; child = child.nextSibling) {
-			cloneNode(child, document, subtree, copy);
-		}
+		// 5.1. Let childFallbackRegistry be fallbackRegistry.
+		// 5.2. If node is an element, its custom element registry is null, and its keep custom
+		// element registry null is true, then set childFallbackRegistry to null.
+		// (custom elements not implemented)
+
+		// 5.3. Clone the children of node into copy with document set to document,
+		// fallbackRegistry set to childFallbackRegistry, and excludeDescendant set to
+		// excludeDescendant.
+		cloneChildren(node, copy, document);
 	}
 
 	// 6. If node is an element, node is a shadow host, and node’s shadow root’s clonable is true:
@@ -107,11 +120,35 @@ export default function cloneNode<TNode extends Node>(
 	// 6.5. Set copy’s shadow root’s declarative to node’s shadow root’s declarative.
 	// 6.6. Set copy’s shadow root’s keep custom element registry null to node’s shadow root’s keep
 	// custom element registry null.
-	// 6.7. For each child of node’s shadow root’s children, in tree order: clone a node given child
-	// with document set to document, subtree set to true, and parent set to copy’s shadow root.
+	// 6.7. Clone the children of node’s shadow root into copy’s shadow root with document set to
+	// document and excludeDescendant set to excludeDescendant.
 	// Note: This intentionally does not pass the fallbackRegistry argument.
 	// (shadow dom not implemented)
 
 	// 7. Return copy.
 	return copy;
+}
+
+/**
+ * To clone the children of node (a node) into parent (a node), given document (a document) with
+ * default node’s node document, fallbackRegistry (null or a CustomElementRegistry object) with
+ * default null, and excludeDescendant (null or an algorithm that takes a node and returns a
+ * boolean) with default null:
+ *
+ * @param node     - The node whose children to clone
+ * @param parent   - The node to append the clones to
+ * @param document - The document used to create the clones
+ */
+function cloneChildren(node: Node, parent: Node, document: Document = getNodeDocument(node)): void {
+	// 1. For each child of node’s children, in tree order:
+	for (let child = node.firstChild; child; child = child.nextSibling) {
+		// 1.1. If excludeDescendant is non-null and excludeDescendant given child returns true,
+		// then continue.
+		// (excludeDescendant not implemented, as it is only used by other specifications)
+
+		// 1.2. Clone a node given child with document set to document, subtree set to true, parent
+		// set to parent, fallbackRegistry set to fallbackRegistry, and excludeDescendant set to
+		// excludeDescendant.
+		cloneNode(child, document, true, parent);
+	}
 }

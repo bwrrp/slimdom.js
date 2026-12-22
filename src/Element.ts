@@ -111,7 +111,7 @@ export default class Element
 
 		// 2. Return the result of running locate a namespace for this using prefix.
 
-		// To locate a namespace for a node using prefix, switch on node: Element
+		// To locate a namespace for node given prefix, switch on node: Element
 		// 1. If prefix is "xml", then return the XML namespace.
 		if (prefix === 'xml') {
 			return XML_NAMESPACE;
@@ -674,9 +674,9 @@ export default class Element
 }
 
 /**
- * To create an element internal given a document document, an interface interface a string
- * localName, a string-or-null namespace, a string-or-null prefix, a string state, a string-or-null
- * is, and null or a CustomElementRegistry object registry:
+ * To create an element internal given document (a document), interface (an interface), localName (a
+ * string), namespace (a string or null), prefix (a string or null), state (a string), is (a string
+ * or null), and registry (null or a CustomElementRegistry object):
  *
  * @param document  - The node document for the new element
  * @param localName - The local name for the new element
@@ -707,10 +707,10 @@ function createElementInternal(
 }
 
 /**
- * To create an element, given a document document, string localName, string-or-null namespace,
- * and optionally a string-or-null prefix (default null), string-or-null is (default null), boolean
- * synchronousCustomElements (default false), and "default", null, or a CustomElementRegistry
- * object registry (default "default"):
+ * To create an element, given document (a document), localName (a string), namespace (a string or
+ * null), prefix (a string or null) with default null, is (a string or null) with default null,
+ * synchronousCustomElements (a boolean) with default false, and registry ("default", null, or a
+ * CustomElementRegistry object) with default "default":
  *
  * @param document  - The node document for the new element
  * @param localName - The local name for the new element
@@ -805,7 +805,7 @@ export function createElement(
 }
 
 /**
- * To get an attribute by name given a string qualifiedName and an element element:
+ * To get an attribute by name given qualifiedName (a string) and element (an element):
  *
  * @param qualifiedName - The qualified name of the attribute to get
  * @param element       - The element to get the attribute on
@@ -823,8 +823,8 @@ function getAttributeByName(qualifiedName: string, element: Element): Attr | nul
 }
 
 /**
- * To get an attribute by namespace and local name given null or a string namespace, a string
- * localName, and an element element:
+ * To get an attribute by namespace and local name given namespace (null or a string), localName (a
+ * string), and element (an element):
  *
  * @param namespace - Namespace for the attribute
  * @param localName - Local name for the attribute
@@ -852,7 +852,7 @@ function getAttributeByNamespaceAndLocalName(
 }
 
 /**
- * To set an attribute given an attribute attr and an element element:
+ * To set an attribute given attr (an attribute) and element (an element):
  *
  * @param attr    - The new attribute to set
  * @param element - The element to set attr on
@@ -895,9 +895,8 @@ function setAttribute(attr: Attr, element: Element): Attr | null {
 }
 
 /**
- * To set an attribute value given an element element, a string localName, a string value, an
- * optional null or string prefix (default null), and an optional null or string namespace (default
- * null):
+ * To set an attribute value given element (an element), localName (a string), value (a string),
+ * prefix (null or a string) with default null, and namespace (null or a string) with default null:
  *
  * @param element   - Element to set the attribute value on
  * @param localName - Local name of the attribute
@@ -931,7 +930,7 @@ function setAttributeValue(
 }
 
 /**
- * To remove an attribute by name given a string qualifiedName and an element element:
+ * To remove an attribute by name given qualifiedName (a string) and element (an element):
  *
  * @param qualifiedName - Qualified name of the attribute
  * @param element       - The element to remove the attribute from
@@ -952,8 +951,8 @@ function removeAttributeByName(qualifiedName: string, element: Element): Attr | 
 }
 
 /**
- * To remove an attribute by namespace and local name given null or a string namespace, a string
- * localName, and an element element:
+ * To remove an attribute by namespace and local name given namespace (null or a string), localName
+ * (a string), and element (an element):
  *
  * @param namespace - The namespace of the attribute
  * @param localName - The local name of the attribute

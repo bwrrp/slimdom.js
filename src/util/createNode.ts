@@ -11,8 +11,8 @@ import { getContext } from '../context/Context';
 // 3.6. Interface DocumentType
 
 /**
- * To create a doctype given a document document, a string name, and optionally a string publicId
- * (default the empty string) and a string systemId (default the empty string):
+ * To create a doctype given document (a document), name (a string), publicId (a string) with
+ * default the empty string, and systemId (a string) with default the empty string:
  *
  * @param document - The node document for the new doctype
  * @param name     - The name of the new doctype
@@ -41,7 +41,7 @@ export function createDoctype(
 // 3.7. Interface DocumentFragment
 
 /**
- * To create a document fragment given a document document: return the result of creating a node
+ * To create a document fragment given document (a document): return the result of creating a node
  * that implements DocumentFragment, given document.
  *
  * @param document - The node document for the new document fragment
@@ -58,9 +58,9 @@ export function createDocumentFragment(document: Document): DocumentFragment {
 // 3.9.2. Interface Attr
 
 /**
- * To create an attribute given a document document, a string localName, and optionally a
- * string-or-null namespace (default null), a string-or-null prefix (default null), and a string
- * value (default the empty string):
+ * To create an attribute given document (a document), localName (a string), namespace (a string or
+ * null) with default null, prefix (a string or null) with default null, and value (a string) with
+ * default the empty string:
  *
  * @param document  - The node document for the new attribute
  * @param localName - The local name of the new attribute
@@ -91,7 +91,7 @@ export function createAttribute(
 // 3.11. Interface Text
 
 /**
- * To create a text node given a document document and a string data:
+ * To create a text node given document (a document) and data (a string):
  *
  * @param document - The node document for the new text node
  * @param data     - The data for the new text node
@@ -112,7 +112,7 @@ export function createTextNode(document: Document, data: string): Text {
 // 3.12. Interface CDATASection
 
 /**
- * To create a CDATA section node given a document document and a string data:
+ * To create a CDATA section node given document (a document) and data (a string):
  *
  * @param document - The node document for the new CDATA section
  * @param data     - The data for the new CDATA section
@@ -133,8 +133,8 @@ export function createCDATASectionNode(document: Document, data: string): CDATAS
 // 3.13. Interface ProcessingInstruction
 
 /**
- * To create a processing instruction node given a document document, a string target, and a string
- * data:
+ * To create a processing instruction node given document (a document), target (a string), and data
+ * (a string):
  *
  * @param document - The node document for the new processing instruction
  * @param target   - The target for the new processing instruction
@@ -162,7 +162,7 @@ export function createProcessingInstructionNode(
 // 3.14. Interface Comment
 
 /**
- * To create a comment node given a document document and a string data:
+ * To create a comment node given document (a document) and data (a string):
  *
  * @param document - The node document for the new comment
  * @param data     - The data for the new comment

@@ -71,7 +71,7 @@ export default class Attr extends Node {
 
 		// 2. Return the result of running locate a namespace for this using prefix.
 
-		// To locate a namespace for a node using prefix, switch on node: Attr
+		// To locate a namespace for node given prefix, switch on node: Attr
 		// 1. If its element is null, then return null.
 		if (this.ownerElement === null) {
 			return null;
@@ -154,8 +154,7 @@ export default class Attr extends Node {
 }
 
 /**
- * To set an existing attribute value, given an attribute attribute and string value, run these
- * steps:
+ * To set an existing attribute value, given attribute (an attribute) and value (a string):
  *
  * @param attribute - The attribute to set the value of
  * @param value     - The new value for attribute

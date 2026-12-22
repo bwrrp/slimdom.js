@@ -115,7 +115,7 @@ export default class Document extends Node implements NonElementParentNode, Pare
 
 		// 2. Return the result of running locate a namespace for this using prefix.
 
-		// To locate a namespace for a node using prefix, switch on node: Document
+		// To locate a namespace for node given prefix, switch on node: Document
 		// 1. If its document element is null, then return null.
 		if (this.documentElement === null) {
 			return null;

@@ -147,7 +147,7 @@ export function isValidDoctypeName(name: string): boolean {
 }
 
 /**
- * To validate and extract a namespace and qualifiedName, given a context:
+ * To validate and extract namespace and qualifiedName, given context:
  *
  * @param namespace     - Namespace for the qualified name
  * @param qualifiedName - Qualified name to validate and extract the components of
@@ -227,7 +227,7 @@ export function validateAndExtract(
 }
 
 /**
- * To locate a namespace prefix for an element using namespace, run these steps:
+ * To locate a namespace prefix for element given namespace:
  *
  * @param element    - The element at which to start the lookup
  * @param namespace  - Namespace for which to look up the prefix
