@@ -37,6 +37,16 @@ export default class NotifySet {
 	 */
 	appendRecord(observer: MutationObserver, record: MutationRecord) {
 		observer._recordQueue.push(record);
+		this.appendPendingObserver(observer);
+	}
+
+	/**
+	 * Appends the given MutationObserver to the pending mutation observers, so that it is notified
+	 * by the next mutation observer microtask, even if it has no records.
+	 *
+	 * @param observer - The observer to append
+	 */
+	appendPendingObserver(observer: MutationObserver) {
 		this._notifySet.add(observer);
 	}
 
