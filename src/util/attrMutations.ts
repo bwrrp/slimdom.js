@@ -36,7 +36,7 @@ export function handleAttributeChanges(
 }
 
 /**
- * To change an attribute attribute to value, run these steps:
+ * To change an attribute attribute to value:
  *
  * @param attribute - The attribute to change
  * @param value     - The new value for the attribute
@@ -53,7 +53,7 @@ export function changeAttribute(attribute: Attr, value: string): void {
 }
 
 /**
- * To append an attribute attribute to an element element, run these steps:
+ * To append an attribute attribute to an element element:
  *
  * @param attribute         - The attribute to append
  * @param element           - The element to append attribute to
@@ -80,7 +80,7 @@ export function appendAttribute(
 }
 
 /**
- * To remove an attribute attribute, run these steps:
+ * To remove an attribute attribute:
  *
  * @param attribute - The attribute to remove
  */

@@ -30,8 +30,8 @@ export default class RegisteredObservers {
 	 */
 	public register(observer: MutationObserver, options: MutationObserverInit) {
 		// (continuing from MutationObserver#observe)
-		// 7. For each registered registered of target’s registered observer list, if registered's
-		// observer is this:
+		// 7. For each registered of target’s registered observer list: if registered’s observer is
+		// this:
 		const registeredObservers = this._registeredObservers;
 		let hasRegisteredObserverForObserver = false;
 		registeredObservers.forEach((registered) => {
@@ -41,8 +41,8 @@ export default class RegisteredObservers {
 
 			hasRegisteredObserverForObserver = true;
 
-			// 7.1. For each node of this's node list, remove all transient registered
-			// observers whose source is registered from node's registered observer list.
+			// 7.1. For each node of this’s node list: remove all transient registered observers
+			// whose source is registered from node’s registered observer list.
 			removeTransientRegisteredObserversForSource(registered);
 
 			// 7.2. Set registered’s options to options.

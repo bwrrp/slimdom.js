@@ -13,8 +13,10 @@ export default class XMLDocument extends Document {
 	 * @returns A shallow copy of this
 	 */
 	public _copy(document: Document): XMLDocument {
-		// Set copy’s encoding, content type, URL, origin, type, mode, and custom element registry to
-		// those of node.
+		// 1. Set copy’s encoding, content type, URL, origin, type, mode, and allow declarative
+		// shadow roots, to those of node.
+		// 2. If node’s custom element registry’s is scoped is true, then set copy’s custom element
+		// registry to node’s custom element registry.
 		// (properties not implemented)
 
 		const context = getContext(document);

@@ -41,7 +41,7 @@ export default class NotifySet {
 	}
 
 	/**
-	 * To queue a mutation observer microtask, run these steps:
+	 * To queue a mutation observer microtask:
 	 */
 	public queueMutationObserverMicrotask() {
 		// 1. If the surrounding agent's mutation observer microtask queued is true, then return.
@@ -59,7 +59,7 @@ export default class NotifySet {
 	}
 
 	/**
-	 * To notify mutation observers, run these steps:
+	 * To notify mutation observers:
 	 */
 	private _notifyMutationObservers() {
 		// 1. Set the surrounding agent's mutation observer microtask queued to false.
@@ -84,8 +84,8 @@ export default class NotifySet {
 					// 6.2. Empty mo’s record queue.
 					const records = mo.takeRecords();
 
-					// 6.3. For each node of mo's node list, remove all transient registered
-					// observers whose observer is mo from node's registered observer list.
+					// 6.3. For each node of mo’s node list: remove all transient registered
+					// observers whose observer is mo from node’s registered observer list.
 					removeTransientRegisteredObserversForObserver(mo);
 
 					// 6.4. If records is not empty, then invoke mo’s callback with « records, mo »
@@ -101,7 +101,7 @@ export default class NotifySet {
 			);
 		});
 
-		// 7. For each slot of signalSet, fire an event named slotchange, with its bubbles attribute
+		// 7. For each slot of signalSet: fire an event named slotchange, with its bubbles attribute
 		// set to true, at slot.
 		// (shadow dom not implemented)
 	}

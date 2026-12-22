@@ -161,12 +161,20 @@ export default class Attr extends Node {
 function setExistingAttributeValue(attribute: Attr, value: string) {
 	value = String(value);
 
-	// 1. If attribute’s element is null, then set attribute’s value to value.
-	const element = attribute.ownerElement;
-	if (element === null) {
+	// 1. If attribute’s element is null, then set attribute’s value to value and return.
+	if (attribute.ownerElement === null) {
 		(attribute as any)._value = value;
-	} else {
-		// 2. Otherwise, change attribute to value.
-		changeAttribute(attribute, value);
+		return;
 	}
+
+	// 2. Let element be attribute’s element.
+	// 3. Let verifiedValue be the result of calling get trusted type compliant attribute value
+	// with attribute’s local name, attribute’s namespace, element, and value.
+	// (trusted types not implemented, so verifiedValue is value)
+
+	// 4. If attribute’s element is null, then set attribute’s value to verifiedValue and return.
+	// (only possible if trusted types callbacks remove the attribute, which can not happen here)
+
+	// 5. Change attribute to verifiedValue.
+	changeAttribute(attribute, value);
 }

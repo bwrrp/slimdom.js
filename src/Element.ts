@@ -338,23 +338,28 @@ export default class Element
 		// document, then set qualifiedName to qualifiedName in ASCII lowercase.
 		// (html documents not implemented)
 
-		// 3. Let attribute be the first attribute in this’s attribute list whose
+		// 3. Let verifiedValue be the result of calling get trusted type compliant attribute value
+		// with qualifiedName, null, this, and value.
+		// (trusted types not implemented, so verifiedValue is value)
+
+		// 4. Let attribute be the first attribute in this’s attribute list whose
 		// qualified name is qualifiedName, and null otherwise.
 		const attribute = getAttributeByName(qualifiedName, this);
 
-		// 4. If attribute is null, create an attribute whose local name is qualifiedName, value is
-		// value, and node document is this’s node document, then append this attribute to
-		// this, and then return.
-		if (attribute === null) {
-			const context = getContext(this);
-			const attribute = new context.Attr(null, null, qualifiedName, value, this);
-			attribute.ownerDocument = this.ownerDocument;
-			appendAttribute(attribute, this);
+		// 5. If attribute is non-null, then change attribute to verifiedValue and return.
+		if (attribute !== null) {
+			changeAttribute(attribute, value);
 			return;
 		}
 
-		// 5. Change attribute to value.
-		changeAttribute(attribute, value);
+		// 6. Set attribute to a new attribute whose local name is qualifiedName, value is
+		// verifiedValue, and node document is this’s node document.
+		const context = getContext(this);
+		const newAttribute = new context.Attr(null, null, qualifiedName, value, this);
+		newAttribute.ownerDocument = this.ownerDocument;
+
+		// 7. Append attribute to this.
+		appendAttribute(newAttribute, this);
 	}
 
 	/**
@@ -371,16 +376,19 @@ export default class Element
 		value = String(value);
 
 		// 1. Let (namespace, prefix, localName) be the result of validating and extracting
-		// namespace and qualifiedName given "element".
-		// (this is a bug in the standard, fixed in a later version to use "attribute" instead)
+		// namespace and qualifiedName given "attribute".
 		const {
 			namespace: validatedNamespace,
 			prefix,
 			localName,
 		} = validateAndExtract(namespace, qualifiedName, 'attribute');
 
-		// 2. Set an attribute value for this using localName, value, and also prefix
-		// and namespace.
+		// 2. Let verifiedValue be the result of calling get trusted type compliant attribute value
+		// with localName, namespace, this, and value.
+		// (trusted types not implemented, so verifiedValue is value)
+
+		// 3. Set an attribute value for this using localName, verifiedValue, prefix, and
+		// namespace.
 		setAttributeValue(this, localName, value, prefix, validatedNamespace);
 	}
 
@@ -626,19 +634,21 @@ export default class Element
 	public _copy(document: Document): Element {
 		// 2.1. Let registry be node’s custom element registry.
 		// 2.2. If registry is null, then set registry to fallbackRegistry.
+		// 2.3. If registry is a global custom element registry, then set registry to document’s
+		// effective global custom element registry.
 		// (custom elements not implemented)
 
-		// 2.3. Set copy to the result of creating an element, given document, node’s local name,
+		// 2.4. Set copy to the result of creating an element, given document, node’s local name,
 		// node’s namespace, node’s namespace prefix, node’s is value, false, and registry.
 		const copyElement = createElement(document, this.localName, this.namespaceURI, this.prefix);
 
-		// 2.4. For each attribute of node’s attribute list:
+		// 2.5. For each attribute of node’s attribute list:
 		for (const attr of this.attributes) {
-			// 2.4.1. Let copyAttribute be the result of cloning a single node given attribute,
+			// 2.5.1. Let copyAttribute be the result of cloning a single node given attribute,
 			// document, and null.
 			const copyAttribute = attr._copy(document);
 
-			// 2.4.2. Append copyAttribute to copy.
+			// 2.5.2. Append copyAttribute to copy.
 			copyElement.setAttributeNode(copyAttribute);
 		}
 
@@ -756,7 +766,7 @@ export function createElement(
 	// IDL enforces that result is an HTMLElement object, which all use the HTML namespace.
 	// 5.1.3.4. If result’s attribute list is not empty, then throw a NotSupportedError.
 	// 5.1.3.5. If result has children, then throw a NotSupportedError.
-	// 5.1.3.6. If result’s parent is not null, then throw a NotSupportedError.
+	// 5.1.3.6. If result’s parent is non-null, then throw a NotSupportedError.
 	// 5.1.3.7. If result’s node document is not document, then throw a NotSupportedError.
 	// 5.1.3.8. If result’s local name is not equal to localName, then throw a NotSupportedError.
 	// 5.1.3.9. Set result’s namespace prefix to prefix.
@@ -848,29 +858,36 @@ function getAttributeByNamespaceAndLocalName(
  *         attribute
  */
 function setAttribute(attr: Attr, element: Element): Attr | null {
-	// 1. If attr’s element is neither null nor element, throw an InUseAttributeError.
+	// 1. Let verifiedValue be the result of calling get trusted type compliant attribute value
+	// with attr’s local name, attr’s namespace, element, and attr’s value.
+	// (trusted types not implemented, so verifiedValue is attr’s value)
+
+	// 2. If attr’s element is neither null nor element, throw an InUseAttributeError.
 	if (attr.ownerElement !== null && attr.ownerElement !== element) {
 		throwInUseAttributeError('attribute is in use by another element');
 	}
 
-	// 2. Let oldAttr be the result of getting an attribute given attr’s namespace, attr’s local
+	// 3. Let oldAttr be the result of getting an attribute given attr’s namespace, attr’s local
 	// name, and element.
 	const oldAttr = getAttributeByNamespaceAndLocalName(attr.namespaceURI, attr.localName, element);
 
-	// 3. If oldAttr is attr, return attr.
+	// 4. If oldAttr is attr, return attr.
 	if (oldAttr === attr) {
 		return attr;
 	}
 
-	// 4. If oldAttr is non-null, then replace oldAttr with attr.
+	// 5. Set attr’s value to verifiedValue.
+	// (trusted types not implemented, so verifiedValue is already attr’s value)
+
+	// 6. If oldAttr is non-null, then replace oldAttr with attr.
 	if (oldAttr !== null) {
 		replaceAttribute(oldAttr, attr);
 	} else {
-		// 5. Otherwise, append attr to element.
+		// 7. Otherwise, append attr to element.
 		appendAttribute(attr, element);
 	}
 
-	// 6. Return oldAttr.
+	// 8. Return oldAttr.
 	return oldAttr;
 }
 

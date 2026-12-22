@@ -136,8 +136,8 @@ export default abstract class CharacterData
 		// [LegacyNullToEmptyString]
 		newValue = legacyNullToEmptyString(newValue);
 
-		// replace data with node this, offset 0, count this’s length, and data
-		// new value.
+		// The setter steps are to replace data of this with 0, this’s length, and the given
+		// value.
 		replaceData(this, 0, this.length, newValue);
 	}
 
@@ -214,7 +214,7 @@ export default abstract class CharacterData
 }
 
 /**
- * To replace data of node node with offset offset, count count, and data data, run these steps:
+ * To replace data of a node node with an integer offset, integer count, and string data:
  *
  * @param node   - The node to replace data on
  * @param offset - The offset at which to start replacing
@@ -239,7 +239,7 @@ export function replaceData(
 		throwIndexSizeError("can not replace data past the node's length");
 	}
 
-	// 3. If offset plus count is greater than length, then set count to length minus offset.
+	// 3. If offset + count is greater than length, then set count to length − offset.
 	if (offset + count > length) {
 		count = length - offset;
 	}
@@ -251,8 +251,8 @@ export function replaceData(
 	});
 
 	// 5. Insert data into node’s data after offset code units.
-	// 6. Let delete offset be offset + data's length.
-	// 7. Starting from delete offset code units, remove count code units from node’s data.
+	// 6. Let deleteOffset be offset + data's length.
+	// 7. Starting from deleteOffset code units, remove count code units from node’s data.
 	const nodeData = node.data;
 	const newData = nodeData.substring(0, offset) + data + nodeData.substring(offset + count);
 	(node as any)._data = newData;
@@ -260,7 +260,7 @@ export function replaceData(
 	const context = getContext(node);
 	context.forEachRange((range) => {
 		// 8. For each live range whose start node is node and start offset is greater than offset
-		// but less than or equal to offset plus count, set its start offset to offset.
+		// but less than or equal to offset + count: set its start offset to offset.
 		if (
 			range.startContainer === node &&
 			range.startOffset > offset &&
@@ -270,7 +270,7 @@ export function replaceData(
 		}
 
 		// 9. For each live range whose end node is node and end offset is greater than offset but
-		// less than or equal to offset plus count, set its end offset to offset.
+		// less than or equal to offset + count: set its end offset to offset.
 		if (
 			range.endContainer === node &&
 			range.endOffset > offset &&
@@ -279,14 +279,14 @@ export function replaceData(
 			range.endOffset = offset;
 		}
 
-		// 10. For each live range whose start node is node and start offset is greater than offset
-		// plus count, increase its start offset by data's length and decrease it by count.
+		// 10. For each live range whose start node is node and start offset is greater than
+		// offset + count: increase its start offset by data's length and decrease it by count.
 		if (range.startContainer === node && range.startOffset > offset + count) {
 			range.startOffset = range.startOffset + data.length - count;
 		}
 
-		// 11. For each live range whose end node is node and end offset is greater than offset plus
-		// count, increase its end offset by data's length and decrease it by count.
+		// 11. For each live range whose end node is node and end offset is greater than
+		// offset + count: increase its end offset by data's length and decrease it by count.
 		if (range.endContainer === node && range.endOffset > offset + count) {
 			range.endOffset = range.endOffset + data.length - count;
 		}
@@ -297,7 +297,7 @@ export function replaceData(
 }
 
 /**
- * To substring data with node node, offset offset, and count count, run these steps:
+ * To substring data of a node node with an integer offset and integer count:
  *
  * @param node   - The node to get data from
  * @param offset - The offset at which to start the substring
@@ -318,8 +318,8 @@ export function substringData(node: CharacterData, offset: number, count: number
 		throwIndexSizeError("can not substring data past the node's length");
 	}
 
-	// 3. If offset plus count is greater than length, return a string whose value is the code units
-	// from the offsetth code unit to the end of node’s data, and then return.
+	// 3. If offset + count is greater than length, then return a string whose value is the code
+	// units from the offsetth code unit to the end of node’s data.
 	if (offset + count > length) {
 		return node.data.substring(offset);
 	}

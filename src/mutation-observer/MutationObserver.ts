@@ -153,10 +153,10 @@ export default class MutationObserver {
 			);
 		}
 
-		// 7. For each registered registered of target’s registered observer list, if registered's
-		// observer is this:
-		// 7.1. For each node of this's node list, remove all transient registered
-		// observers whose source is registered from node's registered observer list.
+		// 7. For each registered of target’s registered observer list: if registered’s observer is
+		// this:
+		// 7.1. For each node of this’s node list: remove all transient registered observers whose
+		// source is registered from node’s registered observer list.
 		// 7.2. Set registered’s options to options.
 		// 8. Otherwise:
 		// 8.1. Append a new registered observer whose observer is this and options is
@@ -170,8 +170,8 @@ export default class MutationObserver {
 	 * observe() method is used again, observer's callback will not be invoked.
 	 */
 	disconnect() {
-		// 1. For each node of this’s node list, remove any registered observer from
-		// node's registered observer list for which this is the observer.
+		// 1. For each node of this’s node list: remove any registered observer from node’s
+		// registered observer list for which this is the observer.
 		this._nodes.forEach((ref) => ref.deref()?._registeredObservers.removeForObserver(this));
 		this._nodes.length = 0;
 
