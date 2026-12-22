@@ -1,7 +1,7 @@
 {
   "metadata": {
     "toolPackage": "@microsoft/api-extractor",
-    "toolVersion": "7.43.0",
+    "toolVersion": "7.61.2",
     "schemaVersion": 1011,
     "oldestForwardsCompatibleVersion": 1001,
     "tsdocConfig": {
@@ -113,6 +113,22 @@
         {
           "tagName": "@virtual",
           "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@jsx",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@jsxRuntime",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@jsxFrag",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@jsxImportSource",
+          "syntaxKind": "block"
         },
         {
           "tagName": "@betaDocumentation",
@@ -250,7 +266,7 @@
             {
               "kind": "Constructor",
               "canonicalReference": "slimdom!Attr:constructor(1)",
-              "docComment": "/**\n * (non-standard) use Document#createAttribute(NS) or Element#setAttribute(NS) to create attribute nodes\n *\n * @param namespace - The namespace URI for the attribute\n *\n * @param prefix - The prefix for the attribute\n *\n * @param localName - The local name for the attribute\n *\n * @param value - The value for the attribute\n *\n * @param element - The element for the attribute, or null if the attribute is not attached to an element\n */\n",
+              "docComment": "/**\n * (non-standard) use Document#createAttribute(NS) or Element#setAttribute(NS) to create\n * attribute nodes\n *\n * @param namespace - The namespace URI for the attribute\n *\n * @param prefix - The prefix for the attribute\n *\n * @param localName - The local name for the attribute\n *\n * @param value - The value for the attribute\n *\n * @param element - The element for the attribute, or null if the attribute is not attached to\n *  an element\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -976,7 +992,7 @@
             {
               "kind": "Property",
               "canonicalReference": "slimdom!CharacterData#_data:member",
-              "docComment": "/**\n * Each node inheriting from the CharacterData interface has an associated mutable string called data.\n */\n",
+              "docComment": "/**\n * Each node inheriting from the CharacterData interface has an associated mutable string called\n * data.\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -1937,7 +1953,7 @@
             {
               "kind": "Constructor",
               "canonicalReference": "slimdom!Comment:constructor(1)",
-              "docComment": "/**\n * Returns a new Comment node whose data is data and node document is current global object’s associated Document.\n *\n * @param data - The data for the new comment\n */\n",
+              "docComment": "/**\n * Returns a new Comment node whose data is data and node document is current global object’s\n * associated Document.\n *\n * @param data - The data for the new comment\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -2129,7 +2145,7 @@
             {
               "kind": "Constructor",
               "canonicalReference": "slimdom!Document:constructor(1)",
-              "docComment": "/**\n * Creates a new Document.\n *\n * Note: Unlike DOMImplementation#createDocument(), this constructor does not return an XMLDocument object, but a document (Document object).\n */\n",
+              "docComment": "/**\n * Creates a new Document.\n *\n * Note: Unlike DOMImplementation#createDocument(), this constructor does not return an\n * XMLDocument object, but a document (Document object).\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -2144,7 +2160,7 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!Document#adoptNode:member(1)",
-              "docComment": "/**\n * Adopts a node. The node and its subtree is removed from the document it's in (if any), and its ownerDocument is changed to the current document. The node can then be inserted into the current document.\n *\n * @param node - The node to adopt\n */\n",
+              "docComment": "/**\n * Adopts a node. The node and its subtree is removed from the document it's in (if any), and\n * its ownerDocument is changed to the current document. The node can then be inserted into the\n * current document.\n *\n * @param node - The node to adopt\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -2694,7 +2710,7 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!Document#createProcessingInstruction:member(1)",
-              "docComment": "/**\n * Creates a new processing instruction node, with target set to target, data set to data, and node document set to this.\n *\n * @param target - Target for the new processing instruction\n *\n * @param data - Data for the new processing instruction\n *\n * @returns The new processing instruction\n */\n",
+              "docComment": "/**\n * Returns a new ProcessingInstruction node whose target is target, data is data, and node\n * document is this.\n *\n * @param target - Target for the new processing instruction\n *\n * @param data - Data for the new processing instruction\n *\n * @returns The new processing instruction\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -3098,7 +3114,7 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!Document#importNode:member(1)",
-              "docComment": "/**\n * Creates a copy of a node from an external document that can be inserted into the current document.\n *\n * @param node - The node to import\n *\n * @param deep - Whether to also import node's children\n */\n",
+              "docComment": "/**\n * Creates a copy of a node from an external document that can be inserted into the current\n * document.\n *\n * @param node - The node to import\n *\n * @param options - Whether to also import node's descendants, or an ImportNodeOptions object\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -3119,11 +3135,16 @@
                 },
                 {
                   "kind": "Content",
-                  "text": ", deep?: "
+                  "text": ", options?: "
                 },
                 {
                   "kind": "Content",
-                  "text": "boolean"
+                  "text": "boolean | "
+                },
+                {
+                  "kind": "Reference",
+                  "text": "ImportNodeOptions",
+                  "canonicalReference": "slimdom!ImportNodeOptions:interface"
                 },
                 {
                   "kind": "Content",
@@ -3153,8 +3174,8 @@
               ],
               "isStatic": false,
               "returnTypeTokenRange": {
-                "startIndex": 7,
-                "endIndex": 8
+                "startIndex": 8,
+                "endIndex": 9
               },
               "releaseTag": "Public",
               "isProtected": false,
@@ -3169,10 +3190,10 @@
                   "isOptional": false
                 },
                 {
-                  "parameterName": "deep",
+                  "parameterName": "options",
                   "parameterTypeTokenRange": {
                     "startIndex": 5,
-                    "endIndex": 6
+                    "endIndex": 7
                   },
                   "isOptional": true
                 }
@@ -3311,6 +3332,76 @@
               "isOptional": false,
               "isAbstract": false,
               "name": "lookupPrefix"
+            },
+            {
+              "kind": "Method",
+              "canonicalReference": "slimdom!Document#moveBefore:member(1)",
+              "docComment": "",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "moveBefore(node: "
+                },
+                {
+                  "kind": "Reference",
+                  "text": "Node",
+                  "canonicalReference": "slimdom!Node:class"
+                },
+                {
+                  "kind": "Content",
+                  "text": ", child: "
+                },
+                {
+                  "kind": "Reference",
+                  "text": "Node",
+                  "canonicalReference": "slimdom!Node:class"
+                },
+                {
+                  "kind": "Content",
+                  "text": " | null"
+                },
+                {
+                  "kind": "Content",
+                  "text": "): "
+                },
+                {
+                  "kind": "Content",
+                  "text": "void"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isStatic": false,
+              "returnTypeTokenRange": {
+                "startIndex": 6,
+                "endIndex": 7
+              },
+              "releaseTag": "Public",
+              "isProtected": false,
+              "overloadIndex": 1,
+              "parameters": [
+                {
+                  "parameterName": "node",
+                  "parameterTypeTokenRange": {
+                    "startIndex": 1,
+                    "endIndex": 2
+                  },
+                  "isOptional": false
+                },
+                {
+                  "parameterName": "child",
+                  "parameterTypeTokenRange": {
+                    "startIndex": 3,
+                    "endIndex": 5
+                  },
+                  "isOptional": false
+                }
+              ],
+              "isOptional": false,
+              "isAbstract": false,
+              "name": "moveBefore"
             },
             {
               "kind": "Property",
@@ -3565,7 +3656,7 @@
         {
           "kind": "Variable",
           "canonicalReference": "slimdom!document:var",
-          "docComment": "/**\n * The document associated with the global object. Used when calling constructors directly.\n *\n * Do not mutate this instance. When possible, it is recommended to use `new slimdom.Document` to create a new document, and then use the factory methods on that instance to create other nodes.\n *\n * @public\n */\n",
+          "docComment": "/**\n * The document associated with the global object. Used when calling constructors directly.\n *\n * Do not mutate this instance. When possible, it is recommended to use `new slimdom.Document` to\n * create a new document, and then use the factory methods on that instance to create other nodes.\n *\n * @public\n */\n",
           "excerptTokens": [
             {
               "kind": "Content",
@@ -3682,7 +3773,7 @@
             {
               "kind": "Constructor",
               "canonicalReference": "slimdom!DocumentFragment:constructor(1)",
-              "docComment": "/**\n * Return a new DocumentFragment node whose node document is current global object’s associated Document.\n */\n",
+              "docComment": "/**\n * Return a new DocumentFragment node whose node document is current global object’s associated\n * Document.\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -3981,6 +4072,76 @@
               "isOptional": false,
               "isAbstract": false,
               "name": "lookupPrefix"
+            },
+            {
+              "kind": "Method",
+              "canonicalReference": "slimdom!DocumentFragment#moveBefore:member(1)",
+              "docComment": "",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "moveBefore(node: "
+                },
+                {
+                  "kind": "Reference",
+                  "text": "Node",
+                  "canonicalReference": "slimdom!Node:class"
+                },
+                {
+                  "kind": "Content",
+                  "text": ", child: "
+                },
+                {
+                  "kind": "Reference",
+                  "text": "Node",
+                  "canonicalReference": "slimdom!Node:class"
+                },
+                {
+                  "kind": "Content",
+                  "text": " | null"
+                },
+                {
+                  "kind": "Content",
+                  "text": "): "
+                },
+                {
+                  "kind": "Content",
+                  "text": "void"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isStatic": false,
+              "returnTypeTokenRange": {
+                "startIndex": 6,
+                "endIndex": 7
+              },
+              "releaseTag": "Public",
+              "isProtected": false,
+              "overloadIndex": 1,
+              "parameters": [
+                {
+                  "parameterName": "node",
+                  "parameterTypeTokenRange": {
+                    "startIndex": 1,
+                    "endIndex": 2
+                  },
+                  "isOptional": false
+                },
+                {
+                  "parameterName": "child",
+                  "parameterTypeTokenRange": {
+                    "startIndex": 3,
+                    "endIndex": 5
+                  },
+                  "isOptional": false
+                }
+              ],
+              "isOptional": false,
+              "isAbstract": false,
+              "name": "moveBefore"
             },
             {
               "kind": "Property",
@@ -4902,7 +5063,7 @@
         },
         {
           "kind": "Class",
-          "canonicalReference": "slimdom!DOMException:class",
+          "canonicalReference": "slimdom!DOMException_2:class",
           "docComment": "/**\n * Exception type used for DOM errors\n *\n * @public\n */\n",
           "excerptTokens": [
             {
@@ -4922,12 +5083,12 @@
           "fileUrlPath": "lib/util/errorHelpers.d.ts",
           "releaseTag": "Public",
           "isAbstract": false,
-          "name": "DOMException",
+          "name": "DOMException_2",
           "preserveMemberOrder": false,
           "members": [
             {
               "kind": "Constructor",
-              "canonicalReference": "slimdom!DOMException:constructor(1)",
+              "canonicalReference": "slimdom!DOMException_2:constructor(1)",
               "docComment": "/**\n * Constructs a new instance of the `DOMException` class\n */\n",
               "excerptTokens": [
                 {
@@ -4975,7 +5136,7 @@
             },
             {
               "kind": "Property",
-              "canonicalReference": "slimdom!DOMException#code:member",
+              "canonicalReference": "slimdom!DOMException_2#code:member",
               "docComment": "",
               "excerptTokens": [
                 {
@@ -5005,7 +5166,7 @@
             },
             {
               "kind": "Property",
-              "canonicalReference": "slimdom!DOMException#message:member",
+              "canonicalReference": "slimdom!DOMException_2#message:member",
               "docComment": "",
               "excerptTokens": [
                 {
@@ -5035,7 +5196,7 @@
             },
             {
               "kind": "Property",
-              "canonicalReference": "slimdom!DOMException#name:member",
+              "canonicalReference": "slimdom!DOMException_2#name:member",
               "docComment": "",
               "excerptTokens": [
                 {
@@ -5065,7 +5226,7 @@
             },
             {
               "kind": "Property",
-              "canonicalReference": "slimdom!DOMException#stack:member",
+              "canonicalReference": "slimdom!DOMException_2#stack:member",
               "docComment": "",
               "excerptTokens": [
                 {
@@ -5152,7 +5313,7 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!DOMImplementation#createDocument:member(1)",
-              "docComment": "/**\n * Returns an XMLDocument, with a document element whose local name is qualifiedName and whose namespace is namespace (unless qualifiedName is the empty string), and with doctype, if it is given, as its doctype.\n *\n * @param namespace - The namespace for the root element\n *\n * @param qualifiedName - The qualified name for the root element, or empty string to not create a root element\n *\n * @param doctype - The doctype for the new document, or null to not add a doctype\n *\n * @returns The new XMLDocument\n */\n",
+              "docComment": "/**\n * Returns an XMLDocument, with a document element whose local name is qualifiedName and whose\n * namespace is namespace (unless qualifiedName is the empty string), and with doctype, if it is\n * given, as its doctype.\n *\n * @param namespace - The namespace for the root element\n *\n * @param qualifiedName - The qualified name for the root element, or empty string to not create\n *  a root element\n *\n * @param doctype - The doctype for the new document, or null to not add a doctype\n *\n * @returns The new XMLDocument\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -5238,11 +5399,11 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!DOMImplementation#createDocumentType:member(1)",
-              "docComment": "/**\n * Returns a doctype, with the given qualifiedName, publicId, and systemId.\n *\n * @param qualifiedName - Qualified name for the doctype\n *\n * @param publicId - Public ID for the doctype\n *\n * @param systemId - System ID for the doctype\n *\n * @returns The new doctype node\n */\n",
+              "docComment": "/**\n * Returns a doctype, with the given name, publicId, and systemId.\n *\n * @param name - Name for the doctype\n *\n * @param publicId - Public ID for the doctype\n *\n * @param systemId - System ID for the doctype\n *\n * @returns The new doctype node\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
-                  "text": "createDocumentType(qualifiedName: "
+                  "text": "createDocumentType(name: "
                 },
                 {
                   "kind": "Content",
@@ -5288,7 +5449,7 @@
               "overloadIndex": 1,
               "parameters": [
                 {
-                  "parameterName": "qualifiedName",
+                  "parameterName": "name",
                   "parameterTypeTokenRange": {
                     "startIndex": 1,
                     "endIndex": 2
@@ -5402,7 +5563,7 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!DOMParser#parseFromString:member(1)",
-              "docComment": "/**\n * Parse str using a parser that matches type's supported MIME types (either XML or HTML), and return a Document object containing the parsed content if successful. If not successful, returns a Document describing the error.\n *\n * @param str - The string to parse\n *\n * @param type - The mime type to parse the string as\n *\n * @returns Either the document resulting from successfully parsing str, or a document describing the error.\n */\n",
+              "docComment": "/**\n * Parse str using a parser that matches type's supported MIME types (either XML or HTML), and\n * return a Document object containing the parsed content if successful. If not successful,\n * returns a Document describing the error.\n *\n * @param str - The string to parse\n *\n * @param type - The mime type to parse the string as\n *\n * @returns Either the document resulting from successfully parsing str, or a document\n *  describing the error.\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -5750,7 +5911,7 @@
             {
               "kind": "Property",
               "canonicalReference": "slimdom!Element#attributes:member",
-              "docComment": "/**\n * The attributes for the element.\n *\n * Non-standard: the spec defines this as a NamedNodeMap, while this implementation uses an array.\n */\n",
+              "docComment": "/**\n * The attributes for the element.\n *\n * Non-standard: the spec defines this as a NamedNodeMap, while this implementation uses an\n * array.\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -6628,6 +6789,76 @@
               "isOptional": false,
               "isAbstract": false,
               "name": "lookupPrefix"
+            },
+            {
+              "kind": "Method",
+              "canonicalReference": "slimdom!Element#moveBefore:member(1)",
+              "docComment": "",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "moveBefore(node: "
+                },
+                {
+                  "kind": "Reference",
+                  "text": "Node",
+                  "canonicalReference": "slimdom!Node:class"
+                },
+                {
+                  "kind": "Content",
+                  "text": ", child: "
+                },
+                {
+                  "kind": "Reference",
+                  "text": "Node",
+                  "canonicalReference": "slimdom!Node:class"
+                },
+                {
+                  "kind": "Content",
+                  "text": " | null"
+                },
+                {
+                  "kind": "Content",
+                  "text": "): "
+                },
+                {
+                  "kind": "Content",
+                  "text": "void"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isStatic": false,
+              "returnTypeTokenRange": {
+                "startIndex": 6,
+                "endIndex": 7
+              },
+              "releaseTag": "Public",
+              "isProtected": false,
+              "overloadIndex": 1,
+              "parameters": [
+                {
+                  "parameterName": "node",
+                  "parameterTypeTokenRange": {
+                    "startIndex": 1,
+                    "endIndex": 2
+                  },
+                  "isOptional": false
+                },
+                {
+                  "parameterName": "child",
+                  "parameterTypeTokenRange": {
+                    "startIndex": 3,
+                    "endIndex": 5
+                  },
+                  "isOptional": false
+                }
+              ],
+              "isOptional": false,
+              "isAbstract": false,
+              "name": "moveBefore"
             },
             {
               "kind": "Property",
@@ -7558,7 +7789,7 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!Element#toggleAttribute:member(1)",
-              "docComment": "/**\n * If force is not given, \"toggles\" qualifiedName, removing it if it is present and adding it if it is not present. If force is true, adds qualifiedName. If force is false, removes qualifiedName.\n *\n * Returns true if qualifiedName is now present, and false otherwise.\n *\n * @param qualifiedName - The qualified name of the attribute to toggle\n *\n * @param force - If true, adds the attribute, if false removes it\n */\n",
+              "docComment": "/**\n * If force is not given, \"toggles\" qualifiedName, removing it if it is present and adding it if\n * it is not present. If force is true, adds qualifiedName. If force is false, removes\n * qualifiedName.\n *\n * Returns true if qualifiedName is now present, and false otherwise.\n *\n * @param qualifiedName - The qualified name of the attribute to toggle\n *\n * @param force - If true, adds the attribute, if false removes it\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -7640,6 +7871,141 @@
           ]
         },
         {
+          "kind": "Interface",
+          "canonicalReference": "slimdom!ImportNodeOptions:interface",
+          "docComment": "/**\n * Options for {@link Document.importNode}.\n *\n * @public\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export interface ImportNodeOptions "
+            }
+          ],
+          "fileUrlPath": "lib/Document.d.ts",
+          "releaseTag": "Public",
+          "name": "ImportNodeOptions",
+          "preserveMemberOrder": false,
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "slimdom!ImportNodeOptions#selfOnly:member",
+              "docComment": "/**\n * If true, only node itself is imported, without its descendants. Defaults to false.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "selfOnly?: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "boolean"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": false,
+              "isOptional": true,
+              "releaseTag": "Public",
+              "name": "selfOnly",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            }
+          ],
+          "extendsTokenRanges": []
+        },
+        {
+          "kind": "Function",
+          "canonicalReference": "slimdom!isValidXmlName:function(1)",
+          "docComment": "/**\n * Returns true if name matches the Name production from XML 1.0 (fifth edition).\n *\n * The DOM standard uses more lenient rules when validating names passed to methods such as\n * createElement and setAttribute. Use this function to also check that a name is valid in XML.\n *\n * @param name - The name to check\n *\n * @returns true if name matches Name, otherwise false\n *\n * @public\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export declare function isValidXmlName(name: "
+            },
+            {
+              "kind": "Content",
+              "text": "string"
+            },
+            {
+              "kind": "Content",
+              "text": "): "
+            },
+            {
+              "kind": "Content",
+              "text": "boolean"
+            },
+            {
+              "kind": "Content",
+              "text": ";"
+            }
+          ],
+          "fileUrlPath": "lib/dom-parsing/parsingAlgorithms.d.ts",
+          "returnTypeTokenRange": {
+            "startIndex": 3,
+            "endIndex": 4
+          },
+          "releaseTag": "Public",
+          "overloadIndex": 1,
+          "parameters": [
+            {
+              "parameterName": "name",
+              "parameterTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              },
+              "isOptional": false
+            }
+          ],
+          "name": "isValidXmlName"
+        },
+        {
+          "kind": "Function",
+          "canonicalReference": "slimdom!isValidXmlQName:function(1)",
+          "docComment": "/**\n * Returns true if name matches the QName production from Namespaces in XML 1.0.\n *\n * The DOM standard uses more lenient rules when validating names passed to methods such as\n * createElementNS and setAttributeNS. Use this function to also check that a qualified name is\n * valid in namespace-aware XML.\n *\n * @param name - The name to check\n *\n * @returns true if name matches QName, otherwise false\n *\n * @public\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export declare function isValidXmlQName(name: "
+            },
+            {
+              "kind": "Content",
+              "text": "string"
+            },
+            {
+              "kind": "Content",
+              "text": "): "
+            },
+            {
+              "kind": "Content",
+              "text": "boolean"
+            },
+            {
+              "kind": "Content",
+              "text": ";"
+            }
+          ],
+          "fileUrlPath": "lib/dom-parsing/parsingAlgorithms.d.ts",
+          "returnTypeTokenRange": {
+            "startIndex": 3,
+            "endIndex": 4
+          },
+          "releaseTag": "Public",
+          "overloadIndex": 1,
+          "parameters": [
+            {
+              "parameterName": "name",
+              "parameterTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              },
+              "isOptional": false
+            }
+          ],
+          "name": "isValidXmlQName"
+        },
+        {
           "kind": "Class",
           "canonicalReference": "slimdom!MutationObserver:class",
           "docComment": "/**\n * 3.3.1. Interface MutationObserver\n *\n * A MutationObserver object can be used to observe mutations to the tree of nodes.\n *\n * @public\n */\n",
@@ -7658,7 +8024,7 @@
             {
               "kind": "Property",
               "canonicalReference": "slimdom!MutationObserver#_callback:member",
-              "docComment": "/**\n * The function that will be called when control returns to the event loop, if there are any queued records. The function is passed the MutationRecords and the observer instance that collected them.\n */\n",
+              "docComment": "/**\n * The function that will be called when control returns to the event loop, if there are any\n * queued records. The function is passed the MutationRecords and the observer instance that\n * collected them.\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -7688,12 +8054,51 @@
             },
             {
               "kind": "Property",
+              "canonicalReference": "slimdom!MutationObserver#_creationIndex:member",
+              "docComment": "/**\n * The creation index, which determines the order in which observers are notified.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "_creationIndex: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "number"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": false,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "_creationIndex",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              },
+              "isStatic": false,
+              "isProtected": false,
+              "isAbstract": false
+            },
+            {
+              "kind": "Property",
               "canonicalReference": "slimdom!MutationObserver#_nodes:member",
-              "docComment": "/**\n * The list of nodes on which this observer is a RegisteredObserver's observer.\n */\n",
+              "docComment": "/**\n * The node list (a list of weak references to nodes) on which this observer is a\n * RegisteredObserver's observer.\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
                   "text": "_nodes: "
+                },
+                {
+                  "kind": "Reference",
+                  "text": "WeakRef",
+                  "canonicalReference": "slimdom!~WeakRef:interface"
+                },
+                {
+                  "kind": "Content",
+                  "text": "<"
                 },
                 {
                   "kind": "Reference",
@@ -7702,7 +8107,7 @@
                 },
                 {
                   "kind": "Content",
-                  "text": "[]"
+                  "text": ">[]"
                 },
                 {
                   "kind": "Content",
@@ -7715,7 +8120,7 @@
               "name": "_nodes",
               "propertyTypeTokenRange": {
                 "startIndex": 1,
-                "endIndex": 3
+                "endIndex": 5
               },
               "isStatic": false,
               "isProtected": false,
@@ -7759,7 +8164,7 @@
             {
               "kind": "Property",
               "canonicalReference": "slimdom!MutationObserver#_transients:member",
-              "docComment": "/**\n * Tracks transient registered observers created for this observer, to simplify their removal.\n */\n",
+              "docComment": "/**\n * The transient node set (a set of weak references to nodes).\n *\n * Instead of the nodes, this tracks the transient registered observers created for this\n * observer, to simplify their removal. As these are removed the next time mutation observers are\n * notified, the nodes are only referenced until then.\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -7794,7 +8199,7 @@
             {
               "kind": "Constructor",
               "canonicalReference": "slimdom!MutationObserver:constructor(1)",
-              "docComment": "/**\n * Constructs a MutationObserver object and sets its callback to callback. The callback is invoked with a list of MutationRecord objects as first argument and the constructed MutationObserver object as second argument. It is invoked after nodes registered with the observe() method, are mutated.\n *\n * @param callback - Function called after mutations have been observed.\n */\n",
+              "docComment": "/**\n * Constructs a MutationObserver object and sets its callback to callback. The callback is\n * invoked with a list of MutationRecord objects as first argument and the constructed\n * MutationObserver object as second argument. It is invoked after nodes registered with the\n * observe() method, are mutated.\n *\n * @param callback - Function called after mutations have been observed.\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -7827,7 +8232,7 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!MutationObserver#disconnect:member(1)",
-              "docComment": "/**\n * Stops the MutationObserver instance from receiving notifications of DOM mutations. Until the observe() method is used again, observer's callback will not be invoked.\n */\n",
+              "docComment": "/**\n * Stops the MutationObserver instance from receiving notifications of DOM mutations. Until the\n * observe() method is used again, observer's callback will not be invoked.\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -7858,7 +8263,7 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!MutationObserver#observe:member(1)",
-              "docComment": "/**\n * Instructs the user agent to observe a given target (a node) and report any mutations based on the criteria given by options (an object).\n *\n * NOTE: Adding an observer to an element is just like addEventListener, if you observe the element multiple times it does not make a difference. Meaning if you observe element twice, the observe callback does not fire twice, nor will you have to run disconnect() twice. In other words, once an element is observed, observing it again with the same will do nothing. However if the callback object is different it will of course add another observer to it.\n *\n * @param target - Node (or root of subtree) to observe\n *\n * @param options - Determines which types of mutations to observe\n */\n",
+              "docComment": "/**\n * Instructs the user agent to observe a given target (a node) and report any mutations based on\n * the criteria given by options (an object).\n *\n * NOTE: Adding an observer to an element is just like addEventListener, if you observe the\n * element multiple times it does not make a difference. Meaning if you observe element twice,\n * the observe callback does not fire twice, nor will you have to run disconnect() twice. In\n * other words, once an element is observed, observing it again with the same will do nothing.\n * However if the callback object is different it will of course add another observer to it.\n *\n * @param target - Node (or root of subtree) to observe\n *\n * @param options - Determines which types of mutations to observe\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -8028,7 +8433,7 @@
             {
               "kind": "Property",
               "canonicalReference": "slimdom!MutationRecord#addedNodes:member",
-              "docComment": "/**\n * Children of target added in this mutation.\n *\n * (non-standard) According to the spec this should be a NodeList. This implementation uses an array.\n */\n",
+              "docComment": "/**\n * Children of target added in this mutation.\n *\n * (non-standard) According to the spec this should be a NodeList. This implementation uses an\n * array.\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -8158,7 +8563,7 @@
             {
               "kind": "Property",
               "canonicalReference": "slimdom!MutationRecord#oldValue:member",
-              "docComment": "/**\n * The return value depends on type. For \"attributes\", it is the value of the changed attribute before the change. For \"characterData\", it is the data of the changed node before the change. For \"childList\", it is null.\n */\n",
+              "docComment": "/**\n * The return value depends on type. For \"attributes\", it is the value of the changed attribute\n * before the change. For \"characterData\", it is the data of the changed node before the change.\n * For \"childList\", it is null.\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -8223,7 +8628,7 @@
             {
               "kind": "Property",
               "canonicalReference": "slimdom!MutationRecord#removedNodes:member",
-              "docComment": "/**\n * Children of target removed in this mutation.\n *\n * (non-standard) According to the spec this should be a NodeList. This implementation uses an array.\n */\n",
+              "docComment": "/**\n * Children of target removed in this mutation.\n *\n * (non-standard) According to the spec this should be a NodeList. This implementation uses an\n * array.\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -8258,7 +8663,7 @@
             {
               "kind": "Property",
               "canonicalReference": "slimdom!MutationRecord#target:member",
-              "docComment": "/**\n * Returns the node the mutation affected, depending on the type. For \"attributes\", it is the element whose attribute changed. For \"characterData\", it is the CharacterData node. For \"childList\", it is the node whose children changed.\n */\n",
+              "docComment": "/**\n * Returns the node the mutation affected, depending on the type. For \"attributes\", it is the\n * element whose attribute changed. For \"characterData\", it is the CharacterData node. For\n * \"childList\", it is the node whose children changed.\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -8289,7 +8694,7 @@
             {
               "kind": "Property",
               "canonicalReference": "slimdom!MutationRecord#type:member",
-              "docComment": "/**\n * Returns \"attributes\" if it was an attribute mutation. \"characterData\" if it was a mutation to a CharacterData node. And \"childList\" if it was a mutation to the tree of nodes.\n */\n",
+              "docComment": "/**\n * Returns \"attributes\" if it was an attribute mutation. \"characterData\" if it was a mutation to\n * a CharacterData node. And \"childList\" if it was a mutation to the tree of nodes.\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -8388,7 +8793,7 @@
             {
               "kind": "Property",
               "canonicalReference": "slimdom!Node#_registeredObservers:member",
-              "docComment": "/**\n * (non-standard) Each node has a registered observer list of zero or more registered observers, which is initially empty.\n */\n",
+              "docComment": "/**\n * (non-standard)\n * Each node has a registered observer list of zero or more registered observers, which is\n * initially empty.\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -8644,11 +9049,11 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!Node#cloneNode:member(1)",
-              "docComment": "/**\n * Returns a copy of the current node.\n *\n * @param deep - Whether to also clone the node's descendants\n *\n * @returns A copy of the current node\n */\n",
+              "docComment": "/**\n * Returns a copy of the current node.\n *\n * @param subtree - Whether to also clone the node's descendants\n *\n * @returns A copy of the current node\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
-                  "text": "cloneNode(deep?: "
+                  "text": "cloneNode(subtree?: "
                 },
                 {
                   "kind": "Content",
@@ -8677,7 +9082,7 @@
               "overloadIndex": 1,
               "parameters": [
                 {
-                  "parameterName": "deep",
+                  "parameterName": "subtree",
                   "parameterTypeTokenRange": {
                     "startIndex": 1,
                     "endIndex": 2
@@ -8801,7 +9206,7 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!Node#contains:member(1)",
-              "docComment": "/**\n * Returns true if other is an inclusive descendant of this, and false otherwise (including when other is null).\n *\n * @param childNode - Node to check\n *\n * @returns Whether childNode is an inclusive descendant of the current node\n */\n",
+              "docComment": "/**\n * Returns true if other is an inclusive descendant of this, and false otherwise\n * (including when other is null).\n *\n * @param childNode - Node to check\n *\n * @returns Whether childNode is an inclusive descendant of the current node\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -9460,7 +9865,7 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!Node#insertBefore:member(1)",
-              "docComment": "/**\n * Inserts the specified node before child within this.\n *\n * If child is null, the new node is appended after the last child node of the current node.\n *\n * @param node - Node to insert\n *\n * @param child - Childnode of the current node before which to insert, or null to append newNode at the end\n *\n * @returns The node that was inserted\n */\n",
+              "docComment": "/**\n * Inserts the specified node before child within this.\n *\n * If child is null, the new node is appended after the last child node of the current node.\n *\n * @param node - Node to insert\n *\n * @param child - Childnode of the current node before which to insert, or null to append\n *  newNode at the end\n *\n * @returns The node that was inserted\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -9855,7 +10260,7 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!Node#normalize:member(1)",
-              "docComment": "/**\n * Puts the specified node and all of its subtree into a \"normalized\" form. In a normalized subtree, no text nodes in the subtree are empty and there are no adjacent text nodes.\n */\n",
+              "docComment": "/**\n * Puts the specified node and all of its subtree into a \"normalized\" form. In a normalized\n * subtree, no text nodes in the subtree are empty and there are no adjacent text nodes.\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -10427,7 +10832,7 @@
         {
           "kind": "Function",
           "canonicalReference": "slimdom!parseXmlDocument:function(1)",
-          "docComment": "/**\n * Parse an XML document\n *\n * This parser is non-validating, and therefore does not support an external DTD or external parsed entities. During parsing, any referenced entities are included, default attribute values are materialized and the DTD internal subset is discarded. References to external entities are replaced with nothing. References to parameter entities are also ignored.\n *\n * @param input - the string to parse\n *\n * @param options - optionally adjust protection against entity expansion attacks\n *\n * @public\n */\n",
+          "docComment": "/**\n * Parse an XML document\n *\n * This parser is non-validating, and therefore does not support an external DTD or external parsed\n * entities. During parsing, any referenced entities are included, default attribute values are\n * materialized and the DTD internal subset is discarded. References to external entities are\n * replaced with nothing. References to parameter entities are also ignored.\n *\n * @param input - the string to parse\n *\n * @param options - optionally adjust protection against entity expansion attacks\n *\n * @public\n */\n",
           "excerptTokens": [
             {
               "kind": "Content",
@@ -10490,7 +10895,7 @@
         {
           "kind": "Function",
           "canonicalReference": "slimdom!parseXmlFragment:function(1)",
-          "docComment": "/**\n * Parse an XML fragment\n *\n * This accepts the same format as specified for external parsed entities, except that it does not support parameter entities. That means it accepts an optional text declaration (similar to the XML version declaration) followed by any content that may be found between an element's start and end tags. That does not include doctype nodes.\n *\n * This parser is non-validating, and therefore does not support an external DTD or external parsed entities. During parsing, any referenced entities are included, default attribute values are materialized and the DTD internal subset is discarded. References to external entities are replaced with nothing. References to parameter entities are also ignored.\n *\n * @param input - the string to parse\n *\n * @param options - allows specifying context missing from the fragment text\n *\n * @public\n */\n",
+          "docComment": "/**\n * Parse an XML fragment\n *\n * This accepts the same format as specified for external parsed entities, except that it does not\n * support parameter entities. That means it accepts an optional text declaration (similar to the\n * XML version declaration) followed by any content that may be found between an element's start and\n * end tags. That does not include doctype nodes.\n *\n * This parser is non-validating, and therefore does not support an external DTD or external parsed\n * entities. During parsing, any referenced entities are included, default attribute values are\n * materialized and the DTD internal subset is discarded. References to external entities are\n * replaced with nothing. References to parameter entities are also ignored.\n *\n * @param input - the string to parse\n *\n * @param options - allows specifying context missing from the fragment text\n *\n * @public\n */\n",
           "excerptTokens": [
             {
               "kind": "Content",
@@ -10632,7 +11037,7 @@
             {
               "kind": "Constructor",
               "canonicalReference": "slimdom!ProcessingInstruction:constructor(1)",
-              "docComment": "/**\n * (non-standard) Use Document#createProcessingInstruction to create a processing instruction.\n *\n * @param target - The target of the processing instruction\n *\n * @param data - The data of the processing instruction\n */\n",
+              "docComment": "/**\n * Returns a new ProcessingInstruction node whose target is target, data is data, and node\n * document is current global object’s associated Document.\n *\n * @param target - The target of the processing instruction\n *\n * @param data - The data of the processing instruction\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -10644,7 +11049,7 @@
                 },
                 {
                   "kind": "Content",
-                  "text": ", data: "
+                  "text": ", data?: "
                 },
                 {
                   "kind": "Content",
@@ -10673,7 +11078,7 @@
                     "startIndex": 3,
                     "endIndex": 4
                   },
-                  "isOptional": false
+                  "isOptional": true
                 }
               ]
             },
@@ -10785,8 +11190,8 @@
             },
             {
               "kind": "Reference",
-              "text": "AbstractRange",
-              "canonicalReference": "slimdom!~AbstractRange:interface"
+              "text": "NodeRange",
+              "canonicalReference": "slimdom!~NodeRange:interface"
             },
             {
               "kind": "Content",
@@ -10802,7 +11207,7 @@
             {
               "kind": "Constructor",
               "canonicalReference": "slimdom!Range:constructor(1)",
-              "docComment": "/**\n * The Range() constructor, when invoked, must return a new live range with (current global object’s associated Document, 0) as its start and end.\n */\n",
+              "docComment": "/**\n * The new Range() constructor steps are to set this's start and end to (current global object's\n * associated Document, 0).\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -10881,7 +11286,7 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!Range#collapse:member(1)",
-              "docComment": "/**\n * Sets the range's boundary points to the same position.\n *\n * @param toStart - If true, set both points to the start of the range, otherwise set them to the end\n */\n",
+              "docComment": "/**\n * Sets the range's boundary points to the same position.\n *\n * @param toStart - If true, set both points to the start of the range, otherwise set them to\n *  the end\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -10959,7 +11364,7 @@
             {
               "kind": "Property",
               "canonicalReference": "slimdom!Range#commonAncestorContainer:member",
-              "docComment": "/**\n * Get the common ancestor of the range's boundary position nodes.\n *\n * Note: for efficiency reasons, this implementation deviates from the algorithm given in 4.2.\n */\n",
+              "docComment": "/**\n * Returns the node, furthest away from the document, that is an ancestor of both range's start\n * node and end node.\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -11055,7 +11460,7 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!Range#comparePoint:member(1)",
-              "docComment": "/**\n * Compares the given point to the range's boundary points.\n *\n * @param node - Node of point to check\n *\n * @param offset - Offset of point to check\n *\n * @returns -1, 0 or 1 depending on whether the point is before, inside or after the range, respectively\n */\n",
+              "docComment": "/**\n * Compares the given point to the range's boundary points.\n *\n * @param node - Node of point to check\n *\n * @param offset - Offset of point to check\n *\n * @returns -1, 0 or 1 depending on whether the point is before, inside or after the range,\n *  respectively\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -11151,7 +11556,7 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!Range#detach:member(1)",
-              "docComment": "/**\n * Stops tracking the range.\n *\n * (non-standard) According to the spec, this method must do nothing. However, it is not yet possible in all browsers to allow garbage collection while keeping track of active ranges to be updated by mutations. Therefore, unless your code will only run in environments that implement the WeakRef proposal (https://github.com/tc39/proposal-weakrefs), make sure to call this method to stop updating the range and free up its resources.\n */\n",
+              "docComment": "/**\n * Stops tracking the range.\n *\n * (non-standard) According to the spec, this method must do nothing. However, it is not yet\n * possible in all browsers to allow garbage collection while keeping track of active ranges to\n * be updated by mutations. Therefore, unless your code will only run in environments that\n * implement the WeakRef proposal (https://github.com/tc39/proposal-weakrefs), make sure to call\n * this method to stop updating the range and free up its resources.\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -11433,7 +11838,7 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!Range#isPointInRange:member(1)",
-              "docComment": "/**\n * Returns true if the given point is after or equal to the start point and before or equal to the end point of this.\n *\n * @param node - Node of point to check\n *\n * @param offset - Offset of point to check\n *\n * @returns Whether the point is in the range\n */\n",
+              "docComment": "/**\n * Returns true if the given point is after or equal to the start point and before or equal to\n * the end point of this.\n *\n * @param node - Node of point to check\n *\n * @param offset - Offset of point to check\n *\n * @returns Whether the point is in the range\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -12043,7 +12448,7 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!Range#surroundContents:member(1)",
-              "docComment": "/**\n * Wraps the contents of this range in the given new parent\n *\n * This only works if the only partially contained nodes are text nodes. Any existing children of newParent will be removed.\n *\n * @param newParent - Node to insert\n */\n",
+              "docComment": "/**\n * Wraps the contents of this range in the given new parent\n *\n * This only works if the only partially contained nodes are text nodes. Any existing children\n * of newParent will be removed.\n *\n * @param newParent - Node to insert\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -12131,7 +12536,7 @@
         {
           "kind": "Function",
           "canonicalReference": "slimdom!serializeToWellFormedString:function(1)",
-          "docComment": "/**\n * Serializes root into a string using an XML serialization. Throws if the result would not be well-formed XML.\n *\n * Non-standard: the dom-parsing spec does not provide a way to serialize arbitrary nodes while enforcing well-formedness.\n *\n * @param root - The node to serialize\n *\n * @returns The XML resulting from serialization\n *\n * @public\n */\n",
+          "docComment": "/**\n * Serializes root into a string using an XML serialization. Throws if the result would not be\n * well-formed XML.\n *\n * Non-standard: the dom-parsing spec does not provide a way to serialize arbitrary nodes while\n * enforcing well-formedness.\n *\n * @param root - The node to serialize\n *\n * @returns The XML resulting from serialization\n *\n * @public\n */\n",
           "excerptTokens": [
             {
               "kind": "Content",
@@ -12177,7 +12582,7 @@
         {
           "kind": "Class",
           "canonicalReference": "slimdom!StaticRange:class",
-          "docComment": "/**\n * Interface StaticRange\n *\n * Updating live ranges in response to node tree mutations can be expensive. For every node tree change, all affected Range objects need to be updated. Even if the application is uninterested in some live ranges, it still has to pay the cost of keeping them up-to-date when a mutation occurs.\n *\n * A StaticRange object is a lightweight range that does not update when the node tree mutates. It is therefore not subject to the same maintenance cost as live ranges.\n *\n * @public\n */\n",
+          "docComment": "/**\n * Interface StaticRange\n *\n * Updating live ranges in response to node tree mutations can be expensive. For every node tree\n * change, all affected live ranges need to be updated. Even if the application is uninterested in\n * some live ranges, it still has to pay the cost of keeping them up-to-date when a mutation occurs.\n *\n * A StaticRange object is a lightweight range that does not update when the node tree mutates. It\n * is therefore not subject to the same maintenance cost as live ranges.\n *\n * @public\n */\n",
           "excerptTokens": [
             {
               "kind": "Content",
@@ -12185,8 +12590,8 @@
             },
             {
               "kind": "Reference",
-              "text": "AbstractRange",
-              "canonicalReference": "slimdom!~AbstractRange:interface"
+              "text": "NodeRange",
+              "canonicalReference": "slimdom!~NodeRange:interface"
             },
             {
               "kind": "Content",
@@ -12202,7 +12607,7 @@
             {
               "kind": "Constructor",
               "canonicalReference": "slimdom!StaticRange:constructor(1)",
-              "docComment": "/**\n * The StaticRange(init) constructor, when invoked, must run these steps:\n *\n * @param init - Dictionary representing the properties to set on the StaticRange\n */\n",
+              "docComment": "/**\n * The new StaticRange(init) constructor steps are:\n *\n * @param init - Dictionary representing the properties to set on the StaticRange\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -12470,7 +12875,7 @@
             {
               "kind": "Constructor",
               "canonicalReference": "slimdom!Text:constructor(1)",
-              "docComment": "/**\n * Returns a new Text node whose data is data and node document is current global object’s associated Document.\n *\n * @param data - The data for the new text node\n */\n",
+              "docComment": "/**\n * Returns a new Text node whose data is data and node document is current global object’s\n * associated Document.\n *\n * @param data - The data for the new text node\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -12611,7 +13016,7 @@
             {
               "kind": "Property",
               "canonicalReference": "slimdom!Text#wholeText:member",
-              "docComment": "/**\n * Returns the combined data of all direct Text node siblings.\n *\n * @returns the concatenation of the data of the contiguous Text nodes of this, in tree order.\n */\n",
+              "docComment": "/**\n * Returns the combined data of all direct Text node siblings.\n *\n * @returns the concatenation of the data of the contiguous Text nodes of this, in\n *  tree order.\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -13034,7 +13439,7 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!XMLSerializer#serializeToString:member(1)",
-              "docComment": "/**\n * Serializes root into a string using an XML serialization. Throws a TypeError exception if root is not a Node.\n *\n * @param root - The node to serialize\n *\n * @returns The XML resulting from serialization\n */\n",
+              "docComment": "/**\n * Serializes root into a string using an XML serialization. Throws a TypeError exception if\n * root is not a Node.\n *\n * @param root - The node to serialize\n *\n * @returns The XML resulting from serialization\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
