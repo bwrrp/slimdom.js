@@ -6,12 +6,11 @@ import Node from '../Node';
 /**
  * 3.3.2. Queuing a mutation record
  *
- * To queue a mutation record of type for target with name, namespace, oldValue, addedNodes,
- * removedNodes, previousSibling and nextSibling, run these steps:
- * namespace namespace, oldValue oldValue, addedNodes addedNodes, removedNodes removedNodes,
+ * To queue a mutation record of type for target given name, namespace, oldValue, addedNodes,
+ * removedNodes, previousSibling, and nextSibling:
  *
- * To queue a tree mutation record for target with addedNodes, removedNodes, previousSibling, and
- * nextSibling, run these steps:
+ * To queue a tree mutation record for target given addedNodes, removedNodes, previousSibling, and
+ * nextSibling:
  *  - Assert: either addedNodes or removedNodes is not empty.
  *  - Queue a mutation record of "childList" for target with null, null, null, addedNodes,
  *    removedNodes, previousSibling, and nextSibling.
@@ -21,12 +20,12 @@ import Node from '../Node';
  * @param data   - The data for the mutation record
  */
 export default function queueMutationRecord(type: string, target: Node, data: MutationRecordInit) {
-	// 1. Let interested observers be an empty map
+	// 1. Let interestedObservers be an empty map.
 	const interestedObservers: MutationObserver[] = [];
 	const pairedStrings: (string | null | undefined)[] = [];
 
 	// 2. Let nodes be the inclusive ancestors of target.
-	// 3. For each node in nodes, ...:
+	// 3. For each node of nodes, ...:
 	for (let node: Node | null = target; node; node = node.parentNode) {
 		node._registeredObservers.collectInterestedObservers(
 			type,
@@ -37,17 +36,22 @@ export default function queueMutationRecord(type: string, target: Node, data: Mu
 		);
 	}
 
+	// 4. If interestedObservers is empty, then return.
+	if (interestedObservers.length === 0) {
+		return;
+	}
+
 	const context = getContext(target);
 
-	// 4. For each observer → mappedOldValue of interestedObservers:
+	// 5. For each observer → mappedOldValue of interestedObservers:
 	interestedObservers.forEach((observer, index) => {
 		const mappedOldValue = pairedStrings[index];
 
-		// 4.1. Let record be a new MutationRecord object with its type set to type and target set
+		// 5.1. Let record be a new MutationRecord object with its type set to type and target set
 		// to target,
 		const record = new MutationRecord(type, target);
 
-		// ...attributeName set to to name, attributeNamespace set to namespace...
+		// ...attributeName set to name, attributeNamespace set to namespace...
 		if (data.name !== undefined && data.namespace !== undefined) {
 			record.attributeName = data.name;
 			record.attributeNamespace = data.namespace;
@@ -78,10 +82,11 @@ export default function queueMutationRecord(type: string, target: Node, data: Mu
 			record.nextSibling = data.nextSibling;
 		}
 
-		// 4.2. Enqueue record to observer’s record queue.
+		// 5.2. Enqueue record to observer’s record queue.
+		// 5.3. Append observer to the surrounding agent's pending mutation observers.
 		context._notifySet.appendRecord(observer, record);
 	});
 
-	// 5. Queue a mutation observer microtask.
+	// 6. Queue a mutation observer microtask.
 	context._notifySet.queueMutationObserverMicrotask();
 }

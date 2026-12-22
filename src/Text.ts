@@ -1,6 +1,7 @@
 import { replaceData, substringData, default as CharacterData } from './CharacterData';
 import Document from './Document';
 import { getContext } from './context/Context';
+import { createTextNode } from './util/createNode';
 import { expectArity, throwIndexSizeError } from './util/errorHelpers';
 import { insertNode } from './util/mutationAlgorithms';
 import { NodeType, isNodeOfType } from './util/NodeType';
@@ -60,7 +61,9 @@ export default class Text extends CharacterData {
 	 * @returns A shallow copy of this
 	 */
 	public _copy(document: Document): Text {
-		// Set copy’s data, to that of node.
+		// Set copy to the result of creating a node that implements the same interfaces as node,
+		// given document.
+		// Set copy’s data to that of node.
 		const context = getContext(document);
 		const copy = new context.Text(this.data);
 		copy.ownerDocument = document;
@@ -101,7 +104,7 @@ export default class Text extends CharacterData {
 }
 
 /**
- * To split a Text node node with offset offset, run these steps:
+ * To split node (a Text node) given offset (an integer):
  *
  * @param node   - The text node to split
  * @param offset - The offset to split at
@@ -117,61 +120,57 @@ function splitText(node: Text, offset: number): Text {
 		throwIndexSizeError("can not split past the node's length");
 	}
 
-	// 3. Let count be length minus offset.
+	// 3. Let count be length − offset.
 	const count = length - offset;
 
-	// 4. Let new data be the result of substringing data with node node, offset offset, and count
-	// count.
+	// 4. Let newData be the result of substringing data of node with offset and count.
 	const newData = substringData(node, offset, count);
 
-	// 5. Let new node be a new Text node, with the same node document as node. Set new node’s data
-	// to new data.
-	const context = getContext(node);
-	const newNode = new context.Text(newData);
-	newNode.ownerDocument = node.ownerDocument;
+	// 5. Let newNode be the result of creating a text node given node’s node document and newData.
+	const newNode = createTextNode(node.ownerDocument!, newData);
 
 	// 6. Let parent be node’s parent.
 	const parent = node.parentNode;
 
-	// 7. If parent is non-null, then:
+	// 7. If parent is non-null:
 	if (parent !== null) {
-		// 7.1. Insert new node into parent before node’s next sibling.
+		// 7.1. Insert newNode into parent before node’s next sibling.
 		insertNode(newNode, parent, node.nextSibling);
 
 		const indexOfNodePlusOne = getNodeIndex(node) + 1;
 		const context = getContext(node);
 		context.forEachRange((range) => {
 			// 7.2. For each live range whose start node is node and start offset is greater than
-			// offset, set its start node to new node and decrease its start offset by offset.
+			// offset, set its start node to newNode and decrease its start offset by offset.
 			if (range.startContainer === node && range.startOffset > offset) {
 				range.startContainer = newNode;
 				range.startOffset -= offset;
 			}
 
 			// 7.3. For each live range whose end node is node and end offset is greater than
-			// offset, set its end node to new node and decrease its end offset by offset.
+			// offset, set its end node to newNode and decrease its end offset by offset.
 			if (range.endContainer === node && range.endOffset > offset) {
 				range.endContainer = newNode;
 				range.endOffset -= offset;
 			}
 
 			// 7.4. For each live range whose start node is parent and start offset is equal to the
-			// index of node + 1, increase its start offset by one.
+			// index of node plus 1, increase its start offset by 1.
 			if (range.startContainer === parent && range.startOffset === indexOfNodePlusOne) {
 				range.startOffset += 1;
 			}
 
 			// 7.5. For each live range whose end node is parent and end offset is equal to the
-			// index of node + 1, increase its end offset by one.
+			// index of node plus 1, increase its end offset by 1.
 			if (range.endContainer === parent && range.endOffset === indexOfNodePlusOne) {
 				range.endOffset += 1;
 			}
 		});
 	}
 
-	// 8. Replace data with node node, offset offset, count count, and data the empty string.
+	// 8. Replace data of node with offset, count, and the empty string.
 	replaceData(node, offset, count, '');
 
-	// 9. Return new node.
+	// 9. Return newNode.
 	return newNode;
 }

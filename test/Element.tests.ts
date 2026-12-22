@@ -30,19 +30,6 @@ describe('Element', () => {
 		expect(element.prefix).toBe('prf');
 	});
 
-	it('follows XML 1.0 fifth edition rules regarding allowed characters', () => {
-		function nameThrows(name: string) {
-			expect(() => document.createElement(name)).toThrow('InvalidCharacterError');
-		}
-		function nameAllowed(name: string) {
-			expect(document.createElement(name).nodeName).toBe(name);
-		}
-		nameThrows('\u00d7');
-		nameAllowed('\u00d8');
-		nameAllowed('\u0132sbeer');
-		nameAllowed('\u{1f4a9}');
-	});
-
 	it('can not change its nodeValue', () => {
 		element.nodeValue = 'test';
 		expect(element.nodeValue).toBe(null);
@@ -108,6 +95,29 @@ describe('Element', () => {
 		expect(element.lookupNamespaceURI('unknown')).toBe(null);
 	});
 
+	it('can lookup the namespaces of the xml and xmlns prefixes without declarations', () => {
+		const parent = document.createElement('parent');
+		parent.appendChild(element);
+		expect(element.lookupNamespaceURI('xml')).toBe('http://www.w3.org/XML/1998/namespace');
+		expect(element.lookupNamespaceURI('xmlns')).toBe('http://www.w3.org/2000/xmlns/');
+		expect(parent.lookupNamespaceURI('xml')).toBe('http://www.w3.org/XML/1998/namespace');
+		expect(parent.lookupNamespaceURI('xmlns')).toBe('http://www.w3.org/2000/xmlns/');
+	});
+
+	it('resolves the xml and xmlns prefixes only through an element', () => {
+		const text = element.appendChild(document.createTextNode('text'));
+		expect(text.lookupNamespaceURI('xml')).toBe('http://www.w3.org/XML/1998/namespace');
+		expect(text.lookupNamespaceURI('xmlns')).toBe('http://www.w3.org/2000/xmlns/');
+		expect(document.documentElement).toBe(null);
+		expect(document.lookupNamespaceURI('xml')).toBe(null);
+	});
+
+	it('can lookup the namespace of the xml prefix in a parsed document', () => {
+		const parsed = slimdom.parseXmlDocument('<root xml:lang="en"><child/></root>');
+		const child = parsed.documentElement!.firstElementChild!;
+		expect(child.lookupNamespaceURI('xml')).toBe('http://www.w3.org/XML/1998/namespace');
+	});
+
 	it('can check the default namespace', () => {
 		const element = document.createElementNS('http://www.w3.org/1999/xhtml', 'html');
 		expect(element.isDefaultNamespace('http://www.w3.org/2000/svg')).toBe(false);
@@ -142,9 +152,24 @@ describe('Element', () => {
 		});
 
 		it('throws if the attribute name is invalid', () => {
-			expect(() => element.setAttribute(String.fromCodePoint(0x200b), 'value')).toThrow(
-				'InvalidCharacterError'
-			);
+			expect(() => element.setAttribute('a=b', 'value')).toThrow('InvalidCharacterError');
+			expect(() => element.setAttribute('', 'value')).toThrow('InvalidCharacterError');
+		});
+
+		it('allows names that are valid attribute local names', () => {
+			element.setAttribute('1a', 'value');
+			expect(element.getAttribute('1a')).toBe('value');
+		});
+
+		it('validates the local name of namespaced attributes as an attribute local name', () => {
+			element.setAttributeNS('http://www.example.com/ns', 'prf:1a', 'value');
+			expect(element.getAttributeNS('http://www.example.com/ns', '1a')).toBe('value');
+			expect(() =>
+				element.setAttributeNS('http://www.example.com/ns', 'prf:a=b', 'value')
+			).toThrow('InvalidCharacterError');
+			expect(() =>
+				element.setAttributeNS('http://www.example.com/ns', ':a', 'value')
+			).toThrow('InvalidCharacterError');
 		});
 
 		it('has the attributes', () => {
@@ -283,7 +308,7 @@ describe('Element', () => {
 		});
 
 		it('throws when trying to toggle an attribute with an invalid name', () => {
-			expect(() => element.toggleAttribute('0')).toThrow();
+			expect(() => element.toggleAttribute('a=b')).toThrow('InvalidCharacterError');
 		});
 
 		it('can set attributes using their nodes', () => {
@@ -313,6 +338,31 @@ describe('Element', () => {
 			expect(() => otherElement.setAttributeNode(namespacedAttr)).toThrow(
 				'InUseAttributeError'
 			);
+		});
+
+		it('updates the node document of attributes from another document when appending', () => {
+			const otherDocument = new slimdom.Document();
+			const attr = otherDocument.createAttribute('other');
+			expect(element.setAttributeNode(attr)).toBe(null);
+			expect(attr.ownerElement).toBe(element);
+			expect(attr.ownerDocument).toBe(document);
+
+			const nsAttr = otherDocument.createAttributeNS(
+				'http://www.example.com/ns',
+				'prf:other'
+			);
+			expect(element.setAttributeNodeNS(nsAttr)).toBe(null);
+			expect(nsAttr.ownerDocument).toBe(document);
+		});
+
+		it('updates the node document of attributes from another document when replacing', () => {
+			const otherDocument = new slimdom.Document();
+			const oldAttr = element.getAttributeNode('test')!;
+			const attr = otherDocument.createAttribute('test');
+			expect(element.setAttributeNode(attr)).toBe(oldAttr);
+			expect(attr.ownerElement).toBe(element);
+			expect(attr.ownerDocument).toBe(document);
+			expect(oldAttr.ownerElement).toBe(null);
 		});
 
 		it('can remove attributes using their nodes', () => {

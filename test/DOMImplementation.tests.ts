@@ -19,6 +19,20 @@ describe('DOMImplementation', () => {
 			expect(doctype.publicId).toBe('somePublicId');
 			expect(doctype.systemId).toBe('someSystemId');
 		});
+
+		it('allows any valid doctype name', () => {
+			for (const name of ['', 'a:b:c', '1', '\u200b']) {
+				expect(domImplementation.createDocumentType(name, '', '').name).toBe(name);
+			}
+		});
+
+		it('throws if given an invalid name', () => {
+			for (const name of ['a b', 'a\nb', 'a>', 'a\0']) {
+				expect(() => domImplementation.createDocumentType(name, '', '')).toThrow(
+					'InvalidCharacterError'
+				);
+			}
+		});
 	});
 
 	describe('.createDocument()', () => {

@@ -53,13 +53,14 @@ export default class Attr extends Node {
 		// (not necessary due to recursion)
 
 		// 2. Switch on this:
-		// Attr - Return the result of locating a namespace prefix for its element, if its element
-		// is non-null, and null otherwise.
-		if (this.ownerElement !== null) {
-			return this.ownerElement.lookupPrefix(namespace);
+		// Attr
+		// 1. If this's element is null, then return null.
+		if (this.ownerElement === null) {
+			return null;
 		}
 
-		return null;
+		// 2. Return the result of locating a namespace prefix for this's element using namespace.
+		return this.ownerElement.lookupPrefix(namespace);
 	}
 
 	public lookupNamespaceURI(prefix: string | null): string | null {
@@ -70,7 +71,7 @@ export default class Attr extends Node {
 
 		// 2. Return the result of running locate a namespace for this using prefix.
 
-		// To locate a namespace for a node using prefix, switch on node: Attr
+		// To locate a namespace for node given prefix, switch on node: Attr
 		// 1. If its element is null, then return null.
 		if (this.ownerElement === null) {
 			return null;
@@ -136,7 +137,9 @@ export default class Attr extends Node {
 	 * @returns A shallow copy of this
 	 */
 	public _copy(document: Document): Attr {
-		// Set copy’s namespace, namespace prefix, local name, and value, to those of node.
+		// Set copy to the result of creating a node that implements the same interfaces as node,
+		// given document.
+		// Set copy’s namespace, namespace prefix, local name, and value to those of node.
 		const context = getContext(document);
 		const copy = new context.Attr(
 			this.namespaceURI,
@@ -151,8 +154,7 @@ export default class Attr extends Node {
 }
 
 /**
- * To set an existing attribute value, given an attribute attribute and string value, run these
- * steps:
+ * To set an existing attribute value, given attribute (an attribute) and value (a string):
  *
  * @param attribute - The attribute to set the value of
  * @param value     - The new value for attribute
@@ -160,12 +162,20 @@ export default class Attr extends Node {
 function setExistingAttributeValue(attribute: Attr, value: string) {
 	value = String(value);
 
-	// 1. If attribute’s element is null, then set attribute’s value to value.
-	const element = attribute.ownerElement;
-	if (element === null) {
+	// 1. If attribute’s element is null, then set attribute’s value to value and return.
+	if (attribute.ownerElement === null) {
 		(attribute as any)._value = value;
-	} else {
-		// 2. Otherwise, change attribute to value.
-		changeAttribute(attribute, value);
+		return;
 	}
+
+	// 2. Let element be attribute’s element.
+	// 3. Let verifiedValue be the result of calling get trusted type compliant attribute value
+	// with attribute’s local name, attribute’s namespace, element, and value.
+	// (trusted types not implemented, so verifiedValue is value)
+
+	// 4. If attribute’s element is null, then set attribute’s value to verifiedValue and return.
+	// (only possible if trusted types callbacks remove the attribute, which can not happen here)
+
+	// 5. Change attribute to verifiedValue.
+	changeAttribute(attribute, value);
 }

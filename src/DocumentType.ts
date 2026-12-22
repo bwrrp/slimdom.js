@@ -60,7 +60,7 @@ export default class DocumentType extends Node implements ChildNode {
 
 		// 2. Return the result of running locate a namespace for this using prefix.
 
-		// To locate a namespace for a node using prefix, switch on node: DocumentType
+		// To locate a namespace for node given prefix, switch on node: DocumentType
 		// Return null.
 		return null;
 	}
@@ -123,7 +123,9 @@ export default class DocumentType extends Node implements ChildNode {
 	 * @returns A shallow copy of this
 	 */
 	public _copy(document: Document): DocumentType {
-		// Set copy’s name, public ID, and system ID, to those of node.
+		// Set copy to the result of creating a node that implements the same interfaces as node,
+		// given document.
+		// Set copy’s name, public ID, and system ID to those of node.
 		const context = getContext(document);
 		const copy = new context.DocumentType(this.name, this.publicId, this.systemId);
 		copy.ownerDocument = document;

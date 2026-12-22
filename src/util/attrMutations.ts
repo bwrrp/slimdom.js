@@ -3,8 +3,7 @@ import Element from '../Element';
 import queueMutationRecord from '../mutation-observer/queueMutationRecord';
 
 /**
- * To handle attribute changes for an attribute attribute with element, oldValue, and newValue, run
- * these steps:
+ * To handle attribute changes for attribute (an attribute) given element, oldValue, and newValue:
  *
  * @param attribute - The attribute that is being changed
  * @param element   - The element that has the attribute
@@ -26,8 +25,8 @@ export function handleAttributeChanges(
 	});
 
 	// 2. If element is custom, then enqueue a custom element callback reaction with element,
-	// callback name "attributeChangedCallback", and an argument list containing attribute’s local
-	// name, attribute’s value, value, and attribute’s namespace.
+	// callback name "attributeChangedCallback", and « attribute’s local name, oldValue, newValue,
+	// attribute’s namespace ».
 	// (custom elements not implemented)
 
 	// 3. Run the attribute change steps with element, attribute’s local name, oldValue, newValue,
@@ -36,22 +35,24 @@ export function handleAttributeChanges(
 }
 
 /**
- * To change an attribute attribute to value, run these steps:
+ * To change attribute (an attribute) to value:
  *
  * @param attribute - The attribute to change
  * @param value     - The new value for the attribute
  */
 export function changeAttribute(attribute: Attr, value: string): void {
-	// 1. Handle attribute changes for attribute with attribute’s element, attribute’s value, and
-	// value.
-	handleAttributeChanges(attribute, attribute.ownerElement!, attribute.value, value);
+	// 1. Let oldValue be attribute’s value.
+	const oldValue = attribute.value;
 
 	// 2. Set attribute’s value to value.
 	(attribute as any)._value = value;
+
+	// 3. Handle attribute changes for attribute with attribute’s element, oldValue, and value.
+	handleAttributeChanges(attribute, attribute.ownerElement!, oldValue, value);
 }
 
 /**
- * To append an attribute attribute to an element element, run these steps:
+ * To append attribute (an attribute) to element (an element):
  *
  * @param attribute         - The attribute to append
  * @param element           - The element to append attribute to
@@ -62,54 +63,63 @@ export function appendAttribute(
 	element: Element,
 	suppressObservers: boolean = false
 ): void {
-	// 1. Handle attribute changes for attribute with element, null and attribute's value.
+	// 1. Append attribute to element’s attribute list.
+	element.attributes.push(attribute);
+
+	// 2. Set attribute’s element to element.
+	attribute.ownerElement = element;
+
+	// 3. Set attribute’s node document to element’s node document.
+	attribute.ownerDocument = element.ownerDocument!;
+
+	// 4. Handle attribute changes for attribute with element, null, and attribute’s value.
 	if (!suppressObservers) {
 		handleAttributeChanges(attribute, element, null, attribute.value);
 	}
-
-	// 2. Append attribute to element’s attribute list.
-	element.attributes.push(attribute);
-
-	// 3. Set attribute’s element to element.
-	attribute.ownerElement = element;
 }
 
 /**
- * To remove an attribute attribute, run these steps:
+ * To remove attribute (an attribute):
  *
  * @param attribute - The attribute to remove
  */
 export function removeAttribute(attribute: Attr): void {
-	const attributeElement = attribute.ownerElement!;
-	// 1. Handle attribute changes for attribute with attribute’s element, attribute’s value, and
-	// null.
-	handleAttributeChanges(attribute, attributeElement, attribute.value, null);
+	// 1. Let element be attribute’s element.
+	const element = attribute.ownerElement!;
 
-	// 2. Remove attribute from attribute's element’s attribute list.
-	attributeElement.attributes.splice(attributeElement.attributes.indexOf(attribute), 1);
+	// 2. Remove attribute from element’s attribute list.
+	element.attributes.splice(element.attributes.indexOf(attribute), 1);
 
 	// 3. Set attribute’s element to null.
 	attribute.ownerElement = null;
+
+	// 4. Handle attribute changes for attribute with element, attribute’s value, and null.
+	handleAttributeChanges(attribute, element, attribute.value, null);
 }
 
 /**
- * To replace an attribute oldAttr with an attribute newAttr, run these steps:
+ * To replace oldAttribute (an attribute) with newAttribute (an attribute):
  *
- * @param oldAttr - The attribute to replace
- * @param newAttr - The attribute to replace oldAttr with
+ * @param oldAttribute - The attribute to replace
+ * @param newAttribute - The attribute to replace oldAttribute with
  */
-export function replaceAttribute(oldAttr: Attr, newAttr: Attr): void {
-	const oldAttrElement = oldAttr.ownerElement!;
-	// 1. Handle attribute changes for oldAttr with oldAttr’s element, oldAttr’s value,
-	// and newAttr’s value.
-	handleAttributeChanges(oldAttr, oldAttrElement, oldAttr.value, newAttr.value);
+export function replaceAttribute(oldAttribute: Attr, newAttribute: Attr): void {
+	// 1. Let element be oldAttribute’s element.
+	const element = oldAttribute.ownerElement!;
 
-	// 4. Replace oldAttr by newAttr in element’s attribute list.
-	oldAttrElement.attributes.splice(oldAttrElement.attributes.indexOf(oldAttr), 1, newAttr);
+	// 2. Replace oldAttribute by newAttribute in element’s attribute list.
+	element.attributes.splice(element.attributes.indexOf(oldAttribute), 1, newAttribute);
 
-	// 5. Set newAttr’s element to oldAttr's element.
-	newAttr.ownerElement = oldAttrElement;
+	// 3. Set newAttribute’s element to element.
+	newAttribute.ownerElement = element;
 
-	// 6. Set oldAttr’s element to null.
-	oldAttr.ownerElement = null;
+	// 4. Set newAttribute’s node document to element’s node document.
+	newAttribute.ownerDocument = element.ownerDocument!;
+
+	// 5. Set oldAttribute’s element to null.
+	oldAttribute.ownerElement = null;
+
+	// 6. Handle attribute changes for oldAttribute with element, oldAttribute’s value, and
+	// newAttribute’s value.
+	handleAttributeChanges(oldAttribute, element, oldAttribute.value, newAttribute.value);
 }

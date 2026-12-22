@@ -40,7 +40,9 @@ export default class Comment extends CharacterData {
 	 * @returns A shallow copy of this
 	 */
 	public _copy(document: Document): Comment {
-		// Set copy’s data, to that of node.
+		// Set copy to the result of creating a node that implements the same interfaces as node,
+		// given document.
+		// Set copy’s data to that of node.
 		const context = getContext(document);
 		const copy = new context.Comment(this.data);
 		copy.ownerDocument = document;

@@ -19,24 +19,19 @@ export default function createElementNS(
 	namespace: string | null,
 	qualifiedName: string
 ): Element {
-	// 1. Let namespace, prefix, and localName be the result of passing namespace and qualifiedName
-	// to validate and extract.
+	// 1. Let (namespace, prefix, localName) be the result of validating and extracting namespace
+	// and qualifiedName given "element".
 	const {
 		namespace: validatedNamespace,
 		prefix,
 		localName,
-	} = validateAndExtract(namespace, qualifiedName);
+	} = validateAndExtract(namespace, qualifiedName, 'element');
 
-	// 2. Let is be the value of is member of options, or null if no such member exists.
+	// 2. Let registry and is be the result of flattening element creation options given options
+	// and this.
 	// (custom elements not implemented)
 
-	// 3. Let element be the result of creating an element given document, localName, namespace,
-	// prefix, is, and with the synchronous custom elements flag set.
-	const element = createElement(document, localName, validatedNamespace, prefix);
-
-	// 4. If is is non-null, then set an attribute value for element using "is" and is.
-	// (custom elements not implemented)
-
-	// 5. Return element.
-	return element;
+	// 3. Return the result of creating an element given document, localName, namespace, prefix,
+	// is, true, and registry.
+	return createElement(document, localName, validatedNamespace, prefix);
 }

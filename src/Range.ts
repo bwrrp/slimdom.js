@@ -1,6 +1,8 @@
+import CharacterData from './CharacterData';
 import DocumentFragment from './DocumentFragment';
 import Node from './Node';
 import { getContext } from './context/Context';
+import { createDocumentFragment } from './util/createNode';
 import {
 	expectArity,
 	throwHierarchyRequestError,
@@ -35,11 +37,19 @@ import {
  * @public
  */
 export interface AbstractRange {
-	readonly startContainer: Node;
 	readonly startOffset: number;
-	readonly endContainer: Node;
 	readonly endOffset: number;
 	readonly collapsed: boolean;
+}
+
+/**
+ * Interface NodeRange
+ *
+ * @public
+ */
+export interface NodeRange extends AbstractRange {
+	readonly startContainer: Node;
+	readonly endContainer: Node;
 }
 
 interface StaticRangeInit {
@@ -53,7 +63,7 @@ interface StaticRangeInit {
  * Interface StaticRange
  *
  * Updating live ranges in response to node tree mutations can be expensive. For every node tree
- * change, all affected Range objects need to be updated. Even if the application is uninterested in
+ * change, all affected live ranges need to be updated. Even if the application is uninterested in
  * some live ranges, it still has to pay the cost of keeping them up-to-date when a mutation occurs.
  *
  * A StaticRange object is a lightweight range that does not update when the node tree mutates. It
@@ -61,7 +71,7 @@ interface StaticRangeInit {
  *
  * @public
  */
-export class StaticRange implements AbstractRange {
+export class StaticRange implements NodeRange {
 	public readonly startContainer: Node;
 	public readonly startOffset: number;
 	public readonly endContainer: Node;
@@ -69,13 +79,13 @@ export class StaticRange implements AbstractRange {
 	public readonly collapsed: boolean;
 
 	/**
-	 * The StaticRange(init) constructor, when invoked, must run these steps:
+	 * The new StaticRange(init) constructor steps are:
 	 *
 	 * @param init - Dictionary representing the properties to set on the StaticRange
 	 */
 	constructor(init: StaticRangeInit) {
-		// 1. If init’s startContainer or endContainer is a DocumentType or Attr node, then throw an
-		// "InvalidNodeTypeError" DOMException.
+		// 1. If init["startContainer"] or init["endContainer"] is a DocumentType or Attr node, then
+		// throw an "InvalidNodeTypeError" DOMException.
 		if (
 			isNodeOfType(init.startContainer, NodeType.DOCUMENT_TYPE_NODE, NodeType.ATTRIBUTE_NODE)
 		) {
@@ -89,17 +99,14 @@ export class StaticRange implements AbstractRange {
 			);
 		}
 
-		// 2. Let staticRange be a new StaticRange object.
-		// 3. Set staticRange’s start to (init’s startContainer, init’s startOffset) and end to
-		// (init’s endContainer, init’s endOffset).
+		// 2. Set this’s start to (init["startContainer"], init["startOffset"]) and end to
+		// (init["endContainer"], init["endOffset"]).
 		this.startContainer = init.startContainer;
 		this.startOffset = init.startOffset;
 		this.endContainer = init.endContainer;
 		this.endOffset = init.endOffset;
 		this.collapsed =
 			this.startContainer === this.endContainer && this.startOffset === this.endOffset;
-
-		// 4. Return staticRange.
 	}
 }
 
@@ -108,7 +115,7 @@ export class StaticRange implements AbstractRange {
  *
  * @param range - The range to check
  */
-function isCollapsed(range: AbstractRange): boolean {
+function isCollapsed(range: NodeRange): boolean {
 	return range.startContainer === range.endContainer && range.startOffset === range.endOffset;
 }
 
@@ -120,7 +127,7 @@ function isCollapsed(range: AbstractRange): boolean {
  * @param callback - Callback to invoke for each contained node, should not modify node's position
  *                   in the tree
  */
-function forEachNodeContainedInRange(range: AbstractRange, callback: (node: Node) => void): void {
+function forEachNodeContainedInRange(range: NodeRange, callback: (node: Node) => void): void {
 	if (range.collapsed) {
 		return;
 	}
@@ -170,8 +177,36 @@ function forEachNodeContainedInRange(range: AbstractRange, callback: (node: Node
 }
 
 /**
- * To extract a live range range, run these steps:
- * To clone the contents of a live range range, run these steps:
+ * To clone part of a CharacterData node given node (a CharacterData node), offset (an integer), and
+ * count (an integer):
+ *
+ * @param node   - The CharacterData node to clone part of
+ * @param offset - The offset of the part to clone
+ * @param count  - The length of the part to clone
+ *
+ * @returns The clone
+ */
+function clonePartOfCharacterDataNode(
+	node: CharacterData,
+	offset: number,
+	count: number
+): CharacterData {
+	// 1. Let clone be a clone of node.
+	const clone = node.cloneNode();
+
+	// 2. Set clone's data to the result of substringing data of node with offset and count.
+	clone.data = node.substringData(offset, count);
+
+	// 3. If clone is a ProcessingInstruction node, then update attributes from data given clone.
+	// (processing instruction attributes not implemented)
+
+	// 4. Return clone.
+	return clone;
+}
+
+/**
+ * To extract range (a live range):
+ * To clone the contents of range (a live range):
  * (algorithms merged as they are very similar)
  *
  * @param range   - the live range to extract (or clone) contents of
@@ -180,42 +215,39 @@ function forEachNodeContainedInRange(range: AbstractRange, callback: (node: Node
  * @returns a DocumentFragment with the extracted or cloned contents
  */
 function extractRange(range: Range, isClone: boolean): DocumentFragment {
-	// 1. Let fragment be a new DocumentFragment node whose node document is range's start node's
+	// 1. Let fragment be the result of creating a document fragment given range's start node's
 	// node document.
 	const document = getNodeDocument(range.startContainer);
-	const fragment = document.createDocumentFragment();
+	const fragment = createDocumentFragment(document);
 
 	// 2. If range is collapsed, then return fragment.
 	if (range.collapsed) {
 		return fragment;
 	}
 
-	// 3. Let original start node, original start offset, original end node, and original end offset
-	// be range's start node, start offset, end node, and end offset, respectively.
+	// 3. Let originalStartNode, originalStartOffset, originalEndNode, and originalEndOffset be
+	// range's start node, start offset, end node, and end offset, respectively.
 	const originalStartNode = range.startContainer;
 	const originalStartOffset = range.startOffset;
 	const originalEndNode = range.endContainer;
 	const originalEndOffset = range.endOffset;
 
-	// 4. If original start node is original end node and it is a CharacterData node, then:
+	// 4. If originalStartNode is originalEndNode and it is a CharacterData node:
 	if (originalStartNode === originalEndNode && isCharacterDataNode(originalStartNode)) {
-		// 4.1. Let clone be a clone of original start node.
-		const clone = originalStartNode.cloneNode();
-
-		// 4.2. Set the data of clone to the result of substringing data with node original start
-		// node, offset original start offset, and count original end offset minus original start
-		// offset.
-		clone.data = originalStartNode.substringData(
+		// 4.1. Let clone be the result of cloning part of a CharacterData node given
+		// originalStartNode, originalStartOffset, and originalEndOffset − originalStartOffset.
+		const clone = clonePartOfCharacterDataNode(
+			originalStartNode,
 			originalStartOffset,
 			originalEndOffset - originalStartOffset
 		);
 
-		// 4.3. Append clone to fragment.
+		// 4.2. Append clone to fragment.
 		appendNode(clone, fragment);
 
 		if (!isClone) {
-			// 4.4. Replace data with node original start node, offset original start offset, count
-			// original end offset minus original start offset, and data the empty string.
+			// 4.3. Replace data of originalStartNode with originalStartOffset, originalEndOffset −
+			// originalStartOffset, and the empty string.
 			// (step not used when cloning contents)
 			originalStartNode.replaceData(
 				originalStartOffset,
@@ -224,14 +256,12 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 			);
 		}
 
-		// 4.5. Return fragment.
+		// 4.4. Return fragment.
 		return fragment;
 	}
 
-	// 5. Let common ancestor be original start node.
-	// 6. While common ancestor is not an inclusive ancestor of original end node, set common
-	// ancestor to its own parent.
-	// (implemented differently for performance reasons)
+	// 5. Let commonAncestor be the result of getting the common ancestor of range.
+	// (implemented differently for performance reasons, as the ancestors are used in later steps)
 	const ancestors1 = getInclusiveAncestors(range.startContainer);
 	const ancestors2 = getInclusiveAncestors(range.endContainer);
 	let firstDistinctAncestorIndex = 0;
@@ -248,34 +278,34 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 	const startContainsEnd = firstDistinctAncestorIndex === ancestors1.length;
 	const endContainsStart = firstDistinctAncestorIndex === ancestors2.length;
 
-	// 7. Let first partially contained child be null.
+	// 6. Let firstPartiallyContainedChild be null.
 	let firstPartiallyContainedChild: Node | null = null;
 
-	// 8. If original start node is not an inclusive ancestor of original end node, set first
-	// partially contained child to the first child of common ancestor that is partially contained
-	// in range.
+	// 7. If originalStartNode is not an inclusive ancestor of originalEndNode, then set
+	// firstPartiallyContainedChild to the first child of commonAncestor that is partially
+	// contained in range.
 	if (!startContainsEnd) {
 		firstPartiallyContainedChild = ancestors1[firstDistinctAncestorIndex];
 	}
 
-	// 9. Let last partially contained child be null.
+	// 8. Let lastPartiallyContainedChild be null.
 	let lastPartiallyContainedChild: Node | null = null;
 
-	// 10. If original end node is not an inclusive ancestor of original start node, set last
-	// partially contained child to the last child of common ancestor that is partially contained in
-	// range.
+	// 9. If originalEndNode is not an inclusive ancestor of originalStartNode, then set
+	// lastPartiallyContainedChild to the last child of commonAncestor that is partially contained
+	// in range.
 	if (!endContainsStart) {
 		lastPartiallyContainedChild = ancestors2[firstDistinctAncestorIndex];
 	}
 
-	// Note: These variable assignments do actually always make sense. For instance, if original
-	// start node is not an inclusive ancestor of original end node, original start node is itself
-	// partially contained in range, and so are all its ancestors up until a child of common
-	// ancestor. common ancestor cannot be original start node, because it has to be an inclusive
-	// ancestor of original end node. The other case is similar. Also, notice that the two children
+	// Note: These variable assignments do actually always make sense. For instance, if
+	// originalStartNode is not an inclusive ancestor of originalEndNode, originalStartNode is
+	// itself partially contained in range, and so are all its ancestors up until a child of
+	// commonAncestor. commonAncestor cannot be originalStartNode, because it has to be an inclusive
+	// ancestor of originalEndNode. The other case is similar. Also, notice that the two children
 	// will never be equal if both are defined.
 
-	// 11. Let contained children be a list of all children of common ancestor that are contained in
+	// 10. Let containedChildren be a list of all children of commonAncestor that are contained in
 	// range, in tree order.
 	// (if firstPartiallyContainedChild is null, originalStartNode contains originalEndNode, so
 	// there has to be a child at originalStartOffset)
@@ -290,7 +320,7 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 		child && child !== firstChildAfterEnd;
 		child = child!.nextSibling
 	) {
-		// 12. If any member of contained children is a doctype, then throw a "HierarchyRequestError"
+		// 11. If any member of containedChildren is a doctype, then throw a "HierarchyRequestError"
 		// DOMException.
 		// Note: We do not have to worry about the first or last partially contained node, because a
 		// doctype can never be partially contained. It cannot be a boundary point of a range, and
@@ -305,8 +335,9 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 		containedChildren.push(child);
 	}
 
-	// 13. If original start node is an inclusive ancestor of original end node, set new node to
-	// original start node and new offset to original start offset.
+	// 12. Let newNode and newOffset be null.
+	// 13. If originalStartNode is an inclusive ancestor of originalEndNode, then set newNode to
+	// originalStartNode and newOffset to originalStartOffset.
 	// (variables not used when cloning contents, as the range does not move)
 	let newNode: Node;
 	let newOffset: number;
@@ -317,42 +348,47 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 		// 14. Otherwise:
 		// (steps not used when cloning contents)
 
-		// 14.1. Let reference node equal original start node.
-		// 14.2. While reference node's parent is not null and is not an inclusive ancestor of
-		// original end node, set reference node to its parent.
+		// 14.1. Let referenceNode be originalStartNode.
+		// 14.2. While referenceNode’s parent is non-null and is not an inclusive ancestor of
+		// originalEndNode: set referenceNode to its parent.
 		const referenceNode = ancestors1[firstDistinctAncestorIndex];
 
-		// 14.3. Set new node to the parent of reference node, and new offset to one plus reference
-		// node’s index.
-		// Note: If reference node's parent is null, it would be the root of range, so would be an
-		// inclusive ancestor of original end node, and we could not reach this point.
+		// 14.3. Set newNode to the parent of referenceNode, and newOffset to referenceNode’s
+		// index + 1.
+		// Note: If referenceNode’s parent is null, it would be the root of range. And then it
+		// would be an inclusive ancestor of originalEndNode and we could not reach this point.
 		newNode = referenceNode.parentNode!;
 		newOffset = 1 + getNodeIndex(referenceNode);
 	}
 
-	// 15. If first partially contained child is a CharacterData node, then:
+	if (!isClone) {
+		// 15. Set range’s start and end to (newNode, newOffset).
+		// (step not used when cloning contents)
+		range.setStart(newNode, newOffset);
+		range.collapse(true);
+	}
+
+	// 16. If firstPartiallyContainedChild is a CharacterData node:
 	if (
 		firstPartiallyContainedChild !== null &&
 		isCharacterDataNode(firstPartiallyContainedChild)
 	) {
-		// Note: In this case, first partially contained child is original start node.
-		// 15.1. Let clone be a clone of original start node.
-		const clone = firstPartiallyContainedChild.cloneNode();
-
-		// 15.2. Set the data of clone to the result of substringing data with node original start
-		// node, offset original start offset, and count original start node’s length minus original
-		// start offset.
-		clone.data = firstPartiallyContainedChild.substringData(
+		// Note: In this case, firstPartiallyContainedChild is originalStartNode.
+		// 16.1. Let clone be the result of cloning part of a CharacterData node given
+		// originalStartNode, originalStartOffset, and originalStartNode’s length −
+		// originalStartOffset.
+		const clone = clonePartOfCharacterDataNode(
+			firstPartiallyContainedChild,
 			originalStartOffset,
 			firstPartiallyContainedChild.length - originalStartOffset
 		);
 
-		// 15.3. Append clone to fragment.
+		// 16.2. Append clone to fragment.
 		appendNode(clone, fragment);
 
 		if (!isClone) {
-			// 15.4 Replace data with node original start node, offset original start offset, count
-			// original start node's length minus original start offset, and data the empty string.
+			// 16.3. Replace data of originalStartNode with originalStartOffset, originalStartNode’s
+			// length − originalStartOffset, and the empty string.
 			// (step not used when cloning contents)
 			firstPartiallyContainedChild.replaceData(
 				originalStartOffset,
@@ -361,17 +397,17 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 			);
 		}
 	} else if (firstPartiallyContainedChild !== null) {
-		// 16. Otherwise, if first partially contained child is not null:
+		// 17. Otherwise, if firstPartiallyContainedChild is non-null:
 
-		// 16.1. Let clone be a clone of first partially contained child.
+		// 17.1. Let clone be a clone of firstPartiallyContainedChild.
 		const clone = firstPartiallyContainedChild.cloneNode();
 
-		// 16.2. Append clone to fragment.
+		// 17.2. Append clone to fragment.
 		appendNode(clone, fragment);
 
-		// 16.3. Let subrange be a new live range whose start is (original start node, original
-		// start offset) and whose end is (first partially contained child, first partially
-		// contained child’s length).
+		// 17.3. Let subrange be a new Range object whose start is (originalStartNode,
+		// originalStartOffset) and whose end is (firstPartiallyContainedChild,
+		// firstPartiallyContainedChild’s length).
 		const subrange = document.createRange();
 		subrange.setStart(originalStartNode, originalStartOffset);
 		subrange.setEnd(
@@ -379,21 +415,21 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 			determineLengthOfNode(firstPartiallyContainedChild)
 		);
 
-		// 16.4. Let subfragment be the result of extracting / cloning the contents of subrange.
+		// 17.4. Let subfragment be the result of extracting / cloning the contents of subrange.
 		const subfragment = extractRange(subrange, isClone);
 		subrange.detach();
 
-		// 16.5. Append subfragment to clone.
+		// 17.5. Append subfragment to clone.
 		appendNode(subfragment, clone);
 	}
 
-	// 17. For each contained child in contained children
+	// 18. For each contained child of containedChildren:
 	containedChildren.forEach((containedChild) => {
 		if (isClone) {
-			// 17.1. Let clone be a clone of contained child with the clone children flag set.
+			// 18.1. Let clone be a clone of contained child with subtree set to true.
 			const clone = containedChild.cloneNode(true);
 
-			// 17.2. Append clone to fragment.
+			// 18.2. Append clone to fragment.
 			appendNode(clone, fragment);
 		} else {
 			// append contained child to fragment.
@@ -401,58 +437,81 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
 		}
 	});
 
-	// 18. If last partially contained child is a CharacterData node, then:
+	// 19. If lastPartiallyContainedChild is a CharacterData node:
 	if (lastPartiallyContainedChild && isCharacterDataNode(lastPartiallyContainedChild)) {
-		// Note: In this case, last partially contained child is original end node.
+		// Note: In this case, lastPartiallyContainedChild is originalEndNode.
 
-		// 18.1 Let clone be a clone of original end node.
-		const clone = lastPartiallyContainedChild.cloneNode();
-
-		// 18.2. Set the data of clone to the result of substringing data with node original end
-		// node, offset 0, and count original end offset.
-		clone.data = lastPartiallyContainedChild.substringData(0, originalEndOffset);
-
-		// 18.3. Append clone to fragment.
-		appendNode(clone, fragment);
-
-		if (!isClone) {
-			// 18.4. Replace data with node original end node, offset 0, count original end offset,
-			// and data the empty string.
-			// (step not used when cloning contents)
-			lastPartiallyContainedChild.replaceData(0, originalEndOffset, '');
-		}
-	} else if (lastPartiallyContainedChild !== null) {
-		// 19. Otherwise, if last partially contained child is not null:
-
-		// 19.1. Let clone be a clone of last partially contained child.
-		const clone = lastPartiallyContainedChild.cloneNode();
+		// 19.1. Let clone be the result of cloning part of a CharacterData node given
+		// originalEndNode, 0, and originalEndOffset.
+		const clone = clonePartOfCharacterDataNode(
+			lastPartiallyContainedChild,
+			0,
+			originalEndOffset
+		);
 
 		// 19.2. Append clone to fragment.
 		appendNode(clone, fragment);
 
-		// 19.3. Let subrange be a new live range whose start is (last partially contained child, 0)
-		// and whose end is (original end node, original end offset).
+		if (!isClone) {
+			// 19.3. Replace data of originalEndNode with 0, originalEndOffset, and the empty
+			// string.
+			// (step not used when cloning contents)
+			lastPartiallyContainedChild.replaceData(0, originalEndOffset, '');
+		}
+	} else if (lastPartiallyContainedChild !== null) {
+		// 20. Otherwise, if lastPartiallyContainedChild is non-null:
+
+		// 20.1. Let clone be a clone of lastPartiallyContainedChild.
+		const clone = lastPartiallyContainedChild.cloneNode();
+
+		// 20.2. Append clone to fragment.
+		appendNode(clone, fragment);
+
+		// 20.3. Let subrange be a new Range object whose start is (lastPartiallyContainedChild, 0)
+		// and whose end is (originalEndNode, originalEndOffset).
 		const subrange = document.createRange();
 		subrange.setStart(lastPartiallyContainedChild, 0);
 		subrange.setEnd(originalEndNode, originalEndOffset);
 
-		// 19.4. Let subfragment be the result of extracting / cloning the contents of subrange.
+		// 20.4. Let subfragment be the result of extracting / cloning the contents of subrange.
 		const subfragment = extractRange(subrange, isClone);
 		subrange.detach();
 
-		// 19.5. Append subfragment to clone.
+		// 20.5. Append subfragment to clone.
 		appendNode(subfragment, clone);
-	}
-
-	if (!isClone) {
-		// 20. Set range’s start and end to (new node, new offset).
-		// (step not used when cloning contents)
-		range.setStart(newNode, newOffset);
-		range.collapse(true);
 	}
 
 	// 21. Return fragment.
 	return fragment;
+}
+
+/**
+ * To get the common ancestor of range (a live range):
+ *
+ * @param range - The range for which to get the common ancestor
+ *
+ * @returns The common ancestor of range's start node and end node
+ */
+function getCommonAncestor(range: NodeRange): Node {
+	// 1. Let container be range's start node.
+	// 2. While container is not an inclusive ancestor of range's end node: set container to
+	// container's parent.
+	// 3. Return container.
+	// (implemented differently for performance reasons)
+	const ancestors1 = getInclusiveAncestors(range.startContainer);
+	const ancestors2 = getInclusiveAncestors(range.endContainer);
+	let container = ancestors1[0];
+	let i = 0;
+	while (i < ancestors1.length && i < ancestors2.length) {
+		if (ancestors1[i] !== ancestors2[i]) {
+			break;
+		}
+
+		container = ancestors1[i];
+		++i;
+	}
+
+	return container;
 }
 
 /**
@@ -462,7 +521,7 @@ function extractRange(range: Range, isClone: boolean): DocumentFragment {
  *
  * @public
  */
-export default class Range implements AbstractRange {
+export default class Range implements NodeRange {
 	public startContainer: Node;
 	public startOffset: number;
 	public endContainer: Node;
@@ -473,8 +532,8 @@ export default class Range implements AbstractRange {
 	}
 
 	/**
-	 * The Range() constructor, when invoked, must return a new live range with (current global
-	 * object’s associated Document, 0) as its start and end.
+	 * The new Range() constructor steps are to set this's start and end to (current global object's
+	 * associated Document, 0).
 	 */
 	constructor() {
 		const context = getContext(this);
@@ -486,25 +545,13 @@ export default class Range implements AbstractRange {
 	}
 
 	/**
-	 * Get the common ancestor of the range's boundary position nodes.
-	 *
-	 * Note: for efficiency reasons, this implementation deviates from the algorithm given in 4.2.
+	 * Returns the node, furthest away from the document, that is an ancestor of both range's start
+	 * node and end node.
 	 */
 	public get commonAncestorContainer(): Node {
-		const ancestors1 = getInclusiveAncestors(this.startContainer);
-		const ancestors2 = getInclusiveAncestors(this.endContainer);
-		let commonAncestorContainer = ancestors1[0];
-		let i = 0;
-		while (i < ancestors1.length && i < ancestors2.length) {
-			if (ancestors1[i] !== ancestors2[i]) {
-				break;
-			}
-
-			commonAncestorContainer = ancestors1[i];
-			++i;
-		}
-
-		return commonAncestorContainer;
+		// The commonAncestorContainer getter steps are to return the result of getting the common
+		// ancestor of this.
+		return getCommonAncestor(this);
 	}
 
 	/**
@@ -528,10 +575,10 @@ export default class Range implements AbstractRange {
 			throwIndexSizeError('Can not set a range past the end of the node');
 		}
 
-		// 3. Let bp be the boundary point (node, offset).
+		// 3. Let boundaryPoint be the boundary point (node, offset).
 		// 4.a. If these steps were invoked as "set the start"
-		// 4.a.1. If range’s root is not equal to node’s root, or if bp is after the range’s end,
-		// set range’s end to bp.
+		// 4.a.1. If range’s root is not node’s root or boundaryPoint is after range’s end, then set
+		// range’s end to boundaryPoint.
 		const rootOfRange = getRootOfRange(this);
 		const rootOfNode = getRootOfNode(node);
 		if (
@@ -542,14 +589,14 @@ export default class Range implements AbstractRange {
 			this.endContainer = node;
 			this.endOffset = offset;
 		}
-		// 4.a.2. Set range’s start to bp.
+		// 4.a.2. Set range’s start to boundaryPoint.
 		this.startContainer = node;
 		this.startOffset = offset;
 
 		// 4.b. If these steps were invoked as "set the end"
-		// 4.b.1. If range’s root is not equal to node’s root, or if bp is before the range’s start,
-		// set range’s start to bp.
-		// 4.b.2. Set range’s end to bp.
+		// 4.b.1. If range’s root is not node’s root or boundaryPoint is before range’s start, then
+		// set range’s start to boundaryPoint.
+		// 4.b.2. Set range’s end to boundaryPoint.
 		// (see Range#setEnd for this branch)
 	}
 
@@ -574,16 +621,16 @@ export default class Range implements AbstractRange {
 			throwIndexSizeError('Can not set a range past the end of the node');
 		}
 
-		// 3. Let bp be the boundary point (node, offset).
+		// 3. Let boundaryPoint be the boundary point (node, offset).
 		// 4.a. If these steps were invoked as "set the start"
-		// 4.a.1. If range’s root is not equal to node’s root, or if bp is after the range’s end,
-		// set range’s end to bp.
-		// 4.a.2. Set range’s start to bp.
+		// 4.a.1. If range’s root is not node’s root or boundaryPoint is after range’s end, then set
+		// range’s end to boundaryPoint.
+		// 4.a.2. Set range’s start to boundaryPoint.
 		// (see Range#setStart for this branch)
 
 		// 4.b. If these steps were invoked as "set the end"
-		// 4.b.1. If range’s root is not equal to node’s root, or if bp is before the range’s start,
-		// set range’s start to bp.
+		// 4.b.1. If range’s root is not node’s root or boundaryPoint is before range’s start, then
+		// set range’s start to boundaryPoint.
 		const rootOfRange = getRootOfRange(this);
 		const rootOfNode = getRootOfNode(node);
 		if (
@@ -594,7 +641,7 @@ export default class Range implements AbstractRange {
 			this.startContainer = node;
 			this.startOffset = offset;
 		}
-		// 4.b.2. Set range’s end to bp.
+		// 4.b.2. Set range’s end to boundaryPoint.
 		this.endContainer = node;
 		this.endOffset = offset;
 	}
@@ -637,7 +684,7 @@ export default class Range implements AbstractRange {
 			return throwInvalidNodeTypeError('Can not set range before node without a parent');
 		}
 
-		// 3. Set the start of this to boundary point (parent, node’s index plus one).
+		// 3. Set the start of this to boundary point (parent, node’s index plus 1).
 		this.setStart(parent, getNodeIndex(node) + 1);
 	}
 
@@ -679,7 +726,7 @@ export default class Range implements AbstractRange {
 			return throwInvalidNodeTypeError('Can not set range before node without a parent');
 		}
 
-		// 3. Set the end of this to boundary point (parent, node’s index plus one).
+		// 3. Set the end of this to boundary point (parent, node’s index plus 1).
 		this.setEnd(parent, getNodeIndex(node) + 1);
 	}
 
@@ -718,7 +765,7 @@ export default class Range implements AbstractRange {
 		this.startContainer = parent;
 		this.startOffset = index;
 
-		// 5. Set range’s end to boundary point (parent, index plus one).
+		// 5. Set range’s end to boundary point (parent, index plus 1).
 		this.endContainer = parent;
 		this.endOffset = index + 1;
 	}
@@ -764,67 +811,64 @@ export default class Range implements AbstractRange {
 			throwNotSupportedError('Unsupported comparison type');
 		}
 
-		// 2. If this’s root is not the same as sourceRange’s root, then throw a
-		// WrongDocumentError.
+		// 2. If this’s root is not sourceRange’s root, then throw a WrongDocumentError.
 		if (getRootOfRange(this) !== getRootOfRange(sourceRange)) {
 			throwWrongDocumentError('Can not compare positions of ranges in different trees');
 		}
 
-		// 3. If how is:
+		// 3. Let thisPoint and sourcePoint be null.
+		// 4. Switch on how:
 		switch (how) {
 			// START_TO_START:
 			case Range.START_TO_START:
-				// Let this point be this’s start. Let other point be sourceRange’s
-				// start.
+				// Set thisPoint to this’s start and sourcePoint to sourceRange’s start.
 				return compareBoundaryPointPositions(
-					// this point
+					// thisPoint
 					this.startContainer,
 					this.startOffset,
-					// other point
+					// sourcePoint
 					sourceRange.startContainer,
 					sourceRange.startOffset
 				);
 
 			// START_TO_END:
 			case Range.START_TO_END:
-				// Let this point be this’s end. Let other point be sourceRange’s
-				// start.
+				// Set thisPoint to this’s end and sourcePoint to sourceRange’s start.
 				return compareBoundaryPointPositions(
-					// this point
+					// thisPoint
 					this.endContainer,
 					this.endOffset,
-					// other point
+					// sourcePoint
 					sourceRange.startContainer,
 					sourceRange.startOffset
 				);
 
 			// END_TO_END:
 			case Range.END_TO_END:
-				// Let this point be this’s end. Let other point be sourceRange’s end.
+				// Set thisPoint to this’s end and sourcePoint to sourceRange’s end.
 				return compareBoundaryPointPositions(
-					// this point
+					// thisPoint
 					this.endContainer,
 					this.endOffset,
-					// other point
+					// sourcePoint
 					sourceRange.endContainer,
 					sourceRange.endOffset
 				);
 
 			// END_TO_START:
 			default:
-				// Let this point be this’s start. Let other point be sourceRange’s
-				// end.
+				// Set thisPoint to this’s start and sourcePoint to sourceRange’s end.
 				return compareBoundaryPointPositions(
-					// this point
+					// thisPoint
 					this.startContainer,
 					this.startOffset,
-					// other point,
+					// sourcePoint
 					sourceRange.endContainer,
 					sourceRange.endOffset
 				);
 		}
 
-		// 4. If the position of this point relative to other point is
+		// 5. Switch on the position of thisPoint relative to sourcePoint:
 		// before: Return −1.
 		// equal: Return 0.
 		// after: Return 1.
@@ -835,51 +879,54 @@ export default class Range implements AbstractRange {
 	 * Removes the contents of the range
 	 */
 	deleteContents(): void {
-		// 1.  If this is collapsed, then return.
+		// 1. If this is collapsed, then return.
 		if (this.collapsed) {
 			return;
 		}
 
-		// 2. Let original start node, original start offset, original end node, and original end
-		// offset be this's start node, start offset, end node, and end offset, respectively.
+		// 2. Let originalStartNode, originalStartOffset, originalEndNode, and originalEndOffset be
+		// this's start node, start offset, end node, and end offset, respectively.
 		const originalStartNode = this.startContainer;
 		const originalStartOffset = this.startOffset;
 		const originalEndNode = this.endContainer;
 		const originalEndOffset = this.endOffset;
 
-		// 3. If original start node is original end node and it is a CharacterData node, then
-		// replace data with node original start node, offset original start offset, count original
-		// end offset minus original start offset, and data the empty string, and then return.
+		// 3. If originalStartNode is originalEndNode and it is a CharacterData node:
 		if (originalStartNode === originalEndNode && isCharacterDataNode(originalStartNode)) {
+			// 3.1. Replace data of originalStartNode with originalStartOffset, originalEndOffset −
+			// originalStartOffset, and the empty string.
 			originalStartNode.replaceData(
 				originalStartOffset,
 				originalEndOffset - originalStartOffset,
 				''
 			);
+
+			// 3.2. Return.
 			return;
 		}
 
-		// 4. Let nodes to remove be a list of all the nodes that are contained in this, in tree
+		// 4. Let nodesToRemove be a list of all the nodes that are contained in this, in tree
 		// order, omitting any node whose parent is also contained in this.
 		const nodesToRemove: Node[] = [];
 		forEachNodeContainedInRange(this, (node) => {
 			nodesToRemove.push(node);
 		});
 
-		// 5. If original start node is an inclusive ancestor of original end node, set new node to
-		// original start node and new offset to original start offset.
+		// 5. Let newNode and newOffset be null.
 		let newNode: Node;
 		let newOffset: number;
+		// 6. If originalStartNode is an inclusive ancestor of originalEndNode, then set newNode to
+		// originalStartNode and newOffset to originalStartOffset.
 		if (originalStartNode.contains(originalEndNode)) {
 			newNode = originalStartNode;
 			newOffset = originalStartOffset;
 		} else {
-			// 6. Otherwise:
-			// 6.1. Let reference node equal original start node.
+			// 7. Otherwise:
+			// 7.1. Let referenceNode be originalStartNode.
 			let referenceNode = originalStartNode;
 
-			// 6.2. While reference node's parent is not null and is not an inclusive ancestor of
-			// original end node, set reference node to its parent.
+			// 7.2. While referenceNode's parent is non-null and is not an inclusive ancestor of
+			// originalEndNode: set referenceNode to its parent.
 			while (
 				referenceNode.parentNode !== null &&
 				!referenceNode.parentNode.contains(originalEndNode)
@@ -887,17 +934,20 @@ export default class Range implements AbstractRange {
 				referenceNode = referenceNode.parentNode;
 			}
 
-			// 6.3. Set new node to the parent of reference node, and new offset to one plus the
-			// index of reference node.
-			// Note: If reference node’s parent were null, it would be the root of this, so would be
-			// an inclusive ancestor of original end node, and we could not reach this point.
+			// 7.3. Set newNode to referenceNode’s parent and newOffset to referenceNode’s index + 1.
+			// Note: If referenceNode’s parent were null, it would be the root of this. And then it
+			// would be an inclusive ancestor of originalEndNode and we could not reach this point.
 			newNode = referenceNode.parentNode!;
 			newOffset = 1 + getNodeIndex(referenceNode);
 		}
 
-		// 7. If original start node is a CharacterData node, then replace data with node original
-		// start node, offset original start offset, count original start node's length minus
-		// original start offset, data the empty string.
+		// 8. Set this’s start and end to (newNode, newOffset).
+		this.setStart(newNode, newOffset);
+		this.collapse(true);
+
+		// 9. If originalStartNode is a CharacterData node, then replace data of originalStartNode
+		// with originalStartOffset, originalStartNode's length − originalStartOffset, and the empty
+		// string.
 		if (isCharacterDataNode(originalStartNode)) {
 			originalStartNode.replaceData(
 				originalStartOffset,
@@ -906,20 +956,16 @@ export default class Range implements AbstractRange {
 			);
 		}
 
-		// 8. For each node in nodes to remove, in tree order, remove node.
+		// 10. For each node of nodesToRemove, in tree order: remove node.
 		nodesToRemove.forEach((node) => {
 			removeNode(node);
 		});
 
-		// 9. If original end node is a CharacterData node, then replace data with node original end
-		// node, offset 0, count original end offset and data the empty string.
+		// 11. If originalEndNode is a CharacterData node, then replace data of originalEndNode with
+		// 0, originalEndOffset, and the empty string.
 		if (isCharacterDataNode(originalEndNode)) {
 			originalEndNode.replaceData(0, originalEndOffset, '');
 		}
-
-		// 10. Set start and end to (new node, new offset).
-		this.setStart(newNode, newOffset);
-		this.collapse(true);
 	}
 
 	/**
@@ -1056,7 +1102,7 @@ export default class Range implements AbstractRange {
 		node = asObject(node, Node);
 		offset = asUnsignedLong(offset);
 
-		// 1. If node’s root is different from this’s root, return false.
+		// 1. If node’s root is not this’s root, then return false.
 		if (getRootOfNode(node) !== getRootOfRange(this)) {
 			return false;
 		}
@@ -1071,7 +1117,7 @@ export default class Range implements AbstractRange {
 			throwIndexSizeError('Offset should not be past the end of node');
 		}
 
-		// 4. If (node, offset) is before start or after end, return false.
+		// 4. If (node, offset) is before start or after end, then return false.
 		if (
 			compareBoundaryPointPositions(node, offset, this.startContainer, this.startOffset) ===
 				POSITION_BEFORE ||
@@ -1099,8 +1145,7 @@ export default class Range implements AbstractRange {
 		node = asObject(node, Node);
 		offset = asUnsignedLong(offset);
 
-		// 1. If node’s root is different from this’s root, then throw a
-		// WrongDocumentError.
+		// 1. If node’s root is not this’s root, then throw a WrongDocumentError.
 		if (getRootOfNode(node) !== getRootOfRange(this)) {
 			throwWrongDocumentError('Can not compare point to range in different trees');
 		}
@@ -1115,7 +1160,7 @@ export default class Range implements AbstractRange {
 			throwIndexSizeError('Offset should not be past the end of node');
 		}
 
-		// 4. If (node, offset) is before start, return −1.
+		// 4. If (node, offset) is before start, then return −1.
 		if (
 			compareBoundaryPointPositions(node, offset, this.startContainer, this.startOffset) ===
 			POSITION_BEFORE
@@ -1123,7 +1168,7 @@ export default class Range implements AbstractRange {
 			return -1;
 		}
 
-		// 5. If (node, offset) is after end, return 1.
+		// 5. If (node, offset) is after end, then return 1.
 		if (
 			compareBoundaryPointPositions(node, offset, this.endContainer, this.endOffset) ===
 			POSITION_AFTER
@@ -1146,7 +1191,7 @@ export default class Range implements AbstractRange {
 		expectArity(arguments, 1);
 		node = asObject(node, Node);
 
-		// 1. If node’s root is different from this’s root, return false.
+		// 1. If node’s root is not this’s root, then return false.
 		if (getRootOfNode(node) !== getRootOfRange(this)) {
 			return false;
 		}
@@ -1154,7 +1199,7 @@ export default class Range implements AbstractRange {
 		// 2. Let parent be node’s parent.
 		const parent = node.parentNode;
 
-		// 3. If parent is null, return true.
+		// 3. If parent is null, then return true.
 		if (parent === null) {
 			return true;
 		}
@@ -1162,8 +1207,8 @@ export default class Range implements AbstractRange {
 		// 4. Let offset be node’s index.
 		const offset = getNodeIndex(node);
 
-		// 5. If (parent, offset) is before end and (parent, offset + 1) is after start, return
-		// true.
+		// 5. If (parent, offset) is before end and (parent, offset + 1) is after start, then
+		// return true.
 		// 6. Return false.
 		return (
 			compareBoundaryPointPositions(parent, offset, this.endContainer, this.endOffset) ===
@@ -1181,7 +1226,7 @@ export default class Range implements AbstractRange {
 	 * The stringification behavior must run these steps:
 	 */
 	toString(): string {
-		// 1. Let s be the empty string.
+		// 1. Let string be the empty string.
 		let s: string[] = [];
 
 		// 2. If this's start node is this's end node and it is a Text node, then return the
@@ -1197,7 +1242,7 @@ export default class Range implements AbstractRange {
 			}
 
 			// 3. If this's start node is a Text node, then append the substring of that node's data
-			// from this's start offset until the end to s.
+			// from this's start offset until the end to string.
 			s.push(
 				startContainer.substringData(
 					this.startOffset,
@@ -1207,7 +1252,7 @@ export default class Range implements AbstractRange {
 		}
 
 		// 4. Append the concatenation of the data of all Text nodes that are contained in this, in
-		// tree order, to s.
+		// tree order, to string.
 		forEachNodeContainedInRange(this, (node) => {
 			forEachInclusiveDescendant(node, (node) => {
 				if (isTextNode(node)) {
@@ -1217,13 +1262,13 @@ export default class Range implements AbstractRange {
 		});
 
 		// 5. If this's end node is a Text node, then append the substring of that node's data from
-		// its start until this’s end offset to s.
+		// its start until this’s end offset to string.
 		const endContainer = this.endContainer;
 		if (isTextNode(endContainer)) {
 			s.push(endContainer.substringData(0, this.endOffset));
 		}
 
-		// 6. Return s.
+		// 6. Return string.
 		return s.join('');
 	}
 }

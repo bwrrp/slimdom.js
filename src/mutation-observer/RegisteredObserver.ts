@@ -7,10 +7,11 @@ import Node from '../Node';
  * MutationObserverInit dictionary).
  *
  * A transient registered observer is a registered observer that also consists of a source (a
- * registered observer).
+ * registered observer that is not a transient registered observer).
  *
  * Transient registered observers are used to track mutations within a given node’s descendants
- * after node has been removed so they do not get lost when subtree is set to true on node’s parent.
+ * after node has been removed or moved so they do not get lost when subtree is set to true on
+ * node’s former parent. They are removed the next time mutation observers are notified.
  */
 export default class RegisteredObserver {
 	/**
@@ -91,7 +92,7 @@ export default class RegisteredObserver {
 		// does not contain name or namespace is non-null
 		// (attributeFilter not implemented)
 
-		// type is "characterData" and options["characterData"] is not true
+		// type is "characterData" and options["characterData"] either does not exist or is false
 		if (type === 'characterData' && !this.options.characterData) {
 			return;
 		}

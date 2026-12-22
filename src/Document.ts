@@ -11,22 +11,51 @@ import ProcessingInstruction from './ProcessingInstruction';
 import Text from './Text';
 import Range from './Range';
 import { getContext } from './context/Context';
-import { matchesNameProduction } from './dom-parsing/parsingAlgorithms';
 import cloneNode from './util/cloneNode';
 import createElementNS from './util/createElementNS';
+import {
+	createAttribute,
+	createCDATASectionNode,
+	createCommentNode,
+	createDocumentFragment,
+	createProcessingInstructionNode,
+	createTextNode,
+} from './util/createNode';
 import {
 	expectArity,
 	throwInvalidCharacterError,
 	throwNotSupportedError,
 } from './util/errorHelpers';
-import { adoptNode, appendNodes, prependNodes, replaceChildren } from './util/mutationAlgorithms';
+import {
+	adoptNode,
+	appendNodes,
+	moveNode,
+	prependNodes,
+	replaceChildren,
+} from './util/mutationAlgorithms';
 import { NodeType, isNodeOfType } from './util/NodeType';
-import { validateAndExtract } from './util/namespaceHelpers';
-import { asNullableString, asObject } from './util/typeHelpers';
+import {
+	isValidAttributeLocalName,
+	isValidElementLocalName,
+	validateAndExtract,
+} from './util/namespaceHelpers';
+import { asNullableObject, asNullableString, asObject } from './util/typeHelpers';
 import {
 	getListOfElementsWithNamespaceAndLocalName,
 	getListOfElementsWithQualifiedName,
 } from './util/treeHelpers';
+
+/**
+ * Options for {@link Document.importNode}.
+ *
+ * @public
+ */
+export interface ImportNodeOptions {
+	/**
+	 * If true, only node itself is imported, without its descendants. Defaults to false.
+	 */
+	selfOnly?: boolean;
+}
 
 /**
  * 3.5. Interface Document
@@ -67,13 +96,15 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		// (not necessary due to recursion)
 
 		// 2. Switch on this:
-		// Document - Return the result of locating a namespace prefix for its document element, if
-		// its document element is non-null, and null otherwise.
-		if (this.documentElement !== null) {
-			return this.documentElement.lookupPrefix(namespace);
+		// Document
+		// 1. If this's document element is null, then return null.
+		if (this.documentElement === null) {
+			return null;
 		}
 
-		return null;
+		// 2. Return the result of locating a namespace prefix for this's document element using
+		// namespace.
+		return this.documentElement.lookupPrefix(namespace);
 	}
 
 	public lookupNamespaceURI(prefix: string | null): string | null {
@@ -84,7 +115,7 @@ export default class Document extends Node implements NonElementParentNode, Pare
 
 		// 2. Return the result of running locate a namespace for this using prefix.
 
-		// To locate a namespace for a node using prefix, switch on node: Document
+		// To locate a namespace for node given prefix, switch on node: Document
 		// 1. If its document element is null, then return null.
 		if (this.documentElement === null) {
 			return null;
@@ -114,6 +145,23 @@ export default class Document extends Node implements NonElementParentNode, Pare
 
 	public replaceChildren(...nodes: (Node | string)[]): void {
 		replaceChildren(this, nodes);
+	}
+
+	public moveBefore(node: Node, child: Node | null): void {
+		expectArity(arguments, 2);
+		node = asObject(node, Node);
+		child = asNullableObject(child, Node);
+
+		// 1. Let referenceChild be child.
+		let referenceChild = child;
+
+		// 2. If referenceChild is node, then set referenceChild to node’s next sibling.
+		if (referenceChild === node) {
+			referenceChild = node.nextSibling;
+		}
+
+		// 3. Move node into this before referenceChild.
+		moveNode(node, this, referenceChild);
 	}
 
 	// Document
@@ -184,32 +232,27 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		expectArity(arguments, 1);
 		localName = String(localName);
 
-		// 1. If localName does not match the Name production, then throw an InvalidCharacterError.
-		if (!matchesNameProduction(localName)) {
-			throwInvalidCharacterError('The local name is not a valid Name');
+		// 1. If localName is not a valid element local name, then throw an InvalidCharacterError.
+		if (!isValidElementLocalName(localName)) {
+			throwInvalidCharacterError('The local name is not a valid element local name');
 		}
 
 		// 2. If this is an HTML document, then set localName to localName in ASCII
 		// lowercase.
 		// (html documents not implemented)
 
-		// 3. Let is be the value of is member of options, or null if no such member exists.
+		// 3. Let registry and is be the result of flattening element creation options given options
+		// and this.
 		// (custom elements not implemented)
 
-		// 4. Let namespace be the HTML namespace, if this is an HTML document or
-		// this’s content type is "application/xhtml+xml", and null otherwise.
+		// 4. Let namespace be the HTML namespace, if this is an HTML document or this’s content
+		// type is "application/xhtml+xml"; otherwise null.
 		// (html documents not implemented)
 		const namespace: string | null = null;
 
-		// 5. Let element be the result of creating an element given this, localName,
-		// namespace, null, is, and with the synchronous custom elements flag set.
-		const element = createElement(this, localName, namespace, null);
-
-		// 6. If is is non-null, then set an attribute value for element using "is" and is.
-		// (custom elements not implemented)
-
-		// 7. Return element.
-		return element;
+		// 5. Return the result of creating an element given this, localName, namespace, null, is,
+		// true, and registry.
+		return createElement(this, localName, namespace, null);
 	}
 
 	/**
@@ -236,10 +279,9 @@ export default class Document extends Node implements NonElementParentNode, Pare
 	 * @returns The new document fragment
 	 */
 	public createDocumentFragment(): DocumentFragment {
-		const context = getContext(this);
-		const documentFragment = new context.DocumentFragment();
-		documentFragment.ownerDocument = this;
-		return documentFragment;
+		// The createDocumentFragment() method steps are to return the result of creating a document
+		// fragment given this.
+		return createDocumentFragment(this);
 	}
 
 	/**
@@ -253,10 +295,9 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		expectArity(arguments, 1);
 		data = String(data);
 
-		const context = getContext(this);
-		const text = new context.Text(data);
-		text.ownerDocument = this;
-		return text;
+		// The createTextNode(data) method steps are to return the result of creating a text node
+		// given this and data.
+		return createTextNode(this, data);
 	}
 
 	/**
@@ -278,12 +319,8 @@ export default class Document extends Node implements NonElementParentNode, Pare
 			throwInvalidCharacterError('Data must not contain the string "]]>"');
 		}
 
-		// 3. Return a new CDATASection node with its data set to data and node document set to the
-		// this.
-		const context = getContext(this);
-		const cdataSection = new context.CDATASection(data);
-		cdataSection.ownerDocument = this;
-		return cdataSection;
+		// 3. Return the result of creating a CDATA section node given this and data.
+		return createCDATASectionNode(this, data);
 	}
 
 	/**
@@ -297,15 +334,14 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		expectArity(arguments, 1);
 		data = String(data);
 
-		const context = getContext(this);
-		const comment = new context.Comment(data);
-		comment.ownerDocument = this;
-		return comment;
+		// The createComment(data) method steps are to return the result of creating a comment node
+		// given this and data.
+		return createCommentNode(this, data);
 	}
 
 	/**
-	 * Creates a new processing instruction node, with target set to target, data set to data, and
-	 * node document set to this.
+	 * Returns a new ProcessingInstruction node whose target is target, data is data, and node
+	 * document is this.
 	 *
 	 * @param target - Target for the new processing instruction
 	 * @param data   - Data for the new processing instruction
@@ -317,35 +353,22 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		target = String(target);
 		data = String(data);
 
-		// 1. If target does not match the Name production, then throw an InvalidCharacterError.
-		if (!matchesNameProduction(target)) {
-			throwInvalidCharacterError('The target is not a valid Name');
-		}
-
-		// 2. If data contains the string "?>", then throw an InvalidCharacterError.
-		if (data.indexOf('?>') >= 0) {
-			throwInvalidCharacterError('Data must not contain the string "?>"');
-		}
-
-		// 3. Return a new ProcessingInstruction node, with target set to target, data set to data,
-		// and node document set to this.
-		const context = getContext(this);
-		const pi = new context.ProcessingInstruction(target, data);
-		pi.ownerDocument = this;
-		return pi;
-
-		// Note: No check is performed that target contains "xml" or ":", or that data contains
-		// characters that match the Char production.
+		// The createProcessingInstruction(target, data) method steps are to return the result of
+		// creating a processing instruction node given this, target, and data.
+		return createProcessingInstructionNode(this, target, data);
 	}
 
 	/**
 	 * Creates a copy of a node from an external document that can be inserted into the current
 	 * document.
 	 *
-	 * @param node - The node to import
-	 * @param deep - Whether to also import node's children
+	 * @param node    - The node to import
+	 * @param options - Whether to also import node's descendants, or an ImportNodeOptions object
 	 */
-	public importNode<TNode extends Node>(node: TNode, deep: boolean = false): TNode {
+	public importNode<TNode extends Node>(
+		node: TNode,
+		options: boolean | ImportNodeOptions = false
+	): TNode {
 		expectArity(arguments, 1);
 		node = asObject(node, Node);
 
@@ -354,9 +377,34 @@ export default class Document extends Node implements NonElementParentNode, Pare
 			throwNotSupportedError('importing a Document node is not supported');
 		}
 
-		// 2. Return a clone of node, with this and the clone children flag set if deep is
-		// true.
-		return cloneNode(node, deep, this);
+		// 2. Let subtree be false.
+		let subtree = false;
+
+		// 3. Let registry be null.
+		// (custom elements not implemented)
+
+		// 4. If options is a boolean, then set subtree to options.
+		// (WebIDL converts null and objects to the dictionary, and anything else to a boolean)
+		if (typeof options !== 'object' && typeof options !== 'function') {
+			subtree = Boolean(options);
+		} else {
+			// 5. Otherwise:
+			// 5.1. Set subtree to the negation of options["selfOnly"].
+			subtree = !(options !== null && Boolean(options.selfOnly));
+
+			// 5.2. If options["customElementRegistry"] exists, then set registry to it.
+			// 5.3. If registry’s is scoped is false and registry is not this’s custom element
+			// registry, then throw a NotSupportedError.
+			// (custom elements not implemented)
+		}
+
+		// 6. If registry is null, then set registry to the result of looking up a custom element
+		// registry given this.
+		// (custom elements not implemented)
+
+		// 7. Return the result of cloning a node given node with document set to this, subtree set
+		// to subtree, and fallbackRegistry set to registry.
+		return cloneNode(node, this, subtree);
 	}
 
 	/**
@@ -376,14 +424,12 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		}
 
 		// 2. If node is a shadow root, then throw a HierarchyRequestError.
-		// 3. If node is a DocumentFragment node and its host is non-null, then return node.
-		// Note: unfortunately this does not throw for web compatibility.
-		// (shadow dom and HTML templates not implemented)
+		// (shadow dom not implemented)
 
-		// 4. Adopt node into this.
+		// 3. Adopt node into this.
 		adoptNode(node, this);
 
-		// 5. Return node.
+		// 4. Return node.
 		return node;
 	}
 
@@ -398,22 +444,17 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		expectArity(arguments, 1);
 		localName = String(localName);
 
-		// 1. If localName does not match the Name production in XML, then throw an
-		// InvalidCharacterError.
-		if (!matchesNameProduction(localName)) {
-			throwInvalidCharacterError('The local name is not a valid Name');
+		// 1. If localName is not a valid attribute local name, then throw an InvalidCharacterError.
+		if (!isValidAttributeLocalName(localName)) {
+			throwInvalidCharacterError('The local name is not a valid attribute local name');
 		}
 
 		// 2. If this is an HTML document, then set localName to localName in ASCII
 		// lowercase.
 		// (html documents not implemented)
 
-		// 3. Return a new attribute whose local name is localName and node document is context
-		// object.
-		const context = getContext(this);
-		const attr = new context.Attr(null, null, localName, '', null);
-		attr.ownerDocument = this;
-		return attr;
+		// 3. Return the result of creating an attribute given this and localName.
+		return createAttribute(this, localName);
 	}
 
 	/**
@@ -429,20 +470,17 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		namespace = asNullableString(namespace);
 		qualifiedName = String(qualifiedName);
 
-		// 1. Let namespace, prefix, and localName be the result of passing namespace and
-		// qualifiedName to validate and extract.
+		// 1. Let (namespace, prefix, localName) be the result of validating and extracting
+		// namespace and qualifiedName given "attribute".
 		const {
 			namespace: validatedNamespace,
 			prefix,
 			localName,
-		} = validateAndExtract(namespace, qualifiedName);
+		} = validateAndExtract(namespace, qualifiedName, 'attribute');
 
-		// 2. Return a new attribute whose namespace is namespace, namespace prefix is prefix, local
-		// name is localName, and node document is this.
-		const context = getContext(this);
-		const attr = new context.Attr(validatedNamespace, prefix, localName, '', null);
-		attr.ownerDocument = this;
-		return attr;
+		// 2. Return the result of creating an attribute given this, localName, namespace, and
+		// prefix.
+		return createAttribute(this, localName, validatedNamespace, prefix);
 	}
 
 	/**
@@ -468,7 +506,10 @@ export default class Document extends Node implements NonElementParentNode, Pare
 	 * @returns A shallow copy of this
 	 */
 	public _copy(document: Document): Document {
-		// Set copy’s encoding, content type, URL, origin, type, and mode, to those of node.
+		// 1. Set copy’s encoding, content type, URL, origin, type, mode, and allow declarative
+		// shadow roots, to those of node.
+		// 2. If node’s custom element registry’s is scoped is true, then set copy’s custom element
+		// registry to node’s custom element registry.
 		// (properties not implemented)
 
 		const context = getContext(document);

@@ -10,9 +10,10 @@ import {
 	getDescendantTextContent,
 	stringReplaceAll,
 	replaceChildren,
+	moveNode,
 } from './util/mutationAlgorithms';
 import { NodeType } from './util/NodeType';
-import { ifNullActAsIfEmptyString } from './util/typeHelpers';
+import { asNullableObject, asObject, ifNullActAsIfEmptyString } from './util/typeHelpers';
 
 /**
  * @public
@@ -65,7 +66,7 @@ export default class DocumentFragment extends Node implements NonElementParentNo
 
 		// 2. Return the result of running locate a namespace for this using prefix.
 
-		// To locate a namespace for a node using prefix, switch on node: DocumentFragment
+		// To locate a namespace for node given prefix, switch on node: DocumentFragment
 		// Return null.
 		return null;
 	}
@@ -92,6 +93,23 @@ export default class DocumentFragment extends Node implements NonElementParentNo
 		replaceChildren(this, nodes);
 	}
 
+	public moveBefore(node: Node, child: Node | null): void {
+		expectArity(arguments, 2);
+		node = asObject(node, Node);
+		child = asNullableObject(child, Node);
+
+		// 1. Let referenceChild be child.
+		let referenceChild = child;
+
+		// 2. If referenceChild is node, then set referenceChild to node’s next sibling.
+		if (referenceChild === node) {
+			referenceChild = node.nextSibling;
+		}
+
+		// 3. Move node into this before referenceChild.
+		moveNode(node, this, referenceChild);
+	}
+
 	/**
 	 * Return a new DocumentFragment node whose node document is current global object’s associated
 	 * Document.
@@ -111,6 +129,8 @@ export default class DocumentFragment extends Node implements NonElementParentNo
 	 * @returns A shallow copy of this
 	 */
 	public _copy(document: Document): DocumentFragment {
+		// Set copy to the result of creating a node that implements the same interfaces as node,
+		// given document.
 		const context = getContext(document);
 		const copy = new context.DocumentFragment();
 		copy.ownerDocument = document;

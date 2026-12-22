@@ -1,7 +1,9 @@
 import MutationRecord from './MutationRecord';
 import NotifySet from './NotifyList';
 import RegisteredObserver from './RegisteredObserver';
+import { removeTransientRegisteredObservers } from './RegisteredObservers';
 import Node from '../Node';
+import { WeakRef } from '../context/WeakRef';
 import { expectArity } from '../util/errorHelpers';
 import { asObject } from '../util/typeHelpers';
 
@@ -43,6 +45,11 @@ export interface MutationObserverInit {
 export type MutationCallback = (records: MutationRecord[], observer: MutationObserver) => void;
 
 /**
+ * The mutation observer counter of the agent, shared by all MutationObserver objects.
+ */
+let mutationObserverCounter = 0;
+
+/**
  * 3.3.1. Interface MutationObserver
  *
  * A MutationObserver object can be used to observe mutations to the tree of nodes.
@@ -58,9 +65,10 @@ export default class MutationObserver {
 	public _callback: MutationCallback;
 
 	/**
-	 * The list of nodes on which this observer is a RegisteredObserver's observer.
+	 * The node list (a list of weak references to nodes) on which this observer is a
+	 * RegisteredObserver's observer.
 	 */
-	public _nodes: Node[] = [];
+	public _nodes: WeakRef<Node>[] = [];
 
 	/**
 	 * The list of MutationRecord objects collected so far.
@@ -68,9 +76,18 @@ export default class MutationObserver {
 	public _recordQueue: MutationRecord[] = [];
 
 	/**
-	 * Tracks transient registered observers created for this observer, to simplify their removal.
+	 * The transient node set (a set of weak references to nodes).
+	 *
+	 * Instead of the nodes, this tracks the transient registered observers created for this
+	 * observer, to simplify their removal. As these are removed the next time mutation observers are
+	 * notified, the nodes are only referenced until then.
 	 */
 	public _transients: RegisteredObserver[] = [];
+
+	/**
+	 * The creation index, which determines the order in which observers are notified.
+	 */
+	public _creationIndex: number;
 
 	/**
 	 * Constructs a MutationObserver object and sets its callback to callback. The callback is
@@ -84,14 +101,15 @@ export default class MutationObserver {
 		expectArity(arguments, 1);
 		callback = asObject(callback, Function);
 
-		// 1. Let mo be a new MutationObserver object whose callback is callback.
+		// The new MutationObserver(callback) constructor steps are:
+		// 1. Set this's callback to callback.
 		this._callback = callback;
 
-		// 2. Append mo to mo's relevant agent's mutation observers.
-		// (for efficiency, this implementation only tracks MutationObserver objects that have
-		// records queued)
+		// 2. Set this's creation index to this's relevant agent's mutation observer counter.
+		this._creationIndex = mutationObserverCounter;
 
-		// 3. Return mo.
+		// 3. Increase this's relevant agent's mutation observer counter by 1.
+		mutationObserverCounter += 1;
 	}
 
 	/**
@@ -156,15 +174,17 @@ export default class MutationObserver {
 			);
 		}
 
-		// 7. For each registered registered of target’s registered observer list, if registered's
-		// observer is this:
-		// 7.1. For each node of this's node list, remove all transient registered
+		// 7. Let registered be the registered observer in target's registered observer list that
+		// is not a transient registered observer and whose observer is this, if any; otherwise
+		// null.
+		// 8. If registered is non-null:
+		// 8.1. For each node of this's transient node set: remove all transient registered
 		// observers whose source is registered from node's registered observer list.
-		// 7.2. Set registered’s options to options.
-		// 8. Otherwise:
-		// 8.1. Append a new registered observer whose observer is this and options is
-		// options to target's registered observer list.
-		// 8.2. Append target to this's node list.
+		// 8.2. Set registered's options to options.
+		// 9. Otherwise:
+		// 9.1. Append a new registered observer whose observer is this and options is options to
+		// target's registered observer list.
+		// 9.2. Append a weak reference to target to this's node list.
 		target._registeredObservers.register(this, options);
 	}
 
@@ -173,12 +193,17 @@ export default class MutationObserver {
 	 * observe() method is used again, observer's callback will not be invoked.
 	 */
 	disconnect() {
-		// 1. For each node of this’s node list, remove any registered observer from
-		// node's registered observer list for which this is the observer.
-		this._nodes.forEach((node) => node._registeredObservers.removeForObserver(this));
+		// 1. For each node of this’s node list: remove any registered observer from node’s
+		// registered observer list for which this is the observer.
+		this._nodes.forEach((ref) => ref.deref()?._registeredObservers.removeForObserver(this));
+
+		// 2. Remove transient registered observers for this.
+		removeTransientRegisteredObservers(this);
+
+		// 3. Empty this's node list.
 		this._nodes.length = 0;
 
-		// 2. Empty this’s record queue.
+		// 4. Empty this’s record queue.
 		this._recordQueue.length = 0;
 	}
 

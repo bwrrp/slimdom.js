@@ -12,6 +12,7 @@ import {
 	CompleteChars,
 	CompleteName,
 	CompletePubidChars,
+	CompleteQName,
 	CompleteWhitespace,
 	EntityReplacementTextInLiteral,
 	parseContent,
@@ -138,14 +139,36 @@ export function matchesCharProduction(value: string): boolean {
 }
 
 /**
- * Returns true if name matches the Name production.
+ * Returns true if name matches the Name production from XML 1.0 (fifth edition).
+ *
+ * The DOM standard uses more lenient rules when validating names passed to methods such as
+ * createElement and setAttribute. Use this function to also check that a name is valid in XML.
+ *
+ * @public
  *
  * @param name - The name to check
  *
  * @returns true if name matches Name, otherwise false
  */
-export function matchesNameProduction(name: string): boolean {
+export function isValidXmlName(name: string): boolean {
 	return CompleteName(name, 0).success;
+}
+
+/**
+ * Returns true if name matches the QName production from Namespaces in XML 1.0.
+ *
+ * The DOM standard uses more lenient rules when validating names passed to methods such as
+ * createElementNS and setAttributeNS. Use this function to also check that a qualified name is
+ * valid in namespace-aware XML.
+ *
+ * @public
+ *
+ * @param name - The name to check
+ *
+ * @returns true if name matches QName, otherwise false
+ */
+export function isValidXmlQName(name: string): boolean {
+	return CompleteQName(name, 0).success;
 }
 
 /**
@@ -611,7 +634,7 @@ function normalizeLineEndings(input: string): string {
 }
 
 function appendParsedNode(parent: Node, child: Node): void {
-	// We can bypass all of the pre-insertion checks as the parser guarantees that we won't try any
+	// We can bypass all of the pre-insert checks as the parser guarantees that we won't try any
 	// invalid combinations of node types here, that there is at most a single doctype and that that
 	// doctype is parsed before any elements. Other constraints, such as not having text at the root
 	// and not having more than one root element, are covered in the parse loop. We can also bypass

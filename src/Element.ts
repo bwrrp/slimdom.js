@@ -4,13 +4,13 @@ import Attr from './Attr';
 import Document from './Document';
 import Node from './Node';
 import { getContext } from './context/Context';
-import { matchesNameProduction } from './dom-parsing/parsingAlgorithms';
 import { serializeFragment } from './dom-parsing/serializationAlgorithms';
 import {
 	appendNodes,
 	getDescendantTextContent,
 	insertNodesAfter,
 	insertNodesBefore,
+	moveNode,
 	prependNodes,
 	removeFromParent,
 	replaceChildren,
@@ -30,12 +30,20 @@ import {
 	throwNotFoundError,
 } from './util/errorHelpers';
 import {
+	isValidAttributeLocalName,
 	validateAndExtract,
 	locateNamespacePrefix,
+	XML_NAMESPACE,
 	XMLNS_NAMESPACE,
 } from './util/namespaceHelpers';
+import { createAttribute } from './util/createNode';
 import { NodeType } from './util/NodeType';
-import { asNullableString, asObject, ifNullActAsIfEmptyString } from './util/typeHelpers';
+import {
+	asNullableObject,
+	asNullableString,
+	asObject,
+	ifNullActAsIfEmptyString,
+} from './util/typeHelpers';
 import {
 	getListOfElementsWithNamespaceAndLocalName,
 	getListOfElementsWithQualifiedName,
@@ -88,7 +96,7 @@ export default class Element
 		}
 
 		// 2. Switch on this:
-		// Element - Return the result of locating a namespace prefix for it using namespace.
+		// Element - Return the result of locating a namespace prefix for this using namespace.
 		return locateNamespacePrefix(this, namespace);
 	}
 
@@ -103,14 +111,24 @@ export default class Element
 
 		// 2. Return the result of running locate a namespace for this using prefix.
 
-		// To locate a namespace for a node using prefix, switch on node: Element
-		// 1. If its namespace is non-null and its namespace prefix is prefix, then return
+		// To locate a namespace for node given prefix, switch on node: Element
+		// 1. If prefix is "xml", then return the XML namespace.
+		if (prefix === 'xml') {
+			return XML_NAMESPACE;
+		}
+
+		// 2. If prefix is "xmlns", then return the XMLNS namespace.
+		if (prefix === 'xmlns') {
+			return XMLNS_NAMESPACE;
+		}
+
+		// 3. If its namespace is non-null and its namespace prefix is prefix, then return
 		// namespace.
 		if (this.namespaceURI !== null && this.prefix === prefix) {
 			return this.namespaceURI;
 		}
 
-		// 2. If it has an attribute whose namespace is the XMLNS namespace, namespace prefix is
+		// 4. If it has an attribute whose namespace is the XMLNS namespace, namespace prefix is
 		// "xmlns", and local name is prefix, or if prefix is null and it has an attribute whose
 		// namespace is the XMLNS namespace, namespace prefix is null, and local name is "xmlns",
 		// then return its value if it is not the empty string, and null otherwise.
@@ -130,13 +148,13 @@ export default class Element
 			return ns !== '' ? ns : null;
 		}
 
-		// 3. If its parent element is null, then return null.
+		// 5. If its parent element is null, then return null.
 		const parentElement = this.parentElement;
 		if (parentElement === null) {
 			return null;
 		}
 
-		// 4. Return the result of running locate a namespace on its parent element using prefix.
+		// 6. Return the result of running locate a namespace on its parent element using prefix.
 		return parentElement.lookupNamespaceURI(prefix);
 	}
 
@@ -178,6 +196,23 @@ export default class Element
 
 	public replaceChildren(...nodes: (Node | string)[]): void {
 		replaceChildren(this, nodes);
+	}
+
+	public moveBefore(node: Node, child: Node | null): void {
+		expectArity(arguments, 2);
+		node = asObject(node, Node);
+		child = asNullableObject(child, Node);
+
+		// 1. Let referenceChild be child.
+		let referenceChild = child;
+
+		// 2. If referenceChild is node, then set referenceChild to node’s next sibling.
+		if (referenceChild === node) {
+			referenceChild = node.nextSibling;
+		}
+
+		// 3. Move node into this before referenceChild.
+		moveNode(node, this, referenceChild);
 	}
 
 	// NonDocumentTypeChildNode
@@ -291,33 +326,47 @@ export default class Element
 		qualifiedName = String(qualifiedName);
 		value = String(value);
 
-		// 1. If qualifiedName does not match the Name production in XML, then throw an
+		// 1. If qualifiedName is not a valid attribute local name, then throw an
 		// InvalidCharacterError.
-		if (!matchesNameProduction(qualifiedName)) {
-			throwInvalidCharacterError('The qualified name does not match the Name production');
+		// Note: Despite the parameter naming, qualifiedName is only used as a qualified name if an
+		// attribute already exists with that qualified name. Otherwise, it is used as the local name
+		// of the new attribute. We only need to validate it for the latter case.
+		if (!isValidAttributeLocalName(qualifiedName)) {
+			throwInvalidCharacterError('The qualified name is not a valid attribute local name');
 		}
 
 		// 2. If this is in the HTML namespace and its node document is an HTML
 		// document, then set qualifiedName to qualifiedName in ASCII lowercase.
 		// (html documents not implemented)
 
-		// 3. Let attribute be the first attribute in this’s attribute list whose
-		// qualified name is qualifiedName, and null otherwise.
+		// 3. Let attribute be the first attribute in this's attribute list whose qualified name is
+		// qualifiedName, and null otherwise.
 		const attribute = getAttributeByName(qualifiedName, this);
 
-		// 4. If attribute is null, create an attribute whose local name is qualifiedName, value is
-		// value, and node document is this’s node document, then append this attribute to
-		// this, and then return.
-		if (attribute === null) {
-			const context = getContext(this);
-			const attribute = new context.Attr(null, null, qualifiedName, value, this);
-			attribute.ownerDocument = this.ownerDocument;
-			appendAttribute(attribute, this);
+		// 4. Let verifiedValue be the result of running these steps:
+		// 4.1. If attribute is null, then return the result of calling get trusted type compliant
+		// attribute value with qualifiedName, null, this, and value.
+		// 4.2. Return the result of calling get trusted type compliant attribute value with
+		// attribute's local name, attribute's namespace, this, and value.
+		// (trusted types not implemented, so verifiedValue is value)
+
+		// 5. Set attribute to the first attribute in this's attribute list whose qualified name is
+		// qualifiedName, and null otherwise.
+		// (not necessary, as the attribute list can only change here if trusted types callbacks
+		// modify it)
+
+		// 6. If attribute is non-null, then change attribute to verifiedValue and return.
+		if (attribute !== null) {
+			changeAttribute(attribute, value);
 			return;
 		}
 
-		// 5. Change attribute to value.
-		changeAttribute(attribute, value);
+		// 7. Set attribute to the result of creating an attribute given this’s node document,
+		// qualifiedName, null, null, and verifiedValue.
+		const newAttribute = createAttribute(this.ownerDocument!, qualifiedName, null, null, value);
+
+		// 8. Append attribute to this.
+		appendAttribute(newAttribute, this);
 	}
 
 	/**
@@ -333,16 +382,20 @@ export default class Element
 		qualifiedName = String(qualifiedName);
 		value = String(value);
 
-		// 1. Let namespace, prefix, and localName be the result of passing namespace and
-		// qualifiedName to validate and extract.
+		// 1. Let (namespace, prefix, localName) be the result of validating and extracting
+		// namespace and qualifiedName given "attribute".
 		const {
 			namespace: validatedNamespace,
 			prefix,
 			localName,
-		} = validateAndExtract(namespace, qualifiedName);
+		} = validateAndExtract(namespace, qualifiedName, 'attribute');
 
-		// 2. Set an attribute value for this using localName, value, and also prefix
-		// and namespace.
+		// 2. Let verifiedValue be the result of calling get trusted type compliant attribute value
+		// with localName, namespace, this, and value.
+		// (trusted types not implemented, so verifiedValue is value)
+
+		// 3. Set an attribute value for this using localName, verifiedValue, prefix, and
+		// namespace.
 		setAttributeValue(this, localName, value, prefix, validatedNamespace);
 	}
 
@@ -383,10 +436,12 @@ export default class Element
 	 * @param force         - If true, adds the attribute, if false removes it
 	 */
 	public toggleAttribute(qualifiedName: string, force?: boolean): boolean {
-		// 1. If qualifiedName does not match the Name production in XML, then throw an
+		// 1. If qualifiedName is not a valid attribute local name, then throw an
 		// "InvalidCharacterError" DOMException.
-		if (!matchesNameProduction(qualifiedName)) {
-			throwInvalidCharacterError('The qualified name does not match the Name production');
+		// Note: See the discussion above about why we validate it as a local name, instead of a
+		// qualified name.
+		if (!isValidAttributeLocalName(qualifiedName)) {
+			throwInvalidCharacterError('The qualified name is not a valid attribute local name');
 		}
 
 		// 2. If this is in the HTML namespace and its node document is an HTML
@@ -397,17 +452,13 @@ export default class Element
 		// qualified name is qualifiedName, and null otherwise.
 		const attribute = getAttributeByName(qualifiedName, this);
 
-		// 4. If attribute is null, then:
+		// 4. If attribute is null:
 		if (attribute === null) {
 			// 4.1. If force is not given or is true,
 			if (force === undefined || force === true) {
-				// ...create an attribute whose local name is qualifiedName, value is the empty
-				// string, and node document is this’s node document,
-				const context = getContext(this);
-				const attribute = new context.Attr(null, null, qualifiedName, '', this);
-				attribute.ownerDocument = this.ownerDocument;
-				// ...then append this attribute to this,
-				appendAttribute(attribute, this);
+				// ...then append the result of creating an attribute given this’s node document
+				// and qualifiedName to this,
+				appendAttribute(createAttribute(this.ownerDocument!, qualifiedName), this);
 				// ...and then return true.
 				return true;
 			}
@@ -416,7 +467,7 @@ export default class Element
 			return false;
 		}
 
-		// 5. Otherwise, if force is not given or is false,
+		// 5. If force is not given or is false,
 		if (force === undefined || force === false) {
 			// ...remove an attribute given qualifiedName and this,
 			removeAttributeByName(qualifiedName, this);
@@ -584,17 +635,23 @@ export default class Element
 	 * @returns A shallow copy of the node
 	 */
 	public _copy(document: Document): Element {
-		// 2.1. Let copy be the result of creating an element, given document, node’s local name,
-		// node’s namespace, node’s namespace prefix, and the value of node’s is attribute if
-		// present (or null if not). The synchronous custom elements flag should be unset.
+		// 2.1. Let registry be node’s custom element registry.
+		// 2.2. If registry is null, then set registry to fallbackRegistry.
+		// 2.3. If registry is a global custom element registry, then set registry to document’s
+		// custom element registry’s effective global custom element registry.
+		// (custom elements not implemented)
+
+		// 2.4. Set copy to the result of creating an element, given document, node’s local name,
+		// node’s namespace, node’s namespace prefix, node’s is value, false, and registry.
 		const copyElement = createElement(document, this.localName, this.namespaceURI, this.prefix);
 
-		// 2.2. For each attribute in node’s attribute list:
+		// 2.5. For each attribute of node’s attribute list:
 		for (const attr of this.attributes) {
-			// 2.2.1. Let copyAttribute be a clone of attribute.
+			// 2.5.1. Let copyAttribute be the result of cloning a single node given attribute,
+			// document, and null.
 			const copyAttribute = attr._copy(document);
 
-			// 2.2.2. Append copyAttribute to copy.
+			// 2.5.2. Append copyAttribute to copy.
 			copyElement.setAttributeNode(copyAttribute);
 		}
 
@@ -625,8 +682,43 @@ export default class Element
 }
 
 /**
- * To create an element, given a document, localName, namespace, and optional prefix, is, and
- * synchronous custom elements flag, run these steps:
+ * To create an element internal given document (a document), interface (an interface), localName (a
+ * string), namespace (a string or null), prefix (a string or null), state (a string), is (a string
+ * or null), and registry (null or a CustomElementRegistry object):
+ *
+ * @param document  - The node document for the new element
+ * @param localName - The local name for the new element
+ * @param namespace - The namespace URI for the new element, or null for the null namespace
+ * @param prefix    - The prefix for the new element, or null for no prefix
+ *
+ * @returns The new element
+ */
+function createElementInternal(
+	document: Document,
+	localName: string,
+	namespace: string | null,
+	prefix: string | null
+): Element {
+	// 1. Let element be the result of creating a node that implements interface, given document.
+	// 2. Set element’s namespace to namespace, namespace prefix to prefix, local name to
+	// localName, custom element registry to registry, custom element state to state, custom
+	// element definition to null, and is value to is.
+	// (custom elements not implemented, so registry, state, definition and is value are omitted)
+	const context = getContext(document);
+	const element = new context.Element(namespace, prefix, localName);
+	element.ownerDocument = document;
+
+	// 3. Assert: element’s attribute list is empty.
+
+	// 4. Return element.
+	return element;
+}
+
+/**
+ * To create an element, given document (a document), localName (a string), namespace (a string or
+ * null), prefix (a string or null) with default null, is (a string or null) with default null,
+ * synchronousCustomElements (a boolean) with default false, and registry ("default", null, or a
+ * CustomElementRegistry object) with default "default":
  *
  * @param document  - The node document for the new element
  * @param localName - The local name for the new element
@@ -641,86 +733,87 @@ export function createElement(
 	namespace: string | null,
 	prefix: string | null = null
 ): Element {
-	// 1. If prefix was not given, let prefix be null.
-	// (handled by default)
-
-	// 2. If is was not given, let is be null.
-	// (custom elements not implemented)
-
-	// 3. Let result be null.
+	// 1. Let result be null.
 	let result = null;
 
-	// 4. Let definition be the result of looking up a custom element definition given document,
+	// 2. If registry is "default", then set registry to the result of looking up a custom element
+	// registry given document.
+	// (custom elements not implemented)
+
+	// 3. Let definition be the result of looking up a custom element definition given registry,
 	// namespace, localName, and is.
 	// (custom elements not implemented)
 
-	// 5. If definition is non-null, and definition’s name is not equal to its local name (i.e.,
-	// definition represents a customized built-in element), then:
-	// 5.1. Let interface be the element interface for localName and the HTML namespace.
-	// 5.2. Set result to a new element that implements interface, with no attributes, namespace set
-	// to the HTML namespace, namespace prefix set to prefix, local name set to localName, custom
-	// element state set to "undefined", custom element definition set to null, is value set to is,
-	// and node document set to document.
-	// 5.3. If the synchronous custom elements flag is set, then run this step while catching any
-	// exceptions:
-	// 5.3.1. Upgrade element using definition.
-	// 5.3.catch. If this step threw an exception, then:
-	// 5.3.catch.1. Report the exception.
-	// 5.3.catch.2. Set result's custom element state to "failed".
-	// 5.4. Otherwise, enqueue a custom element upgrade reaction given result and definition.
+	// 4. If definition is non-null, and definition’s name is not equal to its local name (i.e.,
+	// definition represents a customized built-in element):
+	// 4.1. Let interface be the element interface for localName and the HTML namespace.
+	// 4.2. Set result to the result of creating an element internal given document, interface,
+	// localName, the HTML namespace, prefix, "undefined", is, and registry.
+	// 4.3. If synchronousCustomElements is true, then run this step while catching any exceptions:
+	// 4.3.1. Upgrade result using definition.
+	// 4.3.catch. If this step threw an exception exception:
+	// 4.3.catch.1. Report exception for definition’s constructor’s corresponding JavaScript
+	// object’s associated realm’s global object.
+	// 4.3.catch.2. Set result’s custom element state to "failed".
+	// 4.4. Otherwise, enqueue a custom element upgrade reaction given result and definition.
 	// (custom elements not implemented)
 
-	// 6. Otherwise, if definition is non-null, then:
-	// 6.1. If the synchronous custom elements flag is set, then run these steps while catching any
-	// exceptions:
-	// 6.1.1. Let C be definition’s constructor.
-	// 6.1.2. Set result to the result of constructing C, with no arguments.
-	// 6.1.3. Assert: result’s custom element state and custom element definition are initialized.
-	// 6.1.4. Assert: result’s namespace is the HTML namespace.
+	// 5. Otherwise, if definition is non-null:
+	// 5.1. If synchronousCustomElements is true:
+	// 5.1.1. Let C be definition’s constructor.
+	// 5.1.2. Let previousRegistry be the surrounding agent’s active custom element constructor
+	// map[C] with default null.
+	// 5.1.3. Set the surrounding agent’s active custom element constructor map[C] to registry.
+	// 5.1.4. Run these steps while catching any exceptions:
+	// 5.1.4.1. Set result to the result of constructing C, with no arguments.
+	// 5.1.4.2. Assert: one of the following is true:
+	// - result’s custom element state is "custom" and its custom element definition is non-null;
+	// - result’s custom element state is "precustomized"; or
+	// - result’s custom element state is neither "custom" nor "precustomized" and its custom
+	//   element definition is null.
+	// 5.1.4.3. Assert: result’s namespace is the HTML namespace.
 	// IDL enforces that result is an HTMLElement object, which all use the HTML namespace.
-	// 6.1.5. If result’s attribute list is not empty, then throw a NotSupportedError.
-	// 6.1.6. If result has children, then throw a NotSupportedError.
-	// 6.1.7. If result’s parent is non-null, then throw a NotSupportedError.
-	// 6.1.8. If result’s node document is not document, then throw a NotSupportedError.
-	// 6.1.9. If result’s local name is not equal to localName, then throw a NotSupportedError.
-	// 6.1.10. Set result’s namespace prefix to prefix.
-	// 6.1.11. Set result’s is value to null.
-	// If any of these steps threw an exception, then:
-	// 6.1.catch.1. Report the exception.
-	// 6.1.catch.2. Set result to a new element that implements the HTMLUnknownElement interface,
-	// with no attributes, namespace set to the HTML namespace, namespace prefix set to prefix,
-	// local name set to localName, custom element state set to "failed", custom element definition
-	// set to null, is value set to null, and node document set to document.
-	// 6.2. Otherwise:
-	// 6.2.1. Set result to a new element that implements the HTMLElement interface, with no
-	// attributes, namespace set to the HTML namespace, namespace prefix set to prefix, local name
-	// set to localName, custom element state set to "undefined", custom element definition set to
-	// null, is value set to null, and node document set to document.
-	// 6.2.2. Enqueue a custom element upgrade reaction given result and definition.
+	// 5.1.4.4. If result’s attribute list is not empty, then throw a NotSupportedError.
+	// 5.1.4.5. If result has children, then throw a NotSupportedError.
+	// 5.1.4.6. If result’s parent is non-null, then throw a NotSupportedError.
+	// 5.1.4.7. If result’s node document is not document, then throw a NotSupportedError.
+	// 5.1.4.8. If result’s local name is not equal to localName, then throw a NotSupportedError.
+	// 5.1.4.9. Set result’s namespace prefix to prefix.
+	// 5.1.4.10. Set result’s is value to null.
+	// 5.1.4.11. Set result’s custom element registry to registry.
+	// 5.1.4.catch. If any of these steps threw an exception exception:
+	// 5.1.4.catch.1. Report exception for definition’s constructor’s corresponding JavaScript
+	// object’s associated realm’s global object.
+	// 5.1.4.catch.2. Set result to the result of creating an element internal given document,
+	// HTMLUnknownElement, localName, the HTML namespace, prefix, "failed", null, and registry.
+	// 5.1.5. If previousRegistry is null, then remove the surrounding agent’s active custom element
+	// constructor map[C].
+	// 5.1.6. Otherwise, set the surrounding agent’s active custom element constructor map[C] to
+	// previousRegistry.
+	// 5.2. Otherwise:
+	// 5.2.1. Set result to the result of creating an element internal given document,
+	// HTMLElement, localName, the HTML namespace, prefix, "undefined", null, and registry.
+	// 5.2.2. Enqueue a custom element upgrade reaction given result and definition.
 	// (custom elements not implemented)
 
-	// 7. Otherwise:
-	// 7.1. Let interface be the element interface for localName and namespace.
+	// 6. Otherwise:
+	// 6.1. Let interface be the element interface for localName and namespace.
 	// (interfaces other than Element not implemented)
 
-	// 7.2. Set result to a new element that implements interface, with no attributes, namespace set
-	// to namespace, namespace prefix set to prefix, local name set to localName, custom element
-	// state set to "uncustomized", custom element definition set to null, is value set to is, and
-	// node document set to document.
-	const context = getContext(document);
-	result = new context.Element(namespace, prefix, localName);
-	result.ownerDocument = document;
+	// 6.2. Set result to the result of creating an element internal given document, interface,
+	// localName, namespace, prefix, "uncustomized", is, and registry.
+	result = createElementInternal(document, localName, namespace, prefix);
 
-	// If namespace is the HTML namespace, and either localName is a valid custom element name or is
-	// is non-null, then set result’s custom element state to "undefined".
+	// 6.3. If namespace is the HTML namespace, and either localName is a valid custom element name
+	// or is is non-null, then set result’s custom element state to "undefined".
 	// (custom elements not implemented)
 
-	// Return result.
+	// 7. Return result.
 	return result;
 }
 
 /**
- * To get an attribute by name given a qualifiedName and element element, run these steps:
+ * To get an attribute by name given qualifiedName (a string) and element (an element):
  *
  * @param qualifiedName - The qualified name of the attribute to get
  * @param element       - The element to get the attribute on
@@ -738,8 +831,8 @@ function getAttributeByName(qualifiedName: string, element: Element): Attr | nul
 }
 
 /**
- * To get an attribute by namespace and local name given a namespace, localName, and element
- * element, run these steps:
+ * To get an attribute by namespace and local name given namespace (null or a string), localName (a
+ * string), and element (an element):
  *
  * @param namespace - Namespace for the attribute
  * @param localName - Local name for the attribute
@@ -767,7 +860,7 @@ function getAttributeByNamespaceAndLocalName(
 }
 
 /**
- * To set an attribute given an attr and element, run these steps:
+ * To set an attribute given attr (an attribute) and element (an element):
  *
  * @param attr    - The new attribute to set
  * @param element - The element to set attr on
@@ -776,35 +869,42 @@ function getAttributeByNamespaceAndLocalName(
  *         attribute
  */
 function setAttribute(attr: Attr, element: Element): Attr | null {
-	// 1. If attr’s element is neither null nor element, throw an InUseAttributeError.
+	// 1. Let verifiedValue be the result of calling get trusted type compliant attribute value
+	// with attr’s local name, attr’s namespace, element, and attr’s value.
+	// (trusted types not implemented, so verifiedValue is attr’s value)
+
+	// 2. If attr’s element is neither null nor element, throw an InUseAttributeError.
 	if (attr.ownerElement !== null && attr.ownerElement !== element) {
 		throwInUseAttributeError('attribute is in use by another element');
 	}
 
-	// 2. Let oldAttr be the result of getting an attribute given attr’s namespace, attr’s local
+	// 3. Let oldAttr be the result of getting an attribute given attr’s namespace, attr’s local
 	// name, and element.
 	const oldAttr = getAttributeByNamespaceAndLocalName(attr.namespaceURI, attr.localName, element);
 
-	// 3. If oldAttr is attr, return attr.
+	// 4. If oldAttr is attr, return attr.
 	if (oldAttr === attr) {
 		return attr;
 	}
 
-	// 4. If oldAttr is non-null, then replace oldAttr with attr.
+	// 5. Set attr’s value to verifiedValue.
+	// (trusted types not implemented, so verifiedValue is already attr’s value)
+
+	// 6. If oldAttr is non-null, then replace oldAttr with attr.
 	if (oldAttr !== null) {
 		replaceAttribute(oldAttr, attr);
 	} else {
-		// 5. Otherwise, append attr to element.
+		// 7. Otherwise, append attr to element.
 		appendAttribute(attr, element);
 	}
 
-	// 6. Return oldAttr.
+	// 8. Return oldAttr.
 	return oldAttr;
 }
 
 /**
- * To set an attribute value for an element element using a localName and value, and an optional
- * prefix, and namespace, run these steps:
+ * To set an attribute value given element (an element), localName (a string), value (a string),
+ * prefix (null or a string) with default null, and namespace (null or a string) with default null:
  *
  * @param element   - Element to set the attribute value on
  * @param localName - Local name of the attribute
@@ -819,31 +919,26 @@ function setAttributeValue(
 	prefix: string | null,
 	namespace: string | null
 ): void {
-	// 1. If prefix is not given, set it to null.
-	// 2. If namespace is not given, set it to null.
-	// (handled by default values)
-
-	// 3. Let attribute be the result of getting an attribute given namespace, localName, and
+	// 1. Let attribute be the result of getting an attribute given namespace, localName, and
 	// element.
 	const attribute = getAttributeByNamespaceAndLocalName(namespace, localName, element);
 
-	// 4. If attribute is null, create an attribute whose namespace is namespace, namespace prefix
-	// is prefix, local name is localName, value is value, and node document is element’s node
-	// document, then append this attribute to element, and then return.
+	// 2. If attribute is null, then append the result of creating an attribute given element’s
+	// node document, localName, namespace, prefix, and value to element, and then return.
 	if (attribute === null) {
-		const context = getContext(element);
-		const attribute = new context.Attr(namespace, prefix, localName, value, element);
-		attribute.ownerDocument = element.ownerDocument;
-		appendAttribute(attribute, element);
+		appendAttribute(
+			createAttribute(element.ownerDocument!, localName, namespace, prefix, value),
+			element
+		);
 		return;
 	}
 
-	// 5. Change attribute to value.
+	// 3. Change attribute to value.
 	changeAttribute(attribute, value);
 }
 
 /**
- * To remove an attribute by name given a qualifiedName and element element, run these steps:
+ * To remove an attribute by name given qualifiedName (a string) and element (an element):
  *
  * @param qualifiedName - Qualified name of the attribute
  * @param element       - The element to remove the attribute from
@@ -864,8 +959,8 @@ function removeAttributeByName(qualifiedName: string, element: Element): Attr | 
 }
 
 /**
- * To remove an attribute by namespace and local name given a namespace, localName, and element
- * element, run these steps:
+ * To remove an attribute by namespace and local name given namespace (null or a string), localName
+ * (a string), and element (an element):
  *
  * @param namespace - The namespace of the attribute
  * @param localName - The local name of the attribute

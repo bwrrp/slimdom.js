@@ -7,7 +7,7 @@ Fast, tiny, standards-compliant XML DOM implementation for node and the browser.
 
 This is a (partial) implementation of the following specifications:
 
--   [DOM living standard][domstandard], as last updated 19 December 2021
+-   [DOM living standard][domstandard], as last updated 21 December 2026
 -   [DOM Parsing and Serialization W3C Editor's Draft][domparsing], as last updated 2 May 2021
 -   [Extensible Markup Language (XML) 1.0 (Fifth Edition)][xmlstandard]
 -   [Namespaces in XML 1.0 (Third Edition)][xml-names]
@@ -15,6 +15,7 @@ This is a (partial) implementation of the following specifications:
 See the 'Features and Limitations' section below for details on what's included and what's not.
 
 [domstandard]: https://dom.spec.whatwg.org/
+[trusted-types]: https://w3c.github.io/trusted-types/dist/spec/
 [domparsing]: https://w3c.github.io/DOM-Parsing/
 [xmlstandard]: https://www.w3.org/TR/xml/
 [xml-names]: https://www.w3.org/TR/xml-names/
@@ -75,7 +76,7 @@ This library is aimed at providing a lightweight and consistent experience for d
 
 Do not rely on the behavior or presence of any methods and properties not specified in the DOM standard. For example, do not use JavaScript array methods exposed on properties that should expose a NodeList and do not use Element as a constructor. This behavior is _not_ considered public API and may change without warning in a future release.
 
-This library implements the changes from [whatwg/dom#819][dom-adopt-pr], as the DOM specification as currently described has known bugs around adoption. It also deviates from the [DOM serialization algorithms][domparsing] that deal with assigning and resolving conflicts in namespace prefixes, as the specification has a number of bugs that currently remain unaddressed.
+This library deviates from the DOM specification to work around [whatwg/dom#1537][dom-adopt-bug], a known bug around adoption when inserting a node that is already a child of the same parent. It also deviates from the [DOM serialization algorithms][domparsing] that deal with assigning and resolving conflicts in namespace prefixes, as the specification has a number of bugs that currently remain unaddressed.
 
 As serializing XML using the `XMLSerializer` does not enforce well-formedness, you may instead want to use the `serializeToWellFormedString` function which does perform such checks.
 
@@ -103,6 +104,10 @@ This library does not implement HTML parsing, which means no `insertAdjacentHTML
 
 To guard against [entity expansion attacks][billion-laughs], the parser by default limits how much entity expansion is allowed to increase the document size. To avoid blocking legitimate uses of entity expansion, this limit is only enforced after a certain output size threshold is reached. You can adjust these values by setting the `entityExpansionMaxAmplification` and `entityExpansionThreshold` options when calling `parseXmlDocument`. Please [open an issue][new-issue] if you ever need to increase these values for a non-attack input.
 
+### Name validation
+
+On 9 June 2025, the WHATWG DOM specification was updated to relax the previous requirement that all names must be valid XML names. This library implements this relaxation, which means that names passed to DOM methods (except for processing instruction targets) now follow the relaxed rules. Parsing documents and `serializeToWellFormedString` still follow the XML specification rules. If you want to validate names passed to DOM methods according to the XML rules, use the `isValidXmlName` and `isValidXmlQName` functions before calling the DOM methods.
+
 ### CSS Selectors and XPath
 
 This library does not implement CSS selectors, which means no `querySelector` / `querySelectorAll` on `ParentNode` and no `closest` / `matches` / `webkitMatchesSelector` on `Element`. This library also does not implement XPath, which means no `XPathResult` / `XPathExpression` / `XPathEvaluator` interfaces and no `createExpression` / `createNSResolver` / `evaluate` on `Document`.
@@ -119,9 +124,11 @@ This implementation offers no special treatment of HTML documents, which means t
 
 This library does not currently implement events, including the `Event` / `EventTarget` interfaces. It also currently does not contain an implementation of `AbortController` / `AbortSignal`. As these may have wider applications than browser-specific use cases, please file an issue if you have a use for these in your application and would like support for them to be added.
 
-There is currently no support for shadow DOM, so no `Slottable` / `ShadowRoot` interfaces and no `slot` / `attachShadow` / `shadowRoot` on `Element`. Slimdom also does not support the APIs for custom elements using the `is` option on `createElement` / `createElementNS`.
+There is currently no support for shadow DOM, so no `Slottable` / `ShadowRoot` interfaces and no `slot` / `attachShadow` / `shadowRoot` on `Element`. Slimdom also does not support the APIs for custom elements using the `is` option on `createElement` / `createElementNS`, nor the `customElementRegistry` options and properties.
 
 This library has no notion of URLs (`baseURI` on `Node`, and `URL` / `documentURI` on `Document`), nor of encodings (`characterSet` / `charset` / `inputEncoding` on `Document`). This library only deals with JavaScript strings, not raw byte streams.
+
+This library does not implement [Trusted Types][trusted-types], so attribute values are always set as given, and `setAttribute` / `setAttributeNS` only accept string values.
 
 This library omits properties and methods that exist mainly for web compatibility reasons (`insertAdjacentElement` / `insertAdjacentText` on `Element`, `hasFeature` on `DOMImplementation`, `specified` on `Attr`, the `XSLTProcessor` interface). This also includes all interfaces and interface members listed as historical / removed in the [DOM living standard][domstandard].
 
@@ -132,9 +139,10 @@ The following features are missing simply because I have not yet had, or heard o
 -   Iteration helpers (`NodeIterator` / `TreeWalker` / `NodeFilter`, and the `createNodeIterator` / `createTreeWalker` methods on `Document`).
 -   `attributeFilter` for mutation observers.
 -   `isConnected` / `getRootNode` / `isEqualNode` / `isSameNode` on `Node`
+-   Attributes on `ProcessingInstruction` (`hasAttributes` / `getAttributeNames` / `getAttribute` / `setAttribute` / `removeAttribute` / `toggleAttribute` / `hasAttribute`), which expose pseudo-attributes parsed from the data.
 
 [billion-laughs]: https://en.wikipedia.org/wiki/Billion_laughs_attack
-[dom-adopt-pr]: https://github.com/whatwg/dom/pull/819
+[dom-adopt-bug]: https://github.com/whatwg/dom/issues/1537
 [dom-treeadapter]: https://github.com/RReverser/dom-treeadapter
 [fontoxpath]: https://github.com/FontoXML/fontoxpath/
 [jsdom]: https://github.com/jsdom/jsdom

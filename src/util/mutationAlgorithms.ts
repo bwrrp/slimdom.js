@@ -1,16 +1,27 @@
 import { getContext } from '../context/Context';
 import queueMutationRecord from '../mutation-observer/queueMutationRecord';
+import { addTransientRegisteredObservers } from '../mutation-observer/RegisteredObservers';
 import { throwHierarchyRequestError, throwNotFoundError } from './errorHelpers';
-import { NodeType, isNodeOfType, isTextNode, isDocumentFragment } from './NodeType';
+import {
+	NodeType,
+	isNodeOfType,
+	isTextNode,
+	isDocumentFragment,
+	isElement,
+	isCharacterDataNode,
+	isDocument,
+	isDocumentType,
+} from './NodeType';
 import {
 	getNodeDocument,
 	getNodeIndex,
 	forEachInclusiveDescendant,
 	determineLengthOfNode,
+	getRootOfNode,
 } from './treeHelpers';
 import { insertIntoChildren, removeFromChildren } from './treeMutations';
+import { createDocumentFragment, createTextNode } from './createNode';
 import Document from '../Document';
-import DocumentFragment from '../DocumentFragment';
 import Element from '../Element';
 import { ParentNode, ChildNode } from '../mixins';
 import Node from '../Node';
@@ -20,10 +31,21 @@ import Text from '../Text';
 // 3.2.3. Mutation algorithms
 
 /**
- * To ensure pre-insertion validity of a node into a parent before a child, run these steps:
+ * To ensure pre-insert validity given node (a node), parent (a node), child (null or a node), and
+ * childrenToExclude (a list of nodes):
+ *
+ * @param node              - Node to check
+ * @param parent            - Parent to insert under
+ * @param child             - Child to insert before, or null to insert at the end of parent
+ * @param childrenToExclude - Children of parent to disregard, as the caller removes them
  */
-function ensurePreInsertionValidity(node: Node, parent: Node, child: Node | null): void {
-	// 1. If parent is not a Document, DocumentFragment, or Element node, throw a
+function ensurePreInsertValidity(
+	node: Node,
+	parent: Node,
+	child: Node | null,
+	childrenToExclude: Node[]
+): void {
+	// 1. If parent is not a Document, DocumentFragment, or Element node, then throw a
 	// HierarchyRequestError.
 	if (
 		!isNodeOfType(
@@ -36,7 +58,8 @@ function ensurePreInsertionValidity(node: Node, parent: Node, child: Node | null
 		throwHierarchyRequestError('parent must be a Document, DocumentFragment or Element node');
 	}
 
-	// 2. If node is a host-including inclusive ancestor of parent, throw a HierarchyRequestError.
+	// 2. If node is a host-including inclusive ancestor of parent, then throw a
+	// HierarchyRequestError.
 	if (node.contains(parent)) {
 		throwHierarchyRequestError('node must not be an inclusive ancestor of parent');
 	}
@@ -46,19 +69,13 @@ function ensurePreInsertionValidity(node: Node, parent: Node, child: Node | null
 		throwNotFoundError('child is not a child of parent');
 	}
 
-	// 4. If node is not a DocumentFragment, DocumentType, Element, Text, ProcessingInstruction, or
-	// Comment node, throw a HierarchyRequestError.
+	// 4. If node is not a DocumentFragment, DocumentType, Element, or CharacterData node, then
+	// throw a HierarchyRequestError.
 	if (
-		!isNodeOfType(
-			node,
-			NodeType.DOCUMENT_FRAGMENT_NODE,
-			NodeType.DOCUMENT_TYPE_NODE,
-			NodeType.ELEMENT_NODE,
-			NodeType.TEXT_NODE,
-			NodeType.CDATA_SECTION_NODE,
-			NodeType.PROCESSING_INSTRUCTION_NODE,
-			NodeType.COMMENT_NODE
-		)
+		!isDocumentFragment(node) &&
+		!isDocumentType(node) &&
+		!isElement(node) &&
+		!isCharacterDataNode(node)
 	) {
 		throwHierarchyRequestError(
 			'node must be a DocumentFragment, DocumentType, Element, Text, ProcessingInstruction ' +
@@ -66,97 +83,89 @@ function ensurePreInsertionValidity(node: Node, parent: Node, child: Node | null
 		);
 	}
 
-	// 5. If either node is a Text node and parent is a document, or node is a doctype and parent is
-	// not a document, throw a HierarchyRequestError.
-	if (isNodeOfType(node, NodeType.TEXT_NODE) && isNodeOfType(parent, NodeType.DOCUMENT_NODE)) {
+	// 5. If parent is not a document:
+	if (!isDocument(parent)) {
+		// 5.1. If node is a doctype, then throw a HierarchyRequestError.
+		if (isDocumentType(node)) {
+			throwHierarchyRequestError('can only insert a DocumentType node under a Document');
+		}
+
+		// 5.2. Return.
+		return;
+	}
+
+	// 6. If node is a Text node, then throw a HierarchyRequestError.
+	if (isTextNode(node)) {
 		throwHierarchyRequestError('can not insert a Text node under a Document');
 	}
-	if (
-		isNodeOfType(node, NodeType.DOCUMENT_TYPE_NODE) &&
-		!isNodeOfType(parent, NodeType.DOCUMENT_NODE)
-	) {
-		throwHierarchyRequestError('can only insert a DocumentType node under a Document');
+
+	// 7. If node is a CharacterData node, then return.
+	if (isCharacterDataNode(node)) {
+		return;
 	}
 
-	// 6. If parent is a document, and any of the statements below, switched on node, are true,
-	// throw a HierarchyRequestError.
-	if (isNodeOfType(parent, NodeType.DOCUMENT_NODE)) {
-		const parentDocument = parent as Document;
-		switch (node.nodeType) {
-			// DocumentFragment node
-			case NodeType.DOCUMENT_FRAGMENT_NODE:
-				// If node has more than one element child or has a Text node child.
-				const fragment = node as DocumentFragment;
-				if (fragment.firstElementChild !== fragment.lastElementChild) {
-					throwHierarchyRequestError(
-						'can not insert more than one element under a Document'
-					);
-				}
-				if (
-					Array.from(fragment.childNodes).some((child) =>
-						isNodeOfType(child, NodeType.TEXT_NODE)
-					)
-				) {
-					throwHierarchyRequestError('can not insert a Text node under a Document');
-				}
-				// Otherwise, if node has one element child and either parent has an element child,
-				// child is a doctype, or child is non-null and a doctype is following child.
-				if (
-					fragment.firstElementChild &&
-					(parentDocument.documentElement ||
-						(child && isNodeOfType(child, NodeType.DOCUMENT_TYPE_NODE)) ||
-						(child &&
-							parentDocument.doctype &&
-							getNodeIndex(child) < getNodeIndex(parentDocument.doctype)))
-				) {
-					throwHierarchyRequestError(
-						'Document should contain at most one doctype, followed by at most one ' +
-							'element'
-					);
-				}
-				break;
-
-			// element
-			case NodeType.ELEMENT_NODE:
-				// parent has an element child, child is a doctype, or child is non-null and a
-				// doctype is following child.
-				if (
-					parentDocument.documentElement ||
-					(child && isNodeOfType(child, NodeType.DOCUMENT_TYPE_NODE)) ||
-					(child &&
-						parentDocument.doctype &&
-						getNodeIndex(child) < getNodeIndex(parentDocument.doctype))
-				) {
-					throwHierarchyRequestError(
-						'Document should contain at most one doctype, followed by at most one ' +
-							'element'
-					);
-				}
-				break;
-
-			// doctype
-			case NodeType.DOCUMENT_TYPE_NODE:
-				// parent has a doctype child, child is non-null and an element is preceding child,
-				// or child is null and parent has an element child.
-				if (
-					parentDocument.doctype ||
-					(child &&
-						parentDocument.documentElement &&
-						getNodeIndex(parentDocument.documentElement) < getNodeIndex(child)) ||
-					(!child && parentDocument.documentElement)
-				) {
-					throwHierarchyRequestError(
-						'Document should contain at most one doctype, followed by at most one ' +
-							'element'
-					);
-				}
-				break;
+	// 8. If node is a DocumentFragment node:
+	if (isDocumentFragment(node)) {
+		// 8.1. If node has more than one element child or has a Text node child, then throw a
+		// HierarchyRequestError.
+		if (node.firstElementChild !== node.lastElementChild) {
+			throwHierarchyRequestError('can not insert more than one element under a Document');
 		}
+		if (Array.from(node.childNodes).some((child) => isTextNode(child))) {
+			throwHierarchyRequestError('can not insert a Text node under a Document');
+		}
+
+		// 8.2. If node has no element child, then return.
+		if (node.firstElementChild === null) {
+			return;
+		}
+	}
+
+	const documentElement = parent.documentElement;
+	const doctype = parent.doctype;
+
+	// 9. If node is a DocumentFragment or Element node:
+	if (isDocumentFragment(node) || isElement(node)) {
+		// 9.1. If any of the following are true:
+		// - parent has an element child that childrenToExclude does not contain;
+		// - child is non-null and a doctype is following child; or
+		// - child is a doctype that childrenToExclude does not contain,
+		// then throw a HierarchyRequestError.
+		if (
+			(documentElement !== null && !childrenToExclude.includes(documentElement)) ||
+			(child !== null && doctype !== null && getNodeIndex(child) < getNodeIndex(doctype)) ||
+			(child !== null && isDocumentType(child) && !childrenToExclude.includes(child))
+		) {
+			throwHierarchyRequestError(
+				'Document should contain at most one doctype, followed by at most one element'
+			);
+		}
+
+		// 9.2. Return.
+		return;
+	}
+
+	// 10. Assert: node is a doctype.
+	// 11. If any of the following are true:
+	// - parent has a doctype child that childrenToExclude does not contain;
+	// - child is non-null and an element is preceding child; or
+	// - child is null and parent has an element child that childrenToExclude does not contain,
+	// then throw a HierarchyRequestError.
+	if (
+		(doctype !== null && !childrenToExclude.includes(doctype)) ||
+		(child !== null &&
+			documentElement !== null &&
+			getNodeIndex(documentElement) < getNodeIndex(child)) ||
+		(child === null && documentElement !== null && !childrenToExclude.includes(documentElement))
+	) {
+		throwHierarchyRequestError(
+			'Document should contain at most one doctype, followed by at most one element'
+		);
 	}
 }
 
 /**
- * To pre-insert a node into a parent before a child, run these steps:
+ * To pre-insert node (a node) into parent (a node) before child (null or a node):
  *
  * @param node   - Node to pre-insert
  * @param parent - Parent to insert under
@@ -169,30 +178,37 @@ export function preInsertNode<TNode extends Node>(
 	parent: Node,
 	child: Node | null
 ): TNode {
-	// 1. Ensure pre-insertion validity of node into parent before child.
-	ensurePreInsertionValidity(node, parent, child);
+	// 1. Ensure pre-insert validity given node, parent, child, and « ».
+	ensurePreInsertValidity(node, parent, child, []);
 
 	// 2. Let referenceChild be child.
 	let referenceChild = child;
 
-	// 3. If referenceChild is node, set it to node’s next sibling.
+	// 3. If referenceChild is node, then set referenceChild to node’s next sibling.
 	if (referenceChild === node) {
 		referenceChild = node.nextSibling;
 	}
 
-	// 4. Adopt node into parent's node document.
-	adoptNode(node, getNodeDocument(parent));
-
-	// 5. Insert node into parent before referenceChild.
+	// 4. Insert node into parent before referenceChild.
+	// Note: the standard adopts node in step 7.1 of insert, after insert has updated live ranges and
+	// determined previousSibling. If node is already a child of parent, these then reflect the tree
+	// before node is removed from its old position. This results in incorrect live range offsets
+	// and a mutation record with an incorrect previousSibling (e.g., node itself when appending
+	// parent's last child). To match the remove-then-insert behavior of browsers, adopt node before
+	// inserting it in that case. Adopting node again during insert then has no effect.
+	// (see whatwg/dom#1537)
+	if (node.parentNode === parent) {
+		adoptNode(node, getNodeDocument(parent));
+	}
 	insertNode(node, parent, referenceChild);
 
-	// 6. Return node.
+	// 5. Return node.
 	return node;
 }
 
 /**
- * To insert a node into a parent before a child, with an optional suppress observers flag, run
- * these steps:
+ * To insert node (a node) into parent (a node) before child (null or a node), given
+ * suppressObservers (a boolean) with default false:
  *
  * @param node              - Node to insert
  * @param parent            - Parent to insert under
@@ -205,7 +221,7 @@ export function insertNode(
 	child: Node | null,
 	suppressObservers: boolean = false
 ): void {
-	// 1. Let nodes be node’s children if node is a DocumentFragment node; otherwise « node ».
+	// 1. Let nodes be node’s children, if node is a DocumentFragment node; otherwise « node ».
 	const isFragment = isDocumentFragment(node);
 	const nodes = isFragment ? Array.from(node.childNodes) : [node];
 
@@ -217,31 +233,31 @@ export function insertNode(
 		return;
 	}
 
-	// 4. If node is a DocumentFragment node, then:
+	// 4. If node is a DocumentFragment node:
 	if (isFragment) {
-		// 4.1 Remove its children with the suppress observers flag set.
+		// 4.1. Remove its children with suppressObservers set to true.
 		nodes.forEach((n) => removeNode(n, true));
 
-		// 4.2 Queue a tree mutation record for node with « », nodes, null, and null.
-		// Note: This step intentionally does not pay attention to the suppress observers flag.
+		// 4.2. Queue a tree mutation record for node with « », nodes, null, and null.
+		// Note: This step intentionally does not pay attention to suppressObservers.
 		queueMutationRecord('childList', node, {
 			removedNodes: nodes,
 		});
 	}
 
-	// 5. If child is non-null, then:
+	// 5. If child is non-null:
 	if (child !== null) {
 		const childIndex = getNodeIndex(child);
 		const context = getContext(node);
 		context.forEachRange((range) => {
-			// 2.1. For each live range whose start node is parent and start offset is greater than
-			// child’s index, increase its start offset by count.
+			// 5.1. For each live range whose start node is parent and start offset is greater than
+			// child’s index: increase its start offset by count.
 			if (range.startContainer === parent && range.startOffset > childIndex) {
 				range.startOffset += count;
 			}
 
-			// 2.2. For each live range whose end node is parent and end offset is greater than
-			// child’s index, increase its end offset by count.
+			// 5.2. For each live range whose end node is parent and end offset is greater than
+			// child’s index: increase its end offset by count.
 			if (range.endContainer === parent && range.endOffset > childIndex) {
 				range.endOffset += count;
 			}
@@ -252,36 +268,47 @@ export function insertNode(
 	let previousSibling = child === null ? parent.lastChild : child.previousSibling;
 
 	// 7. For each node in nodes, in tree order:
+	const parentDocument = getNodeDocument(parent);
 	nodes.forEach((node) => {
-		// 7.1. If child is null, then append node to parent’s children.
-		// 7.2. Otherwise, insert node into parent’s children before child’s index.
+		// 7.1. Adopt node into parent’s node document.
+		adoptNode(node, parentDocument);
+
+		// 7.2. If child is null, then append node to parent’s children.
+		// 7.3. Otherwise, insert node into parent’s children before child’s index.
 		insertIntoChildren(node, parent, child);
 
-		// 7.3. If parent is a shadow host and node is a slottable, then assign a slot for node.
-		// (shadow dom not implemented)
-
-		// 7.4. If parent's root is a shadow root, and parent is a slot whose assigned nodes is the
+		// 7.4. If parent is a shadow host whose shadow root’s slot assignment is "named" and node is
+		// a slottable, then assign a slot for node.
+		// 7.5. If parent’s root is a shadow root, and parent is a slot whose assigned nodes is the
 		// empty list, then run signal a slot change for parent.
-		// 7.5. Run assign slottables for a tree with node’s tree.
+		// 7.6. Run assign slottables for a tree with node’s root.
 		// (shadow dom not implemented)
 
-		// 7.6. For each shadow-including inclusive descendant inclusiveDescendant of node, in
+		// 7.7. For each shadow-including inclusive descendant inclusiveDescendant of node, in
 		// shadow-including tree order:
-		// 7.6.1. Run the insertion steps with inclusiveDescendant.
-		// (insertion steps not implemented)
+		// 7.7.1. If inclusiveDescendant is connected, inclusiveDescendant is an element, and
+		// inclusiveDescendant’s custom element registry is non-null:
+		// 7.7.1.1. If inclusiveDescendant’s custom element registry’s is scoped is true, then
+		// append inclusiveDescendant’s node document to inclusiveDescendant’s custom element
+		// registry’s scoped document set.
+		// 7.7.1.2. If inclusiveDescendant is custom, then enqueue a custom element callback
+		// reaction with inclusiveDescendant, callback name "connectedCallback", and « ».
+		// 7.7.1.3. Otherwise, try to upgrade inclusiveDescendant.
+		// Note: If this successfully upgrades inclusiveDescendant, its connectedCallback will be
+		// enqueued automatically during the upgrade an element algorithm.
+		// 7.7.2. Otherwise, if inclusiveDescendant is connected, inclusiveDescendant is a shadow
+		// root, inclusiveDescendant’s custom element registry is non-null, and
+		// inclusiveDescendant’s custom element registry’s is scoped is true, then append
+		// inclusiveDescendant’s node document to inclusiveDescendant’s custom element registry’s
+		// scoped document set.
+		// (custom elements and shadow dom not implemented)
 
-		// 7.6.2. If inclusiveDescendant is connected, then:
-		// 7.6.2.1. If inclusiveDescendant is custom, then enqueue a custom element callback
-		// reaction with inclusiveDescendant, callback name "connectedCallback", and an empty
-		// argument list.
-		// 7.6.2.2. Otherwise, try to upgrade inclusiveDescendant. If this successfully upgrades
-		// inclusiveDescendant, its connectedCallback will be enqueued automatically during the
-		// upgrade an element algorithm.
-		// (custom elements not implemented)
+		// 7.7.3. Run the insertion steps with inclusiveDescendant.
+		// (insertion steps not implemented)
 	});
 
-	// 8. If suppress observers flag is unset, queue a tree mutation record for parent with nodes,
-	// « », previousSibling and child.
+	// 8. If suppressObservers is false, then queue a tree mutation record for parent with nodes,
+	// « », previousSibling, and child.
 	if (!suppressObservers) {
 		queueMutationRecord('childList', parent, {
 			addedNodes: nodes,
@@ -290,12 +317,20 @@ export function insertNode(
 		});
 	}
 
-	// 9. Run the children changed steps for parent
+	// 9. Run the children changed steps for parent.
 	// (children changed steps not implemented)
+
+	// 10. Let staticNodeList be a list of nodes, initially « ».
+	// 11. For each node of nodes, in tree order:
+	// 11.1. For each shadow-including inclusive descendant inclusiveDescendant of node, in
+	// shadow-including tree order: append inclusiveDescendant to staticNodeList.
+	// 12. For each node of staticNodeList: if node is connected, then run the post-connection
+	// steps with node.
+	// (post-connection steps not implemented)
 }
 
 /**
- * To append a node to a parent
+ * To append node (a node) to parent (a node): pre-insert node into parent before null.
  *
  * @param node   - Node to append
  * @param parent - Parent to append to
@@ -303,282 +338,16 @@ export function insertNode(
  * @returns The appended node
  */
 export function appendNode<TNode extends Node>(node: TNode, parent: Node): TNode {
-	// pre-insert node into parent before null.
 	return preInsertNode(node, parent, null);
 }
 
 /**
- * To replace a child with node within a parent, run these steps:
+ * The live range pre-remove steps given node (a node), are:
  *
- * @param child  - The child node to replace
- * @param node   - The node to replace child with
- * @param parent - The parent to replace under
- *
- * @returns The old child node
+ * @param node - The node being removed
  */
-export function replaceChildWithNode<TChild extends Node>(
-	child: TChild,
-	node: Node,
-	parent: Node
-): TChild {
-	// 1. If parent is not a Document, DocumentFragment, or Element node, throw a
-	// HierarchyRequestError.
-	if (
-		!isNodeOfType(
-			parent,
-			NodeType.DOCUMENT_NODE,
-			NodeType.DOCUMENT_FRAGMENT_NODE,
-			NodeType.ELEMENT_NODE
-		)
-	) {
-		throwHierarchyRequestError('Can not replace under a non-parent node');
-	}
-
-	// 2. If node is a host-including inclusive ancestor of parent, throw a HierarchyRequestError.
-	if (node.contains(parent)) {
-		throwHierarchyRequestError('Can not insert a node under its own descendant');
-	}
-
-	// 3. If child’s parent is not parent, then throw a NotFoundError.
-	if (child.parentNode !== parent) {
-		throwNotFoundError('child is not a child of parent');
-	}
-
-	// 4. If node is not a DocumentFragment, DocumentType, Element, Text, ProcessingInstruction, or
-	// Comment node, throw a HierarchyRequestError.
-	if (
-		!isNodeOfType(
-			node,
-			NodeType.DOCUMENT_FRAGMENT_NODE,
-			NodeType.DOCUMENT_TYPE_NODE,
-			NodeType.ELEMENT_NODE,
-			NodeType.TEXT_NODE,
-			NodeType.CDATA_SECTION_NODE,
-			NodeType.PROCESSING_INSTRUCTION_NODE,
-			NodeType.COMMENT_NODE
-		)
-	) {
-		throwHierarchyRequestError(
-			"Can not insert a node that isn't a DocumentFragment, DocumentType, Element, Text, " +
-				'ProcessingInstruction or Comment'
-		);
-	}
-
-	// 5. If either node is a Text node and parent is a document, or node is a doctype and parent is
-	// not a document, throw a HierarchyRequestError.
-	if (isNodeOfType(node, NodeType.TEXT_NODE) && isNodeOfType(parent, NodeType.DOCUMENT_NODE)) {
-		throwHierarchyRequestError('can not insert a Text node under a Document');
-	}
-	if (
-		isNodeOfType(node, NodeType.DOCUMENT_TYPE_NODE) &&
-		!isNodeOfType(parent, NodeType.DOCUMENT_NODE)
-	) {
-		throwHierarchyRequestError('can only insert a DocumentType node under a Document');
-	}
-
-	// 6. If parent is a document, and any of the statements below, switched on node, are true,
-	// throw a HierarchyRequestError.
-	if (isNodeOfType(parent, NodeType.DOCUMENT_NODE)) {
-		const parentDocument = parent as Document;
-		switch (node.nodeType) {
-			// DocumentFragment node
-			case NodeType.DOCUMENT_FRAGMENT_NODE:
-				// If node has more than one element child or has a Text node child.
-				const fragment = node as DocumentFragment;
-				if (fragment.firstElementChild !== fragment.lastElementChild) {
-					throwHierarchyRequestError(
-						'can not insert more than one element under a Document'
-					);
-				}
-				if (
-					Array.from(fragment.childNodes).some((child) =>
-						isNodeOfType(child, NodeType.TEXT_NODE)
-					)
-				) {
-					throwHierarchyRequestError('can not insert a Text node under a Document');
-				}
-				// Otherwise, if node has one element child and either parent has an element child
-				// that is not child or a doctype is following child.
-				if (
-					fragment.firstElementChild &&
-					((parentDocument.documentElement &&
-						parentDocument.documentElement !== (child as Node)) ||
-						(child &&
-							parentDocument.doctype &&
-							getNodeIndex(child) < getNodeIndex(parentDocument.doctype)))
-				) {
-					throwHierarchyRequestError(
-						'Document should contain at most one doctype, followed by at most one ' +
-							'element'
-					);
-				}
-				break;
-
-			// element
-			case NodeType.ELEMENT_NODE:
-				// parent has an element child that is not child or a doctype is following child.
-				if (
-					(parentDocument.documentElement &&
-						parentDocument.documentElement !== (child as Node)) ||
-					(parentDocument.doctype &&
-						getNodeIndex(child) < getNodeIndex(parentDocument.doctype))
-				) {
-					throwHierarchyRequestError(
-						'Document should contain at most one doctype, followed by at most one ' +
-							'element'
-					);
-				}
-				break;
-
-			// doctype
-			case NodeType.DOCUMENT_TYPE_NODE:
-				// parent has a doctype child that is not child, or an element is preceding child.
-				if (
-					(parentDocument.doctype && parentDocument.doctype !== (child as Node)) ||
-					(parentDocument.documentElement &&
-						getNodeIndex(parentDocument.documentElement) < getNodeIndex(child))
-				) {
-					throwHierarchyRequestError(
-						'Document should contain at most one doctype, followed by at most one ' +
-							'element'
-					);
-				}
-				break;
-		}
-		// The above statements differ from the pre-insert algorithm.
-	}
-
-	// 7. Let referenceChild be child’s next sibling.
-	let referenceChild = child.nextSibling;
-
-	// 8. If referenceChild is node, set it to node’s next sibling.
-	if (referenceChild === node) {
-		referenceChild = node.nextSibling;
-	}
-
-	// 9. Let previousSibling be child’s previous sibling.
-	const previousSibling = child.previousSibling;
-
-	// 10. Adopt node into parent's node document
-	adoptNode(node, getNodeDocument(parent));
-
-	// 11. Let removedNodes be the empty set.
-	let removedNodes: Node[] = [];
-
-	// 12. If child’s parent is non-null, then:
-	if (child.parentNode !== null) {
-		// 11.1. Set removedNodes to « child ».
-		removedNodes.push(child);
-
-		// 11.2. Remove child with the suppress observers flag set.
-		removeNode(child, true);
-	}
-	// The above can only be false if child is node.
-
-	// 13. Let nodes be node’s children if node is a DocumentFragment node; otherwise « node ».
-	const nodes = isNodeOfType(node, NodeType.DOCUMENT_FRAGMENT_NODE)
-		? Array.from(node.childNodes)
-		: [node];
-
-	// 14. Insert node into parent before referenceChild with the suppress observers flag set.
-	insertNode(node, parent, referenceChild, true);
-
-	// 15. Queue a tree mutation record for parent with nodes, removedNodes, previousSibling and
-	// referenceChild.
-	queueMutationRecord('childList', parent, {
-		addedNodes: nodes,
-		removedNodes: removedNodes,
-		nextSibling: referenceChild,
-		previousSibling: previousSibling,
-	});
-
-	// 16. Return child.
-	return child;
-}
-
-/**
- * To replace all with a node within a parent, run these steps:
- *
- * @param node   New node to insert, or null to remove all nodes under parent
- * @param parent Parent to replace under
- */
-export function replaceAllWithNode(node: Node | null, parent: Node): void {
-	// 1. If node is non-null, then adopt node into parent's node document
-	if (node !== null) {
-		adoptNode(node, getNodeDocument(parent));
-	}
-
-	// 2. Let removedNodes be parent’s children.
-	const removedNodes = Array.from(parent.childNodes);
-
-	// 3. Let addedNodes be the empty set.
-	let addedNodes: Node[] = [];
-
-	if (node !== null) {
-		// 4. If node is a DocumentFragment node, then set addedNodes to node's children.
-		if (isNodeOfType(node, NodeType.DOCUMENT_FRAGMENT_NODE)) {
-			node.childNodes.forEach((child) => {
-				addedNodes.push(child);
-			});
-		} else {
-			// 5. Otherwise, if node is non-null, set addedNodes to « node ».
-			addedNodes.push(node);
-		}
-	}
-
-	// 6. Remove all parent’s children, in tree order, with the suppress observers flag set.
-	removedNodes.forEach((child) => {
-		removeNode(child, true);
-	});
-
-	// 7. If node is non-null, then insert node into parent before null with the suppress observers
-	// flag set.
-	if (node !== null) {
-		insertNode(node, parent, null, true);
-	}
-
-	// 8. If either addedNodes or removedNodes is not empty, then queue a tree mutation record for
-	// parent with addedNodes, removedNodes, null, and null.
-	if (addedNodes.length > 0 || removedNodes.length > 0) {
-		queueMutationRecord('childList', parent, {
-			addedNodes,
-			removedNodes,
-		});
-	}
-
-	// This algorithm does not make any checks with regards to the node tree constraints.
-	// Specification authors need to use it wisely.
-}
-
-/**
- * To pre-remove a child from a parent, run these steps:
- *
- * @param child  - Child node to remove
- * @param parent - Parent under which to remove child
- *
- * @returns The removed child
- */
-export function preRemoveChild<TChild extends Node>(child: TChild, parent: Node): TChild {
-	// 1. If child’s parent is not parent, then throw a NotFoundError.
-	if (child.parentNode !== parent) {
-		throwNotFoundError('child is not a child of parent');
-	}
-
-	// 2. Remove child.
-	removeNode(child);
-
-	// 3. Return child.
-	return child;
-}
-
-/**
- * To remove a node, with an optional suppress observers flag, run these steps:
- *
- * @param node              - Child to remove
- * @param suppressObservers - Whether to skip enqueueing a mutation record for this mutation
- */
-export function removeNode(node: Node, suppressObservers: boolean = false): void {
-	// 1. Let parent be node's parent
+function runLiveRangePreRemoveSteps(node: Node): void {
+	// 1. Let parent be node’s parent.
 	// 2. Assert: parent is non-null.
 	const parent = node.parentNode!;
 
@@ -613,66 +382,352 @@ export function removeNode(node: Node, suppressObservers: boolean = false): void
 			range.endOffset -= 1;
 		}
 	});
+}
 
-	// 8. For each NodeIterator object iterator whose root’s node document is node’s node document,
-	// run the NodeIterator pre-removing steps given node and iterator.
+/**
+ * To move node (a node) into newParent (a node) before child (null or a node):
+ *
+ * @param node      - The node to move
+ * @param newParent - The parent to move node into
+ * @param child     - The child before which to move node, or null to move to the end of newParent
+ */
+export function moveNode(node: Node, newParent: Node, child: Node | null): void {
+	// 1. If newParent’s shadow-including root is not the same as node’s shadow-including root, then
+	// throw a "HierarchyRequestError" DOMException.
+	// Note: This has the side effect of ensuring that a move is only performed if newParent’s
+	// connected is node’s connected.
+	if (getRootOfNode(newParent) !== getRootOfNode(node)) {
+		throwHierarchyRequestError('The node to move and the new parent must be in the same tree');
+	}
+
+	// 2. If node is a host-including inclusive ancestor of newParent, then throw a
+	// "HierarchyRequestError" DOMException.
+	if (node.contains(newParent)) {
+		throwHierarchyRequestError('The node to move must not be an ancestor of its new parent');
+	}
+
+	// 3. If child is non-null and its parent is not newParent, then throw a "NotFoundError"
+	// DOMException.
+	if (child !== null && child.parentNode !== newParent) {
+		throwNotFoundError('The child before which to move must be a child of the new parent');
+	}
+
+	// 4. If node is not an Element or a CharacterData node, then throw a "HierarchyRequestError"
+	// DOMException.
+	if (!isElement(node) && !isCharacterDataNode(node)) {
+		throwHierarchyRequestError('The node to move must be an element or character data node');
+	}
+
+	// 5. If node is a Text node and newParent is a document, then throw a "HierarchyRequestError"
+	// DOMException.
+	if (isTextNode(node) && isDocument(newParent)) {
+		throwHierarchyRequestError('A text node can not be moved under a document');
+	}
+
+	// 6. If newParent is a document, node is an Element node, and either newParent has an element
+	// child, child is a doctype, or child is non-null and a doctype is following child then throw a
+	// "HierarchyRequestError" DOMException.
+	if (isDocument(newParent) && isElement(node)) {
+		if (newParent.documentElement) {
+			throwHierarchyRequestError('The new parent already has a document element');
+		}
+		if (child && isDocumentType(child)) {
+			throwHierarchyRequestError('An element can not be moved before a doctype');
+		}
+		if (child && newParent.doctype && getNodeIndex(newParent.doctype) > getNodeIndex(child)) {
+			throwHierarchyRequestError('An element can not be moved before a doctype');
+		}
+	}
+
+	// 7. Let oldParent be node’s parent.
+	// 8. Assert: oldParent is non-null.
+	const oldParent = node.parentNode!;
+
+	// 9. Run the live range pre-remove steps, given node.
+	runLiveRangePreRemoveSteps(node);
+
+	// 10. For each NodeIterator object iterator whose root’s node document is node’s node document:
+	// run the NodeIterator pre-remove steps given node and iterator.
 	// (NodeIterator not implemented)
 
-	// 9. Let oldPreviousSibling be node’s previous sibling.
+	// 11. Let oldPreviousSibling be node’s previous sibling.
 	const oldPreviousSibling = node.previousSibling;
 
-	// 10. Let oldNextSibling be node’s next sibling.
+	// 12. Let oldNextSibling be node’s next sibling.
 	const oldNextSibling = node.nextSibling;
 
-	// 11. Remove node from its parent’s children.
-	removeFromChildren(node, parent);
+	// 13. Remove node from oldParent’s children.
+	removeFromChildren(node, oldParent);
 
-	// 12. If node is assigned, then run assign slottables for node’s assigned slot.
+	// 14. If node is assigned, then run assign slottables for node’s assigned slot.
+	// 15. If oldParent’s root is a shadow root, and oldParent is a slot whose assigned nodes is
+	// empty, then run signal a slot change for oldParent.
+	// 16. If node has an inclusive descendant that is a slot:
+	// 16.1. Run assign slottables for a tree with oldParent’s root.
+	// 16.2. Run assign slottables for a tree with node.
 	// (shadow dom not implemented)
 
-	// 13. If parent's root is a shadow root, and parent is a slot whose assigned nodes is the empty
+	// 17. Add transient registered observers given node and oldParent.
+	const context = getContext(node);
+	addTransientRegisteredObservers(node, oldParent, context);
+
+	// 18. If child is non-null:
+	if (child) {
+		const childIndex = getNodeIndex(child);
+		context.forEachRange((range) => {
+			// 18.1. For each live range whose start node is newParent and start offset is greater
+			// than child’s index: increase its start offset by 1.
+			if (range.startContainer === newParent && range.startOffset > childIndex) {
+				range.startOffset += 1;
+			}
+
+			// 18.2. For each live range whose end node is newParent and end offset is greater than
+			// child’s index: increase its end offset by 1.
+			if (range.endContainer === newParent && range.endOffset > childIndex) {
+				range.endOffset += 1;
+			}
+		});
+	}
+
+	// 19. Let newPreviousSibling be child’s previous sibling if child is non-null, and newParent’s
+	// last child otherwise.
+	const newPreviousSibling = child ? child.previousSibling : newParent.lastChild;
+
+	// 20. If child is null, then append node to newParent’s children.
+	// 21. Otherwise, insert node into newParent’s children before child’s index.
+	insertIntoChildren(node, newParent, child);
+
+	// 22. If newParent is a shadow host whose shadow root’s slot assignment is "named" and node is
+	// a slottable, then assign a slot for node.
+	// 23. If newParent’s root is a shadow root, and newParent is a slot whose assigned nodes is
+	// empty, then run signal a slot change for newParent.
+	// 24. Run assign slottables for a tree with node’s root.
+	// (shadow dom not implemented)
+
+	// 25. For each shadow-including inclusive descendant inclusiveDescendant of node, in
+	// shadow-including tree order:
+	// 25.1. If inclusiveDescendant is custom and newParent is connected, then enqueue a custom
+	// element callback reaction with inclusiveDescendant, callback name "connectedMoveCallback",
+	// and « ».
+	// (custom elements not implemented)
+	// 25.2. Run the moving steps with inclusiveDescendant, oldParent, and node.
+	// Note: Because the move algorithm is a separate primitive from insert and remove, it does not
+	// invoke the insertion steps or removing steps for inclusiveDescendant.
+	// (moving steps not implemented)
+
+	// 26. Queue a tree mutation record for oldParent with « », « node », oldPreviousSibling, and
+	// oldNextSibling.
+	queueMutationRecord('childList', oldParent, {
+		removedNodes: [node],
+		previousSibling: oldPreviousSibling,
+		nextSibling: oldNextSibling,
+	});
+
+	// 27. Queue a tree mutation record for newParent with « node », « », newPreviousSibling, and
+	// child.
+	queueMutationRecord('childList', newParent, {
+		addedNodes: [node],
+		previousSibling: newPreviousSibling,
+		nextSibling: child,
+	});
+}
+
+/**
+ * To replace child (a node) with node (a node) within parent (a node):
+ *
+ * @param child  - The child node to replace
+ * @param node   - The node to replace child with
+ * @param parent - The parent to replace under
+ *
+ * @returns The old child node
+ */
+export function replaceChildWithNode<TChild extends Node>(
+	child: TChild,
+	node: Node,
+	parent: Node
+): TChild {
+	// 1. Ensure pre-insert validity given node, parent, child, and « child ».
+	ensurePreInsertValidity(node, parent, child, [child]);
+
+	// 2. Let referenceChild be child’s next sibling.
+	let referenceChild = child.nextSibling;
+
+	// 3. If referenceChild is node, then set referenceChild to node’s next sibling.
+	if (referenceChild === node) {
+		referenceChild = node.nextSibling;
+	}
+
+	// 4. Let previousSibling be child’s previous sibling.
+	const previousSibling = child.previousSibling;
+
+	// 5. Let removedNodes be the empty set.
+	let removedNodes: Node[] = [];
+
+	// 6. Adopt node into parent’s node document.
+	adoptNode(node, getNodeDocument(parent));
+
+	// 7. If child’s parent is non-null:
+	if (child.parentNode !== null) {
+		// 7.1. Set removedNodes to « child ».
+		removedNodes.push(child);
+
+		// 7.2. Remove child with suppressObservers set to true.
+		removeNode(child, true);
+	}
+	// Note: The above can only be false if child is node.
+
+	// 8. Let nodes be node’s children if node is a DocumentFragment node; otherwise « node ».
+	const nodes = isNodeOfType(node, NodeType.DOCUMENT_FRAGMENT_NODE)
+		? Array.from(node.childNodes)
+		: [node];
+
+	// 9. Insert node into parent before referenceChild with suppressObservers set to true.
+	insertNode(node, parent, referenceChild, true);
+
+	// 10. Queue a tree mutation record for parent with nodes, removedNodes, previousSibling, and
+	// referenceChild.
+	queueMutationRecord('childList', parent, {
+		addedNodes: nodes,
+		removedNodes: removedNodes,
+		nextSibling: referenceChild,
+		previousSibling: previousSibling,
+	});
+
+	// 11. Return child.
+	return child;
+}
+
+/**
+ * To replace all with node (a node or null) within parent (a node):
+ *
+ * @param node   New node to insert, or null to remove all nodes under parent
+ * @param parent Parent to replace under
+ */
+export function replaceAllWithNode(node: Node | null, parent: Node): void {
+	// 1. Let removedNodes be parent’s children.
+	const removedNodes = Array.from(parent.childNodes);
+
+	// 2. Let addedNodes be the empty set.
+	let addedNodes: Node[] = [];
+
+	if (node !== null) {
+		// 3. If node is a DocumentFragment node, then set addedNodes to node’s children.
+		if (isNodeOfType(node, NodeType.DOCUMENT_FRAGMENT_NODE)) {
+			node.childNodes.forEach((child) => {
+				addedNodes.push(child);
+			});
+		} else {
+			// 4. Otherwise, if node is non-null, set addedNodes to « node ».
+			addedNodes.push(node);
+		}
+	}
+
+	// 5. Remove all parent’s children, in tree order, with suppressObservers set to true.
+	removedNodes.forEach((child) => {
+		removeNode(child, true);
+	});
+
+	// 6. If node is non-null, then insert node into parent before null with suppressObservers set
+	// to true.
+	if (node !== null) {
+		insertNode(node, parent, null, true);
+	}
+
+	// 7. If either addedNodes or removedNodes is not empty, then queue a tree mutation record for
+	// parent with addedNodes, removedNodes, null, and null.
+	if (addedNodes.length > 0 || removedNodes.length > 0) {
+		queueMutationRecord('childList', parent, {
+			addedNodes,
+			removedNodes,
+		});
+	}
+
+	// This algorithm does not make any checks with regards to the node tree constraints.
+	// Specification authors need to use it wisely.
+}
+
+/**
+ * To pre-remove child (a node) from parent (a node):
+ *
+ * @param child  - Child node to remove
+ * @param parent - Parent under which to remove child
+ *
+ * @returns The removed child
+ */
+export function preRemoveChild<TChild extends Node>(child: TChild, parent: Node): TChild {
+	// 1. If child’s parent is not parent, then throw a NotFoundError.
+	if (child.parentNode !== parent) {
+		throwNotFoundError('child is not a child of parent');
+	}
+
+	// 2. Remove child.
+	removeNode(child);
+
+	// 3. Return child.
+	return child;
+}
+
+/**
+ * To remove node (a node), given suppressObservers (a boolean) with default false:
+ *
+ * @param node              - Child to remove
+ * @param suppressObservers - Whether to skip enqueueing a mutation record for this mutation
+ */
+export function removeNode(node: Node, suppressObservers: boolean = false): void {
+	// 1. Let parent be node’s parent.
+	// 2. Assert: parent is non-null.
+	const parent = node.parentNode!;
+
+	// 3. Run the live range pre-remove steps, given node.
+	runLiveRangePreRemoveSteps(node);
+
+	// 4. For each NodeIterator object iterator whose root’s node document is node’s node document:
+	// run the NodeIterator pre-remove steps given node and iterator.
+	// (NodeIterator not implemented)
+
+	// 5. Let oldPreviousSibling be node’s previous sibling.
+	const oldPreviousSibling = node.previousSibling;
+
+	// 6. Let oldNextSibling be node’s next sibling.
+	const oldNextSibling = node.nextSibling;
+
+	// 7. Remove node from its parent’s children.
+	removeFromChildren(node, parent);
+
+	// 8. If node is assigned, then run assign slottables for node’s assigned slot.
+	// (shadow dom not implemented)
+
+	// 9. If parent’s root is a shadow root, and parent is a slot whose assigned nodes is the empty
 	// list, then run signal a slot change for parent.
 	// (shadow dom not implemented)
 
-	// 14. If node has an inclusive descendant that is a slot, then:
-	// 14.1. Run assign slottables for a tree with parent’s tree.
-	// 14.2. Run assign slottables for a tree with node’s tree.
+	// 10. If node has an inclusive descendant that is a slot:
+	// 10.1. Run assign slottables for a tree with parent’s root.
+	// 10.2. Run assign slottables for a tree with node.
 	// (shadow dom not implemented)
 
-	// 15. Run the removing steps with node and parent.
+	// 11. Let isParentConnected be parent’s connected.
+	// 12. If node is custom and isParentConnected is true, then enqueue a custom element callback
+	// reaction with node, callback name "disconnectedCallback", and « ».
+	// Note: It is intentional for now that custom elements do not get parent passed. This might
+	// change in the future if there is a need.
+	// (custom elements not implemented)
+
+	// 13. Run the removing steps with node and parent.
 	// (removing steps not implemented)
 
-	// 16. Let isParentConnected be parent's connected.
-	// 17. If node is custom and isParentConnected is true, then enqueue a custom element callback
-	// reaction with node, callback name "disconnectedCallback", and an empty argument list.
-	// It is intentional for now that custom elements do not get parent passed. This might change in
-	// the future if there is a need.
+	// 14. For each shadow-including descendant descendant of node, in shadow-including tree order:
+	// 14.1. If descendant is custom and isParentConnected is true, then enqueue a custom element
+	// callback reaction with descendant, callback name "disconnectedCallback", and « ».
 	// (custom elements not implemented)
+	// 14.2. Run the removing steps with descendant and parent.
+	// (removing steps not implemented)
 
-	// 18. For each shadow-including descendant descendant of node, in shadow-including tree order,
-	// then:
-	// 18.1. Run the removing steps with descendant.
-	// (shadow dom not implemented)
+	// 15. Add transient registered observers given node and parent.
+	addTransientRegisteredObservers(node, parent, getContext(node));
 
-	// 18.2. If descendant is custom and isParentConnected is true, then enqueue a custom element
-	// callback reaction with descendant, callback name "disconnectedCallback", and an empty
-	// argument list.
-	// (custom elements not implemented)
-
-	// 19. For each inclusive ancestor inclusiveAncestor of parent, and then for each registered of
-	// inclusiveAncestor's registered observer list, if registered's options's subtree is true, then
-	// append a new transient registered observer whose observer is registered's observer, options
-	// is registered's options, and source is registered to node's registered observer list.
-	for (
-		let inclusiveAncestor: Node | null = parent;
-		inclusiveAncestor;
-		inclusiveAncestor = inclusiveAncestor.parentNode
-	) {
-		inclusiveAncestor._registeredObservers.appendTransientRegisteredObservers(node);
-	}
-
-	// 20. If suppress observers flag is unset, queue a tree mutation record for parent with « »,
-	// « node », oldPreviousSibling, and oldNextSibling
+	// 16. If suppressObservers is false, then queue a tree mutation record for parent with « »,
+	// « node », oldPreviousSibling, and oldNextSibling.
 	if (!suppressObservers) {
 		queueMutationRecord('childList', parent, {
 			removedNodes: [node],
@@ -681,71 +736,84 @@ export function removeNode(node: Node, suppressObservers: boolean = false): void
 		});
 	}
 
-	// 21. Run the children changed steps for parent
+	// 17. Run the children changed steps for parent.
 	// (children changed steps not implemented)
 }
 
 /**
  * 3.5. Interface Document
  *
- * To adopt a node into a document, with an optional forceDocumentFragmentAdoption, run these steps:
- *
- * (forceDocumentFragmentAdoption is only set to true for HTML template, so is not implemented here)
+ * To adopt node (a node) into document (a document):
  *
  * @param node     - Node to adopt
  * @param document - Document to adopt node into
  */
 export function adoptNode(node: Node, document: Document): void {
-	// 1. If forceDocumentFragmentAdoption is not given, then set it false.
-	// (value unused)
-
-	// 2. Let oldDocument be node’s node document.
+	// 1. Let oldDocument be node’s node document.
 	const oldDocument = getNodeDocument(node);
 
-	// 2. If node’s parent is non-null, remove node.
+	// 2. If node’s parent is non-null, then remove node.
 	if (node.parentNode) {
 		removeNode(node);
 	}
 
-	// 3. If document is not oldDocument, then:
+	// 3. If document is not oldDocument, then for each inclusiveDescendant of node’s
+	// shadow-including inclusive descendants, in shadow-including tree order:
 	if (document === oldDocument) {
 		return;
 	}
 
-	// 3.1. For each inclusiveDescendant in node’s shadow-including inclusive descendants:
 	forEachInclusiveDescendant(node, (inclusiveDescendant) => {
-		// 3.1.1. If forceDocumentFragmentAdoption is false, inclusiveDescendant is a
-		// DocumentFragment node, inclusiveDescendant is node, and node's host is non-null, then
-		// continue
-		// Note: this is only reasonable as long as all adopt callers remove the children of node.
-		// (shadow dom and HTML templates not implemented)
-
-		// 3.1.2. Set inclusiveDescendant’s node document to document.
+		// 3.1. Set inclusiveDescendant’s node document to document.
 		// (calling code ensures that node is never a Document)
 		inclusiveDescendant.ownerDocument = document;
 
-		// 3.1.3. If inclusiveDescendant is an element, then set the node document of each attribute
-		// in inclusiveDescendant’s attribute list to document.
+		// 3.2. If inclusiveDescendant is a shadow root and if any of the following are true:
+		// - inclusiveDescendant’s custom element registry is null and inclusiveDescendant’s keep
+		//   custom element registry null is false; or
+		// - inclusiveDescendant’s custom element registry is a global custom element registry,
+		// then set inclusiveDescendant’s custom element registry to document’s custom element
+		// registry’s effective global custom element registry.
+		// (shadow dom not implemented)
+
+		// 3.3. Otherwise, if inclusiveDescendant is an element:
 		if (isNodeOfType(inclusiveDescendant, NodeType.ELEMENT_NODE)) {
+			// 3.3.1. Set the node document of each attribute in inclusiveDescendant’s attribute
+			// list to document.
 			for (const attr of (inclusiveDescendant as Element).attributes) {
 				attr.ownerDocument = document;
 			}
+
+			// 3.3.2. If any of the following are true:
+			// - inclusiveDescendant’s custom element registry is null and inclusiveDescendant’s
+			//   keep custom element registry null is false; or
+			// - inclusiveDescendant’s custom element registry is a global custom element
+			//   registry,
+			// then:
+			// 3.3.2.1. Let registry be null.
+			// 3.3.2.2. If inclusiveDescendant’s custom element registry is non-null,
+			// inclusiveDescendant’s parent is null, or inclusiveDescendant’s parent is an exclusive
+			// DocumentFragment node, then set registry to document’s custom element registry.
+			// 3.3.2.3. Otherwise, set registry to the result of looking up a custom element
+			// registry given inclusiveDescendant’s parent.
+			// 3.3.2.4. Set inclusiveDescendant’s custom element registry to registry’s effective
+			// global custom element registry.
+			// (custom elements not implemented)
+
+			// 3.3.3. If inclusiveDescendant is custom, then enqueue a custom element callback
+			// reaction with inclusiveDescendant, callback name "adoptedCallback", and
+			// « oldDocument, document ».
+			// (custom elements not implemented)
 		}
+
+		// 3.4. Run the adopting steps with inclusiveDescendant and oldDocument.
+		// (adopting steps not implemented)
 	});
-
-	// 3.2. For each inclusiveDescendant in node’s shadow-including inclusive descendants that is
-	// custom, enqueue a custom element callback reaction with inclusiveDescendant, callback name
-	// "adoptedCallback", and an argument list containing oldDocument and document.
-	// (custom element support has not been implemented)
-
-	// 3.3. For each inclusiveDescendant in node’s shadow-including inclusive descendants, in
-	// shadow-including tree order, run the adopting steps with inclusiveDescendant and oldDocument.
-	// (adopting steps not implemented)
 }
 
 /**
- * The descendant text content of a node node is the concatenation of the data of all the Text node
- * descendants of node, in tree order.
+ * The descendant text content of node (a node) is the concatenation of the data of all the Text
+ * node descendants of node, in tree order.
  *
  * @param node Root node
  *
@@ -768,6 +836,8 @@ export function getDescendantTextContent(node: Node): string {
 /**
  * Implementation of the textContent setter for DocumentFragment and Element
  *
+ * To string replace all with string (a string) within parent (a node):
+ *
  * @param parent    Node for which to set textContent
  * @param newValue  New textContent value
  */
@@ -775,19 +845,19 @@ export function stringReplaceAll(parent: Node, newValue: string): void {
 	// 1. Let node be null.
 	let node = null;
 
-	// 2. If the given value is not the empty string, then set node to a new Text node whose data is
-	// the given value and node document is parent’s node document.
+	// 2. If string is not the empty string, then set node to the result of creating a text node
+	// given parent’s node document and string.
 	if (newValue !== '') {
-		const context = getContext(parent);
-		node = new context.Text(newValue);
+		node = createTextNode(getNodeDocument(parent), newValue);
 	}
 
-	// 3. Replace all with node within the this.
+	// 3. Replace all with node within parent.
 	replaceAllWithNode(node, parent);
 }
 
 /**
- * To convert nodes into a node, given nodes and document, run these steps:
+ * To convert nodes into a node, given nodes (a list of nodes and strings) and document (a
+ * document):
  *
  * @param nodes    Nodes and/or strings to convert
  * @param document Document used to create new nodes
@@ -795,38 +865,35 @@ export function stringReplaceAll(parent: Node, newValue: string): void {
  * @returns A single node representing nodes
  */
 function convertNodesIntoNode(nodes: (Node | string)[], document: Document): Node {
-	// 1. Let node be null.
-	// (created as needed in branches below)
-
-	// 2. Replace each string in nodes with a new Text node whose data is the string and node
-	// document is document.
+	// 1. Replace each string in nodes with the result of creating a text node given document and
+	// the string.
 	const actualNodes: Node[] = nodes.map((nodeOrString) => {
 		// IDL actually coerces every non-node (e.g., null) into a string here
 		if (nodeOrString instanceof Node) {
 			return nodeOrString;
 		}
-		return document.createTextNode(String(nodeOrString));
+		return createTextNode(document, String(nodeOrString));
 	});
 
-	// 3. If nodes contains one node, set node to that node.
+	// 2. If nodes's size is 1, then return nodes[0].
 	if (actualNodes.length === 1) {
 		return actualNodes[0];
-	} else {
-		// 4. Otherwise, set node to a new DocumentFragment whose node document is document, and then
-		// append each node in nodes, if any, to it.
-		const node = document.createDocumentFragment();
-		actualNodes.forEach((child) => {
-			node.appendChild(child);
-		});
-		return node;
 	}
 
-	// 5. Return node.
-	// (done in branches above)
+	// 3. Let fragment be the result of creating a document fragment given document.
+	const fragment = createDocumentFragment(document);
+
+	// 4. For each node of nodes: append node to fragment.
+	actualNodes.forEach((node) => {
+		appendNode(node, fragment);
+	});
+
+	// 5. Return fragment.
+	return fragment;
 }
 
 /**
- * The prepend(nodes) method, when invoked, must run these steps:
+ * The prepend(nodes) method steps are:
  *
  * @param thisObject - The ParentNode on which the method is invoked
  * @param nodes      - The nodes (and/or strings) to prepend
@@ -836,12 +903,12 @@ export function prependNodes(thisObject: Node & ParentNode, nodes: (Node | strin
 	// document.
 	const node = convertNodesIntoNode(nodes, getNodeDocument(thisObject));
 
-	// 2. Pre-insert node into this before the this’s first child.
+	// 2. Pre-insert node into this before this’s first child.
 	preInsertNode(node, thisObject, thisObject.firstChild);
 }
 
 /**
- * The append(nodes) method, when invoked, must run these steps:
+ * The append(nodes) method steps are:
  *
  * @param thisObject - The ParentNode on which the method is invoked
  * @param nodes      - The nodes (and/or strings) to append
@@ -851,12 +918,12 @@ export function appendNodes(thisObject: Node & ParentNode, nodes: (Node | string
 	// document.
 	const node = convertNodesIntoNode(nodes, getNodeDocument(thisObject));
 
-	// 2. Append node to this
+	// 2. Append node to this.
 	appendNode(node, thisObject);
 }
 
 /**
- * The replaceChildren(nodes) method, when invoked, must run these steps:
+ * The replaceChildren(nodes) method steps are:
  *
  * @param thisObject - The ParentNode on which the method is invoked
  * @param nodes      - The nodes (and/or strings) to replace the children with
@@ -866,15 +933,15 @@ export function replaceChildren(thisObject: Node & ParentNode, nodes: (Node | st
 	// document.
 	const node = convertNodesIntoNode(nodes, getNodeDocument(thisObject));
 
-	// 2. Ensure pre-insertion validity of node into this before null.
-	ensurePreInsertionValidity(node, thisObject, null);
+	// 2. Ensure pre-insert validity given node, this, null, and this's children.
+	ensurePreInsertValidity(node, thisObject, null, Array.from(thisObject.childNodes));
 
 	// 3. Replace all with node within this.
 	replaceAllWithNode(node, thisObject);
 }
 
 /**
- * The before(nodes) method, when invoked, must run these steps:
+ * The before(nodes) method steps are:
  *
  * @param thisObject - The ChildNode on which the method is invoked
  * @param nodes        The nodes (and/or strings) to insert
@@ -888,8 +955,8 @@ export function insertNodesBefore(thisObject: Node & ChildNode, nodes: (Node | s
 		return;
 	}
 
-	// 3. Let viablePreviousSibling be this’s first preceding sibling not in nodes, and
-	// null otherwise.
+	// 3. Let viablePreviousSibling be this’s first preceding sibling not in nodes; otherwise
+	// null.
 	let viablePreviousSibling = thisObject.previousSibling;
 	while (viablePreviousSibling !== null && nodes.indexOf(viablePreviousSibling) >= 0) {
 		viablePreviousSibling = viablePreviousSibling.previousSibling;
@@ -899,8 +966,8 @@ export function insertNodesBefore(thisObject: Node & ChildNode, nodes: (Node | s
 	// node document.
 	const node = convertNodesIntoNode(nodes, getNodeDocument(thisObject));
 
-	// 5. If viablePreviousSibling is null, set it to parent’s first child, and to
-	// viablePreviousSibling’s next sibling otherwise.
+	// 5. If viablePreviousSibling is null, then set it to parent’s first child; otherwise to
+	// viablePreviousSibling’s next sibling.
 	// (it makes more sense to rename this as it will no longer be a previous sibling to the
 	// inserted nodes)
 	const referenceNode =
@@ -911,7 +978,7 @@ export function insertNodesBefore(thisObject: Node & ChildNode, nodes: (Node | s
 }
 
 /**
- * The after(nodes) method, when invoked, must run these steps:
+ * The after(nodes) method steps are:
  *
  * @param thisObject - The ChildNode on which the method is invoked
  * @param nodes      - The nodes (and/or strings) to insert
@@ -925,8 +992,7 @@ export function insertNodesAfter(thisObject: Node & ChildNode, nodes: (Node | st
 		return;
 	}
 
-	// 3. Let viableNextSibling be this’s first following sibling not in nodes, and null
-	// otherwise.
+	// 3. Let viableNextSibling be this’s first following sibling not in nodes; otherwise null.
 	let viableNextSibling = thisObject.nextSibling;
 	while (viableNextSibling !== null && nodes.indexOf(viableNextSibling) >= 0) {
 		viableNextSibling = viableNextSibling.nextSibling;
@@ -941,7 +1007,7 @@ export function insertNodesAfter(thisObject: Node & ChildNode, nodes: (Node | st
 }
 
 /**
- * The replaceWith(nodes) method, when invoked, must run these steps:
+ * The replaceWith(nodes) method steps are:
  *
  * @param thisObject - The ChildNode on which the method is invoked
  * @param nodes      - The nodes (and/or strings) to insert
@@ -955,8 +1021,7 @@ export function replaceWithNodes(thisObject: Node & ChildNode, nodes: (Node | st
 		return;
 	}
 
-	// 3. Let viableNextSibling be this’s first following sibling not in nodes, and null
-	// otherwise.
+	// 3. Let viableNextSibling be this’s first following sibling not in nodes; otherwise null.
 	let viableNextSibling = thisObject.nextSibling;
 	while (viableNextSibling !== null && nodes.indexOf(viableNextSibling) >= 0) {
 		viableNextSibling = viableNextSibling.nextSibling;
@@ -966,8 +1031,8 @@ export function replaceWithNodes(thisObject: Node & ChildNode, nodes: (Node | st
 	// node document.
 	const node = convertNodesIntoNode(nodes, getNodeDocument(thisObject));
 
-	// 5. If this’s parent is parent, replace the this with node within parent.
-	// Note: this could have been inserted into node.
+	// 5. If this’s parent is parent, replace this with node within parent.
+	// Note: This could have been inserted into node.
 	if (thisObject.parentNode === parent) {
 		replaceChildWithNode(thisObject, node, parent);
 	} else {
@@ -977,7 +1042,7 @@ export function replaceWithNodes(thisObject: Node & ChildNode, nodes: (Node | st
 }
 
 /**
- * The remove() method, when invoked, must run these steps:
+ * The remove() method steps are:
  *
  * @param thisObject The ChildNode on which the method is invoked
  */
@@ -987,12 +1052,12 @@ export function removeFromParent(thisObject: Node & ChildNode): void {
 		return;
 	}
 
-	// 2. Remove the this.
+	// 2. Remove this.
 	removeNode(thisObject);
 }
 
 /**
- * To insert a node node into a live range range, run these steps:
+ * To insert node (a node) into range (a live range):
  *
  * @param node  - the node to insert
  * @param range - the live range to insert into
@@ -1014,29 +1079,29 @@ export function insertNodeIntoRange(node: Node, range: Range): void {
 	// 2. Let referenceNode be null.
 	let referenceNode: Node | null = null;
 
-	// 3. If range's start node is a Text node, set referenceNode to that Text node.
+	// 3. If range's start node is a Text node, then set referenceNode to that Text node.
 	if (isTextNode(startContainer)) {
 		referenceNode = startContainer;
 	} else {
-		// 4. Otherwise, set referenceNode to the child of start node whose index is start offset,
-		// and null if there is no such child.
+		// 4. Otherwise, set referenceNode to the child of range's start node whose index is
+		// range's start offset if there is such a child; otherwise null.
 		referenceNode = startContainer.childNodes[range.startOffset] || null;
 	}
 
-	// 5. Let parent be range's start node if referenceNode is null, and referenceNode's parent
-	// otherwise.
+	// 5. Let parent be range's start node if referenceNode is null; otherwise referenceNode's
+	// parent.
 	const parent = referenceNode === null ? startContainer : referenceNode.parentNode!;
 
-	// 6. Ensure pre-insertion validity of node into parent before referenceNode.
-	ensurePreInsertionValidity(node, parent, referenceNode);
+	// 6. Ensure pre-insert validity given node, parent, referenceNode, and « ».
+	ensurePreInsertValidity(node, parent, referenceNode, []);
 
-	// 7. If range's start node is a Text node, set referenceNode to the result of splitting it with
-	// offset range's start offset.
+	// 7. If range's start node is a Text node, then set referenceNode to the result of splitting it
+	// with offset range's start offset.
 	if (isTextNode(startContainer)) {
 		referenceNode = startContainer.splitText(range.startOffset);
 	}
 
-	// 8. If node is referenceNode, set referenceNode to its next sibling.
+	// 8. If node is referenceNode, then set referenceNode to its next sibling.
 	if (node === referenceNode) {
 		referenceNode = referenceNode.nextSibling;
 	}
@@ -1046,13 +1111,12 @@ export function insertNodeIntoRange(node: Node, range: Range): void {
 		removeNode(node);
 	}
 
-	// 10. Let newOffset be parent's length if referenceNode is null, and referenceNode's index
-	// otherwise.
+	// 10. Let newOffset be parent's length if referenceNode is null; otherwise referenceNode's
+	// index.
 	let newOffset =
 		referenceNode === null ? determineLengthOfNode(parent) : getNodeIndex(referenceNode);
 
-	// 11. Increase newOffset by node's length if node is a DocumentFragment node, and one
-	// otherwise.
+	// 11. Increase newOffset by node's length if node is a DocumentFragment node; otherwise 1.
 	if (isNodeOfType(node, NodeType.DOCUMENT_FRAGMENT_NODE)) {
 		newOffset += determineLengthOfNode(node);
 	} else {

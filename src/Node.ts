@@ -1,7 +1,6 @@
 import Attr from './Attr';
 import Element from './Element';
 import Document from './Document';
-import Text from './Text';
 import { getContext } from './context/Context';
 import RegisteredObservers from './mutation-observer/RegisteredObservers';
 import cloneNode from './util/cloneNode';
@@ -13,13 +12,8 @@ import {
 	preRemoveChild,
 	removeNode,
 } from './util/mutationAlgorithms';
-import { NodeType, isNodeOfType, isAttrNode } from './util/NodeType';
-import {
-	getInclusiveAncestors,
-	getNodeDocument,
-	getNodeIndex,
-	getRootOfNode,
-} from './util/treeHelpers';
+import { NodeType, isNodeOfType, isAttrNode, isExclusiveTextNode } from './util/NodeType';
+import { getInclusiveAncestors, getNodeIndex, getRootOfNode } from './util/treeHelpers';
 import { asNullableObject, asNullableString, asObject } from './util/typeHelpers';
 
 const orderKeyByNode = new WeakMap<Node, number>();
@@ -160,116 +154,93 @@ export default abstract class Node {
 	 * subtree, no text nodes in the subtree are empty and there are no adjacent text nodes.
 	 */
 	public normalize(): void {
-		// for each descendant exclusive Text node node of this:
+		// The normalize() method steps are to run these steps for each descendant exclusive Text
+		// node node of this, in tree order:
+		const context = getContext(this);
 		let node = this.firstChild;
-		let index = 0;
-		const document = getNodeDocument(this);
 		while (node) {
-			let nextNode = node.nextSibling;
-			if (!isNodeOfType(node, NodeType.TEXT_NODE)) {
+			// (node may be removed below, so determine the next node first)
+			const nextNode = node.nextSibling;
+			if (!isExclusiveTextNode(node)) {
 				// Process descendants
 				node.normalize();
 				node = nextNode;
 				continue;
 			}
 
-			const textNode = node as Text;
-			// 1. Let length be node’s length.
-			let length = textNode.length;
-
-			// 2. If length is zero, then remove node and continue with the next exclusive Text
-			// node, if any.
-			if (length === 0) {
+			// 1. If node is empty, then remove node and continue.
+			if (node.length === 0) {
 				removeNode(node);
-				--index;
 				node = nextNode;
 				continue;
 			}
 
-			// 3. Let data be the concatenation of the data of node’s contiguous exclusive Text
-			// nodes (excluding itself), in tree order.
-			let data = '';
-			const siblingsToRemove = [];
-			for (
-				let sibling = textNode.nextSibling;
-				sibling && isNodeOfType(sibling, NodeType.TEXT_NODE);
-				sibling = sibling.nextSibling
-			) {
-				data += (sibling as Text).data;
-				siblingsToRemove.push(sibling);
+			// 2. Let previousSibling be node's previous sibling.
+			const previousSibling = node.previousSibling;
+
+			// 3. If previousSibling is not an exclusive Text node, then continue.
+			if (previousSibling === null || !isExclusiveTextNode(previousSibling)) {
+				node = nextNode;
+				continue;
 			}
 
-			// 4. Replace data with node node, offset length, count 0, and data data.
-			if (data) {
-				textNode.replaceData(length, 0, data);
-			}
+			// 4. Let length be previousSibling's length.
+			const length = previousSibling.length;
 
-			// 5. Let currentNode be node’s next sibling.
-			// 6. While currentNode is an exclusive Text node:
-			const context = getContext(this);
-			for (let i = 0, l = siblingsToRemove.length; i < l; ++i) {
-				const currentNode = siblingsToRemove[i];
-				const currentNodeIndex = index + i + 1;
+			// 5. Replace data of previousSibling with length, 0, and node's data.
+			previousSibling.replaceData(length, 0, node.data);
 
-				context.forEachRange((range) => {
-					// 6.1. For each live range whose start node is currentNode, add length to its
-					// start offset and set its start node to node.
-					if (range.startContainer === currentNode) {
-						range.startOffset += length;
-						range.startContainer = textNode;
-					}
+			const index = getNodeIndex(node);
+			context.forEachRange((range) => {
+				// 6. For each live range whose start node is node, set its start to
+				// (previousSibling, length + its start offset).
+				if (range.startContainer === node) {
+					range.startContainer = previousSibling;
+					range.startOffset = length + range.startOffset;
+				}
 
-					// 6.2. For each live range whose end node is currentNode, add length to its end
-					// offset and set its end node to node.
-					if (range.endContainer === currentNode) {
-						range.endOffset += length;
-						range.endContainer = textNode;
-					}
+				// 7. For each live range whose end node is node, set its end to (previousSibling,
+				// length + its end offset).
+				if (range.endContainer === node) {
+					range.endContainer = previousSibling;
+					range.endOffset = length + range.endOffset;
+				}
 
-					// 6.3. For each live range whose start node is currentNode’s parent and start
-					// offset is currentNode’s index, set its start node to node and its start
-					// offset to length.
-					if (range.startContainer === this && range.startOffset === currentNodeIndex) {
-						range.startContainer = textNode;
-						range.startOffset = length;
-					}
+				// 8. For each live range whose start node is node's parent and start offset is
+				// node's index, set its start to (previousSibling, length).
+				if (range.startContainer === this && range.startOffset === index) {
+					range.startContainer = previousSibling;
+					range.startOffset = length;
+				}
 
-					// 6.4. For each live range whose end node is currentNode’s parent and end
-					// offset is currentNode’s index, set its end node to node and its end offset to
-					// length.
-					if (range.endContainer === this && range.endOffset === currentNodeIndex) {
-						range.endContainer = textNode;
-						range.endOffset = length;
-					}
-				});
+				// 9. For each live range whose end node is node's parent and end offset is node's
+				// index, set its end to (previousSibling, length).
+				if (range.endContainer === this && range.endOffset === index) {
+					range.endContainer = previousSibling;
+					range.endOffset = length;
+				}
+			});
 
-				// 6.5. Add currentNode’s length to length.
-				length += (currentNode as Text).length;
+			// 10. Remove node.
+			removeNode(node);
 
-				// 6.6. Set currentNode to its next sibling.
-				// (see for-loop increment)
-			}
-
-			// 7. Remove node’s contiguous exclusive Text nodes (excluding itself), in tree order.
-			while (siblingsToRemove.length) {
-				removeNode(siblingsToRemove.shift() as Node);
-			}
-
-			// Move to next node
-			node = node.nextSibling;
-			++index;
+			node = nextNode;
 		}
 	}
 
 	/**
 	 * Returns a copy of the current node.
 	 *
-	 * @param deep - Whether to also clone the node's descendants
+	 * @param subtree - Whether to also clone the node's descendants
 	 *
 	 * @returns A copy of the current node
 	 */
-	public cloneNode(deep: boolean = false): this {
-		return cloneNode(this, deep);
+	public cloneNode(subtree: boolean = false): this {
+		// 1. If this is a shadow root, then throw a NotSupportedError.
+		// (shadow dom not implemented)
+
+		// 2. Return the result of cloning a node given this with subtree set to subtree.
+		return cloneNode(this, undefined, subtree);
 	}
 
 	static DOCUMENT_POSITION_DISCONNECTED = 0x1;
@@ -309,13 +280,13 @@ export default abstract class Node {
 			node1 = attr1.ownerElement;
 		}
 
-		// 5. If node2 is an attribute, then:
+		// 5. If node2 is an attribute:
 		if (isAttrNode(node2)) {
 			// 5.1. Set attr2 to node2 and node2 to attr2's element.
 			attr2 = node2;
 			node2 = attr2.ownerElement;
 
-			// 5.2. If attr1 and node1 are non-null, and node2 is node1, then:
+			// 5.2. If attr1 and node1 are non-null, and node2 is node1:
 			if (attr1 !== null && node1 !== null && node2 === node1) {
 				// 5.2.1. For each attr in node2’s attribute list:
 				for (const attr of (node2 as Element).attributes) {

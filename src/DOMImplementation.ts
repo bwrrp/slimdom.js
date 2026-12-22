@@ -4,8 +4,10 @@ import { createElement } from './Element';
 import XMLDocument from './XMLDocument';
 import { getContext } from './context/Context';
 import createElementNS from './util/createElementNS';
-import { expectArity } from './util/errorHelpers';
-import { HTML_NAMESPACE, validateQualifiedName } from './util/namespaceHelpers';
+import { createDoctype, createTextNode } from './util/createNode';
+import { appendNode } from './util/mutationAlgorithms';
+import { expectArity, throwInvalidCharacterError } from './util/errorHelpers';
+import { HTML_NAMESPACE, isValidDoctypeName } from './util/namespaceHelpers';
 import { asNullableObject, asNullableString, legacyNullToEmptyString } from './util/typeHelpers';
 
 /**
@@ -24,30 +26,28 @@ export default class DOMImplementation {
 	}
 
 	/**
-	 * Returns a doctype, with the given qualifiedName, publicId, and systemId.
+	 * Returns a doctype, with the given name, publicId, and systemId.
 	 *
-	 * @param qualifiedName - Qualified name for the doctype
-	 * @param publicId      - Public ID for the doctype
-	 * @param systemId      - System ID for the doctype
+	 * @param name     - Name for the doctype
+	 * @param publicId - Public ID for the doctype
+	 * @param systemId - System ID for the doctype
 	 *
 	 * @returns The new doctype node
 	 */
-	createDocumentType(qualifiedName: string, publicId: string, systemId: string): DocumentType {
+	createDocumentType(name: string, publicId: string, systemId: string): DocumentType {
 		expectArity(arguments, 3);
-		qualifiedName = String(qualifiedName);
+		name = String(name);
 		publicId = String(publicId);
 		systemId = String(systemId);
 
-		// 1. Validate qualifiedName.
-		validateQualifiedName(qualifiedName);
+		// 1. If name is not a valid doctype name, then throw an InvalidCharacterError.
+		if (!isValidDoctypeName(name)) {
+			throwInvalidCharacterError('The name is not a valid doctype name');
+		}
 
-		// 2. Return a new doctype, with qualifiedName as its name, publicId as its public ID, and
-		// systemId as its system ID, and with its node document set to the associated document of
-		// this.
-		const context = getContext(this._document);
-		const doctype = new context.DocumentType(qualifiedName, publicId, systemId);
-		doctype.ownerDocument = this._document;
-		return doctype;
+		// 2. Return the result of creating a doctype given the associated document of this, name,
+		// publicId, and systemId.
+		return createDoctype(this._document, name, publicId, systemId);
 	}
 
 	/**
@@ -73,7 +73,9 @@ export default class DOMImplementation {
 		qualifiedName = legacyNullToEmptyString(qualifiedName);
 		doctype = asNullableObject(doctype, DocumentType);
 
-		// 1. Let document be a new XMLDocument.
+		// 1. Let document be the result of creating a document that implements XMLDocument, given
+		// this’s relevant realm.
+		// (the context of this’s associated document takes the role of its relevant realm)
 		const context = getContext(this._document);
 		const document = new context.XMLDocument();
 
@@ -120,49 +122,54 @@ export default class DOMImplementation {
 	createHTMLDocument(title?: string | null): Document {
 		title = asNullableString(title);
 
-		// 1. Let doc be a new document that is an HTML document.
+		// 1. Let doc be the result of creating a document that implements Document, given this’s
+		// relevant realm.
+		// (the context of this’s associated document takes the role of its relevant realm)
 		const context = getContext(this._document);
 		const doc = new context.Document();
 
-		// 2. Set doc’s content type to "text/html".
-		// (content type not implemented)
+		// 2. Set doc’s type to "html" and content type to "text/html".
+		// (type and content type not implemented)
 
-		// 3. Append a new doctype, with "html" as its name and with its node document set to doc,
+		// 3. Let doctype be the result of creating a doctype given doc and "html".
+		const doctype = createDoctype(doc, 'html');
+
+		// 4. Append doctype to doc.
+		appendNode(doctype, doc);
+
+		// 5. Append the result of creating an element given doc, "html", and the HTML namespace,
 		// to doc.
-		const doctype = new context.DocumentType('html');
-		doctype.ownerDocument = doc;
-		doc.appendChild(doctype);
-
-		// 4. Append the result of creating an element given doc, html, and the HTML namespace, to
-		// doc.
 		const htmlElement = createElement(doc, 'html', HTML_NAMESPACE);
-		doc.appendChild(htmlElement);
+		appendNode(htmlElement, doc);
 
-		// 5. Append the result of creating an element given doc, head, and the HTML namespace, to
-		// the html element created earlier.
+		// 6. Append the result of creating an element given doc, "head", and the HTML namespace,
+		// to the html element created earlier.
 		const headElement = createElement(doc, 'head', HTML_NAMESPACE);
-		htmlElement.appendChild(headElement);
+		appendNode(headElement, htmlElement);
 
-		// 6. If title is given:
+		// 7. If title is given:
 		if (title !== null) {
-			// 6.1. Append the result of creating an element given doc, title, and the HTML
+			// 7.1. Append the result of creating an element given doc, "title", and the HTML
 			// namespace, to the head element created earlier.
 			const titleElement = createElement(doc, 'title', HTML_NAMESPACE);
-			headElement.appendChild(titleElement);
+			appendNode(titleElement, headElement);
 
-			// 6.2. Append a new Text node, with its data set to title (which could be the empty
-			// string) and its node document set to doc, to the title element created earlier.
-			titleElement.appendChild(doc.createTextNode(title));
+			// 7.2. Let text be the result of creating a text node given doc and title (which could
+			// be the empty string).
+			const text = createTextNode(doc, title);
+
+			// 7.3. Append text to the title element created earlier.
+			appendNode(text, titleElement);
 		}
 
-		// 7. Append the result of creating an element given doc, body, and the HTML namespace, to
-		// the html element created earlier.
-		htmlElement.appendChild(createElement(doc, 'body', HTML_NAMESPACE));
+		// 8. Append the result of creating an element given doc, "body", and the HTML namespace,
+		// to the html element created earlier.
+		appendNode(createElement(doc, 'body', HTML_NAMESPACE), htmlElement);
 
-		// 8. doc’s origin is this’s associated document’s origin.
+		// 9. doc’s origin is this’s associated document’s origin.
 		// (origin not implemented)
 
-		// 9. Return doc.
+		// 10. Return doc.
 		return doc;
 	}
 }

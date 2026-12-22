@@ -3,6 +3,7 @@ export { default as CDATASection } from './CDATASection';
 export { default as CharacterData } from './CharacterData';
 export { default as Comment } from './Comment';
 export { default as Document } from './Document';
+export type { ImportNodeOptions } from './Document';
 export { default as DocumentFragment } from './DocumentFragment';
 export { default as DocumentType } from './DocumentType';
 export { default as DOMImplementation } from './DOMImplementation';
@@ -19,7 +20,12 @@ export { default as MutationObserver } from './mutation-observer/MutationObserve
 export { default as MutationRecord } from './mutation-observer/MutationRecord';
 export { DOMException } from './util/errorHelpers';
 
-export { parseXmlDocument, parseXmlFragment } from './dom-parsing/parsingAlgorithms';
+export {
+	isValidXmlName,
+	isValidXmlQName,
+	parseXmlDocument,
+	parseXmlFragment,
+} from './dom-parsing/parsingAlgorithms';
 export type { ParseOptions } from './dom-parsing/parsingAlgorithms';
 
 // Standard DOM does not expose a way to serialize arbitrary nodes as well-formed XML
