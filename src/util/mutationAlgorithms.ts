@@ -895,19 +895,18 @@ export function adoptNode(node: Node, document: Document): void {
 		removeNode(node);
 	}
 
-	// 3. If document is not oldDocument:
+	// 3. If document is not oldDocument, then for each inclusiveDescendant of node’s
+	// shadow-including inclusive descendants, in shadow-including tree order:
 	if (document === oldDocument) {
 		return;
 	}
 
-	// 3.1. For each inclusiveDescendant of node’s shadow-including inclusive descendants, in
-	// shadow-including tree order:
 	forEachInclusiveDescendant(node, (inclusiveDescendant) => {
-		// 3.1.1. Set inclusiveDescendant’s node document to document.
+		// 3.1. Set inclusiveDescendant’s node document to document.
 		// (calling code ensures that node is never a Document)
 		inclusiveDescendant.ownerDocument = document;
 
-		// 3.1.2. If inclusiveDescendant is a shadow root and if any of the following are true:
+		// 3.2. If inclusiveDescendant is a shadow root and if any of the following are true:
 		// - inclusiveDescendant’s custom element registry is null and inclusiveDescendant’s keep
 		//   custom element registry null is false; or
 		// - inclusiveDescendant’s custom element registry is a global custom element registry,
@@ -915,30 +914,29 @@ export function adoptNode(node: Node, document: Document): void {
 		// custom element registry.
 		// (shadow dom not implemented)
 
-		// 3.1.3. Otherwise, if inclusiveDescendant is an element:
+		// 3.3. Otherwise, if inclusiveDescendant is an element:
 		if (isNodeOfType(inclusiveDescendant, NodeType.ELEMENT_NODE)) {
-			// 3.1.3.1. Set the node document of each attribute in inclusiveDescendant’s attribute
+			// 3.3.1. Set the node document of each attribute in inclusiveDescendant’s attribute
 			// list to document.
 			for (const attr of (inclusiveDescendant as Element).attributes) {
 				attr.ownerDocument = document;
 			}
 
-			// 3.1.3.2. If inclusiveDescendant’s custom element registry is null or
+			// 3.3.2. If inclusiveDescendant’s custom element registry is null or
 			// inclusiveDescendant’s custom element registry’s is scoped is false, then set
 			// inclusiveDescendant’s custom element registry to document’s effective global custom
 			// element registry.
 			// (custom elements not implemented)
+
+			// 3.3.3. If inclusiveDescendant is custom, then enqueue a custom element callback
+			// reaction with inclusiveDescendant, callback name "adoptedCallback", and
+			// « oldDocument, document ».
+			// (custom elements not implemented)
 		}
+
+		// 3.4. Run the adopting steps with inclusiveDescendant and oldDocument.
+		// (adopting steps not implemented)
 	});
-
-	// 3.2. For each inclusiveDescendant of node’s shadow-including inclusive descendants that is
-	// custom, in shadow-including tree order: enqueue a custom element callback reaction with
-	// inclusiveDescendant, callback name "adoptedCallback", and « oldDocument, document ».
-	// (custom elements not implemented)
-
-	// 3.3. For each inclusiveDescendant of node’s shadow-including inclusive descendants, in
-	// shadow-including tree order: run the adopting steps with inclusiveDescendant and oldDocument.
-	// (adopting steps not implemented)
 }
 
 /**
