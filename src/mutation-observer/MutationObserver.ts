@@ -44,6 +44,11 @@ export interface MutationObserverInit {
 export type MutationCallback = (records: MutationRecord[], observer: MutationObserver) => void;
 
 /**
+ * The mutation observer counter of the agent, shared by all MutationObserver objects.
+ */
+let mutationObserverCounter = 0;
+
+/**
  * 3.3.1. Interface MutationObserver
  *
  * A MutationObserver object can be used to observe mutations to the tree of nodes.
@@ -75,6 +80,11 @@ export default class MutationObserver {
 	public _transients: RegisteredObserver[] = [];
 
 	/**
+	 * The creation index, which determines the order in which observers are notified.
+	 */
+	public _creationIndex: number;
+
+	/**
 	 * Constructs a MutationObserver object and sets its callback to callback. The callback is
 	 * invoked with a list of MutationRecord objects as first argument and the constructed
 	 * MutationObserver object as second argument. It is invoked after nodes registered with the
@@ -86,9 +96,15 @@ export default class MutationObserver {
 		expectArity(arguments, 1);
 		callback = asObject(callback, Function);
 
-		// The new MutationObserver(callback) constructor steps are to set this's callback to
-		// callback.
+		// The new MutationObserver(callback) constructor steps are:
+		// 1. Set this's callback to callback.
 		this._callback = callback;
+
+		// 2. Set this's creation index to this's relevant agent's mutation observer counter.
+		this._creationIndex = mutationObserverCounter;
+
+		// 3. Increase this's relevant agent's mutation observer counter by 1.
+		mutationObserverCounter += 1;
 	}
 
 	/**
