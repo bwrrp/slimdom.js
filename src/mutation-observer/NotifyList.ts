@@ -65,8 +65,12 @@ export default class NotifySet {
 		// 1. Set the surrounding agent's mutation observer microtask queued to false.
 		this._mutationObserverMicrotaskQueued = false;
 
-		// 2. Let notifySet be a clone of the surrounding agent's pending mutation observers.
-		const notifySet = Array.from(this._notifySet);
+		// 2. Let notifyList be the result of sorting the surrounding agent's pending mutation
+		// observers in ascending order, with a being less than b if a's creation index is less than
+		// b's creation index.
+		const notifyList = Array.from(this._notifySet).sort(
+			(a, b) => a._creationIndex - b._creationIndex
+		);
 
 		// 3. Empty the surrounding agent's pending mutation observers.
 		this._notifySet.clear();
@@ -75,9 +79,9 @@ export default class NotifySet {
 		// 5. Empty the surrounding agent's signal slots.
 		// (shadow dom not implemented)
 
-		// 6. For each mo of notifySet:
+		// 6. For each mo of notifyList:
 		// [HTML]
-		notifySet.forEach((mo) => {
+		notifyList.forEach((mo) => {
 			queueMicrotaskWithAppropriateApi(
 				(mo: MutationObserver) => {
 					// 6.1. Let records be a clone of mo’s record queue.
