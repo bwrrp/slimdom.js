@@ -73,6 +73,17 @@ export function isTextNode(node: Node): node is Text {
 }
 
 /**
+ * Checks whether node is an exclusive Text node, i.e., a Text node that is not a CDATASection node
+ *
+ * @param node - The node to test
+ *
+ * @returns Whether node is an exclusive Text node
+ */
+export function isExclusiveTextNode(node: Node): node is Text {
+	return node.nodeType === NodeType.TEXT_NODE;
+}
+
+/**
  * Checks whether node implements Element
  *
  * @param node - The node to test
