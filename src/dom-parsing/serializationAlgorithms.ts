@@ -558,14 +558,15 @@ function serializeAttributeValue(
 			.replace(/"/g, '&quot;')
 			// 3.3. "<" with "&lt;"
 			.replace(/</g, '&lt;')
-			// 3.4. ">" with "&gt;"
+			// (we deviate from the spec here by also replacing ">" with "&gt;", as described in
+			// the note below, see https://github.com/w3c/DOM-Parsing/issues/94)
 			.replace(/>/g, '&gt;')
-			// (we deviate from the spec here to also escape whitespace characters, this matches
-			// the behavior of Chrome, Firefox and Edge, although the specific encoding varies
-			// between those browsers)
+			// 3.4. U+0009 CHARACTER TABULATION with "&#9;"
 			.replace(/\t/g, '&#9;')
-			.replace(/\n/g, '&#10;')
-			.replace(/\r/g, '&#13;')
+			// 3.5. U+000A LINE FEED (LF) with "&#xA;"
+			.replace(/\n/g, '&#xA;')
+			// 3.6. U+000D CARRIAGE RETURN (CR) with "&#xD;"
+			.replace(/\r/g, '&#xD;')
 	);
 
 	// NOTE: This matches behavior present in browsers, and goes above and beyond the grammar
