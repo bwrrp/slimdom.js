@@ -295,6 +295,9 @@ function serializeElementNode(
 			result.push(' xmlns:', prefix, '="');
 		}
 		result.push(serializeAttributeValue(element.namespaceURI, requireWellFormed), '"');
+	} else {
+		// Make sure attributes don't redeclare the prefix used by this element
+		map.markPrefixAsUsed(prefix, element.namespaceURI);
 	}
 
 	// 13. Append to markup the result of the XML serialization of node's attributes given map,
@@ -489,15 +492,20 @@ function serializeAttributes(
 		}
 
 		// Do we need a declaration?
-		if (prefix !== null && map.prefixToNamespace(prefix) !== attr.namespaceURI) {
-			result.push(
-				' xmlns:',
-				prefix,
-				'="',
-				serializeAttributeValue(attr.namespaceURI, requireWellFormed),
-				'"'
-			);
-			map.add(prefix, attr.namespaceURI);
+		if (prefix !== null) {
+			if (map.prefixToNamespace(prefix) !== attr.namespaceURI) {
+				result.push(
+					' xmlns:',
+					prefix,
+					'="',
+					serializeAttributeValue(attr.namespaceURI, requireWellFormed),
+					'"'
+				);
+				map.add(prefix, attr.namespaceURI);
+			} else {
+				// Make sure later attributes don't redeclare the prefix used by this attribute
+				map.markPrefixAsUsed(prefix, attr.namespaceURI);
+			}
 		}
 
 		result.push(' ');

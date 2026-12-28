@@ -180,6 +180,39 @@ describe('XMLSerializer', () => {
 		);
 	});
 
+	it("does not let an attribute redeclare the element's inherited prefix", () => {
+		const root = document.createElementNS('http://www.example.com/ns', 'prf:root');
+		const el = root.appendChild(
+			document.createElementNS('http://www.example.com/ns', 'prf:test')
+		);
+		el.setAttributeNS('http://www.example.com/ns2', 'prf:attr', 'value');
+		expect(serializer.serializeToString(root)).toBe(
+			'<prf:root xmlns:prf="http://www.example.com/ns"><prf:test xmlns:ns1="http://www.example.com/ns2" ns1:attr="value"/></prf:root>'
+		);
+	});
+
+	it("does not generate a prefix that equals the element's inherited prefix", () => {
+		const root = document.createElementNS('http://www.example.com/ns', 'ns1:root');
+		const el = root.appendChild(
+			document.createElementNS('http://www.example.com/ns', 'ns1:test')
+		);
+		el.setAttributeNS('http://www.example.com/ns2', 'attr', 'value');
+		expect(serializer.serializeToString(root)).toBe(
+			'<ns1:root xmlns:ns1="http://www.example.com/ns"><ns1:test xmlns:ns2="http://www.example.com/ns2" ns2:attr="value"/></ns1:root>'
+		);
+	});
+
+	it("does not let an attribute redeclare an earlier attribute's inherited prefix", () => {
+		const root = document.createElement('root');
+		root.setAttributeNS(XMLNS_NAMESPACE, 'xmlns:prf', 'http://www.example.com/ns');
+		const el = root.appendChild(document.createElement('test'));
+		el.setAttributeNS('http://www.example.com/ns', 'prf:attr1', 'value');
+		el.setAttributeNS('http://www.example.com/ns2', 'prf:attr2', 'value');
+		expect(serializer.serializeToString(root)).toBe(
+			'<root xmlns:prf="http://www.example.com/ns"><test prf:attr1="value" xmlns:ns1="http://www.example.com/ns2" ns1:attr2="value"/></root>'
+		);
+	});
+
 	it('always uses prefix xml for the xml namespace', () => {
 		const el = document.createElementNS(XML_NAMESPACE, 'test');
 		expect(serializer.serializeToString(el)).toBe('<xml:test/>');
