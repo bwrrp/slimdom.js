@@ -718,6 +718,22 @@ function serializeDocumentFragmentNode(
 }
 
 /**
+ * The serialization of the ID id is the result of the following steps:
+ *
+ * @param id - The public or system ID to serialize
+ *
+ * @returns The serialized ID, including quotes
+ */
+function serializeId(id: string): string {
+	// 1. If id contains """ (U+0022 QUOTATION MARK), let q be "'" (U+0027 APOSTROPHE), and let q
+	// be """ (U+0022 QUOTATION MARK) otherwise.
+	const q = id.includes('"') ? "'" : '"';
+
+	// 2. Return the concatenation of q, id, and q.
+	return q + id + q;
+}
+
+/**
  * 3.2.1.7 XML serializing a DocumentType node
  *
  * @param node              - The node to serialize
@@ -769,10 +785,8 @@ function serializeDocumentTypeNode(node: Node, requireWellFormed: boolean, resul
 		// 7.1. " " (U+0020 SPACE);
 		// 7.2. The string "PUBLIC";
 		// 7.3. " " (U+0020 SPACE);
-		// 7.4. """ (U+0022 QUOTATION MARK);
-		// 7.5. The value of the node's publicId attribute;
-		// 7.6. """ (U+0022 QUOTATION MARK).
-		result.push(' PUBLIC "', dt.publicId, '"');
+		// 7.4. the serialization of the ID node's public ID.
+		result.push(' PUBLIC ', serializeId(dt.publicId));
 	}
 
 	// 8. If the node's systemId is not the empty string and the node's publicId is set to the empty
@@ -787,10 +801,8 @@ function serializeDocumentTypeNode(node: Node, requireWellFormed: boolean, resul
 	// listed, to markup:
 	if (dt.systemId !== '') {
 		// 9.1. " " (U+0020 SPACE);
-		// 9.2. """ (U+0022 QUOTATION MARK);
-		// 9.3. The value of the node's systemId attribute;
-		// 9.4. """ (U+0022 QUOTATION MARK).
-		result.push(' "', dt.systemId, '"');
+		// 9.2. the serialization of the ID node's system ID.
+		result.push(' ', serializeId(dt.systemId));
 	}
 
 	// 10. Append ">" (U+003E GREATER-THAN SIGN) to markup.
