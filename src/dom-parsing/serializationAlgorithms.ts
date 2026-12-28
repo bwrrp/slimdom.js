@@ -156,9 +156,6 @@ function runXmlSerializationAlgorithm(
 			return;
 
 		// CDATASection: Run the algorithm for XML serializing a CDATASection node node.
-		// Note: this is currently commented out in the DOM parsing spec, as it is based on the DOM4
-		// spec which removed the CDATASection interface. It seems the interface has been restored
-		// in the DOM living standard, so we'll implement its serialization as specced previously.
 		case NodeType.CDATA_SECTION_NODE:
 			serializeCDATASectionNode(node, requireWellFormed, result);
 			return;
@@ -643,7 +640,7 @@ function serializeCommentNode(node: Node, requireWellFormed: boolean, result: st
 }
 
 /**
- * (not currently in spec) XML serializing a CDATASection node
+ * 3.2.1.4 XML serializing a CDATASection node
  *
  * @param node              - The node to serialize
  * @param requireWellFormed - Determines whether the result needs to be well-formed
@@ -659,7 +656,7 @@ function serializeCDATASectionNode(node: Node, requireWellFormed: boolean, resul
 }
 
 /**
- * 3.2.1.4 XML serializing a Text node
+ * 3.2.1.5 XML serializing a Text node
  *
  * @param node              - The node to serialize
  * @param requireWellFormed - Determines whether the result needs to be well-formed
@@ -691,7 +688,7 @@ function serializeTextNode(node: Node, requireWellFormed: boolean, result: strin
 }
 
 /**
- * 3.2.1.5 XML serializing a DocumentFragment node
+ * 3.2.1.6 XML serializing a DocumentFragment node
  *
  * @param node              - The node to serialize
  * @param prefixMap         - The namespace prefix map
@@ -720,7 +717,7 @@ function serializeDocumentFragmentNode(
 }
 
 /**
- * 3.2.1.6 XML serializing a DocumentType node
+ * 3.2.1.7 XML serializing a DocumentType node
  *
  * @param node              - The node to serialize
  * @param requireWellFormed - Determines whether the result needs to be well-formed
@@ -802,7 +799,7 @@ function serializeDocumentTypeNode(node: Node, requireWellFormed: boolean, resul
 }
 
 /**
- * 3.2.1.7 XML serializing a ProcessingInstruction node
+ * 3.2.1.8 XML serializing a ProcessingInstruction node
  *
  * @param node              - The node to serialize
  * @param requireWellFormed - Determines whether the result needs to be well-formed
