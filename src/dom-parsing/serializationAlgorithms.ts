@@ -38,41 +38,45 @@ const HTML_VOID_ELEMENTS = [
 	'wbr',
 ];
 
-// 3.2. Serializing
+// HTML Standard: HTML serialization methods
 
 /**
- * The following steps form the fragment serializing algorithm:
+ * The fragment serializing algorithm steps, given node (an element, a Document, or a
+ * DocumentFragment) and require well-formed (a boolean), are:
  *
  * @param node                - The node to serialize
  * @param requireWellFormed   - Determines whether the result needs to be well-formed
- * @param withFictionalParent - Whether to treat node as a fictional parent with node as its only
- *                              child
+ * @param withFictionalParent - Whether to serialize a fictional node whose only child is node,
+ *                              instead of node itself
  *
- * @returns A string representing the serialization of node
+ * @returns A string representing the serialization of node's children
  */
 export function serializeFragment(
 	node: Node,
 	requireWellFormed: boolean,
 	withFictionalParent: boolean = false
 ): string {
-	// 1. Let context document be the value of node's node document.
-	// 2. If context document is an HTML document, return an HTML serialization of node.
+	// 1. Let context document be node's node document.
+	// 2. If context document is an HTML document, then return the result of HTML fragment
+	// serialization algorithm with node, false, and « ».
 	// (HTML documents not implemented)
 
-	// 3. Otherwise, context document is an XML document; return an XML serialization of node
-	// passing the flag require well-formed.
-	// Note: if implemented as stated in the spec, this would make innerHTML return the outerHTML
-	// and make outerHTML trigger undefined behavior (the spec doesn't state the type of the
-	// fictional node that acts as a parent). Instead, serialize the children only
-	const childNodes = withFictionalParent ? [node] : node.childNodes;
-	const result: string[] = [];
-	for (const child of childNodes) {
-		produceXmlSerialization(child, requireWellFormed, result);
-	}
-	return result.join('');
+	// 3. If node is a template element, then set node to node's template contents.
+	// (template elements not implemented)
 
-	// NOTE: The XML serialization defined in this document conforms to the requirements of the XML
-	// fragment serialization algorithm defined in [HTML5].
+	// 4. Let markup be the empty string.
+	const markup: string[] = [];
+
+	// 5. For each child of node's children, append the XML serialization of child given require
+	// well-formed to markup.
+	// (instead of creating the fictional node, its only child is serialized directly)
+	const children = withFictionalParent ? [node] : node.childNodes;
+	for (const child of children) {
+		produceXmlSerialization(child, requireWellFormed, markup);
+	}
+
+	// 6. Return markup.
+	return markup.join('');
 }
 
 // 3.2.1. XML Serialization
@@ -242,10 +246,10 @@ function serializeElementNode(
 	// keys, with corresponding namespaceURI Node values as the map's key values (in this map, the
 	// null namespace is represented by the empty string).
 	// NOTE: This map is local to each element. It is used to ensure there are no conflicting
-	// prefixes should a new namespace prefix attribute need to be generated. It is also used to
-	// enable skipping of duplicate prefix definitions when writing an element's attributes: the map
-	// allows the algorithm to distinguish between a prefix in the namespace prefix map that might
-	// be locally-defined (to the current Element) and one that is not.
+	// prefixes if a new namespace prefix attribute needs to be generated. It is also used to enable
+	// skipping of duplicate prefix definitions when writing an element's attributes: the map allows
+	// the algorithm to distinguish between a prefix in the namespace prefix map that might be
+	// locally-defined (to the current Element) and one that is not.
 	// (local prefixes tracked in prefixMap)
 
 	// 8. Let local default namespace be the result of recording the namespace information for node

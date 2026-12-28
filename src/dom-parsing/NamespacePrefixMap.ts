@@ -43,7 +43,7 @@ export class NamespacePrefixMap {
 
 	/**
 	 * To add a prefix string prefix to the namespace prefix map map given a
-	 * namespace ns, the user agent should:
+	 * namespace ns, the user agent must:
 	 *
 	 * @param prefix - The prefix to add
 	 * @param ns     - The namespace to add for prefix
