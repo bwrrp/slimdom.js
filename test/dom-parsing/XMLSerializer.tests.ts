@@ -84,6 +84,21 @@ describe('XMLSerializer', () => {
 				document.implementation.createDocumentType('html', 'a', 'b')
 			)
 		).toBe('<!DOCTYPE html PUBLIC "a" "b">');
+		expect(
+			serializer.serializeToString(
+				document.implementation.createDocumentType('html', '', 'a"b')
+			)
+		).toBe(`<!DOCTYPE html SYSTEM 'a"b'>`);
+		expect(
+			slimdom.serializeToWellFormedString(
+				document.implementation.createDocumentType('html', '', 'a"b')
+			)
+		).toBe(`<!DOCTYPE html SYSTEM 'a"b'>`);
+		expect(
+			serializer.serializeToString(
+				document.implementation.createDocumentType('html', 'a"b', "c'd")
+			)
+		).toBe(`<!DOCTYPE html PUBLIC 'a"b' "c'd">`);
 	});
 
 	it('can serialize an Element', () => {
