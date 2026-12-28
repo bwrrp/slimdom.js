@@ -658,25 +658,30 @@ export default class Element
 		return copyElement;
 	}
 
-	// From the DOM Parsing and Serialization spec
+	// From the HTML Standard
 
 	/**
 	 * Returns a fragment of HTML or XML that represents the element's contents.
+	 *
+	 * In the case of an XML document, throws an "InvalidStateError" DOMException if the element
+	 * cannot be serialized to XML.
 	 */
 	public get innerHTML() {
-		// Return the result of invoking the fragment serializing algorithm on this
-		// providing true for the require well-formed flag (this might throw an exception instead of
-		// returning a string).
+		// The innerHTML getter steps are to return the result of running fragment serializing
+		// algorithm steps with this and true.
 		return serializeFragment(this, true);
 	}
 
 	/**
 	 * Returns a fragment of HTML or XML that represents the element and its contents.
+	 *
+	 * In the case of an XML document, throws an "InvalidStateError" DOMException if the element
+	 * cannot be serialized to XML.
 	 */
 	public get outerHTML() {
-		// Return the result of invoking the fragment serializing algorithm on a fictional node
-		// whose only child is this providing true for the require well-formed flag
-		// (this might throw an exception instead of returning a string).
+		// 1. Let element be a fictional node whose only child is this.
+		// 2. Return the result of running fragment serializing algorithm steps with element and
+		// true.
 		return serializeFragment(this, true, true);
 	}
 }

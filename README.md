@@ -8,7 +8,8 @@ Fast, tiny, standards-compliant XML DOM implementation for node and the browser.
 This is a (partial) implementation of the following specifications:
 
 -   [DOM living standard][domstandard], as last updated 21 December 2026
--   [DOM Parsing and Serialization W3C Editor's Draft][domparsing], as last updated 2 May 2021
+-   [DOM Parsing and Serialization W3C Editor's Draft][domparsing], as last updated 28 February 2025
+-   [HTML living standard][htmlstandard] (XML parsing and serialization), as last updated 21 December 2026
 -   [Extensible Markup Language (XML) 1.0 (Fifth Edition)][xmlstandard]
 -   [Namespaces in XML 1.0 (Third Edition)][xml-names]
 
@@ -17,6 +18,7 @@ See the 'Features and Limitations' section below for details on what's included 
 [domstandard]: https://dom.spec.whatwg.org/
 [trusted-types]: https://w3c.github.io/trusted-types/dist/spec/
 [domparsing]: https://w3c.github.io/DOM-Parsing/
+[htmlstandard]: https://html.spec.whatwg.org/
 [xmlstandard]: https://www.w3.org/TR/xml/
 [xml-names]: https://www.w3.org/TR/xml-names/
 
