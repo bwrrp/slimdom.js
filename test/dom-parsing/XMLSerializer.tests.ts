@@ -321,7 +321,7 @@ describe('XMLSerializer', () => {
 	it('escapes whitespace that would otherwise be lost due to attribute value normalization', () => {
 		const el = document.createElement('test');
 		el.setAttribute('whitespace', ' \t\r\n');
-		expect(serializer.serializeToString(el)).toBe('<test whitespace=" &#9;&#13;&#10;"/>');
+		expect(serializer.serializeToString(el)).toBe('<test whitespace=" &#9;&#xD;&#xA;"/>');
 	});
 
 	it('correctly escapes things that look like entities but are not', () => {
