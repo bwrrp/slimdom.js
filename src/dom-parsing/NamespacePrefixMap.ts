@@ -72,6 +72,23 @@ export class NamespacePrefixMap {
 		this._nsByPrefix.set(prefix, ns);
 	}
 
+	/**
+	 * Records that the current element or one of its attributes uses prefix for ns, which is
+	 * already in scope without a declaration on the element.
+	 *
+	 * This prevents the element's later attributes from redeclaring the prefix, which would change
+	 * the namespace of the nodes using it. As ns is already associated with prefix in scope, this
+	 * does not change the result of prefixToNamespace or the candidate prefixes for any namespace.
+	 *
+	 * See https://github.com/w3c/DOM-Parsing/issues/75
+	 *
+	 * @param prefix - The prefix used
+	 * @param ns     - The namespace for which prefix is used
+	 */
+	public markPrefixAsUsed(prefix: string | null, ns: string | null): void {
+		this._nsByPrefix.set(prefix, ns);
+	}
+
 	public recordNamespaceInformation(element: Element): NamespacePrefixMap {
 		const map = new NamespacePrefixMap(this);
 		for (const attr of element.attributes) {
