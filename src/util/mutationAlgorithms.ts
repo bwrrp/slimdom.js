@@ -431,9 +431,13 @@ export function moveNode(node: Node, newParent: Node, child: Node | null): void 
 		if (newParent.documentElement) {
 			throwHierarchyRequestError('The new parent already has a document element');
 		}
+		// The remaining checks are unreachable because an element can not have the same root as a
+		// document that has no documentElement. See https://github.com/whatwg/dom/issues/1553
+		/* istanbul ignore next */
 		if (child && isDocumentType(child)) {
 			throwHierarchyRequestError('An element can not be moved before a doctype');
 		}
+		/* istanbul ignore next */
 		if (child && newParent.doctype && getNodeIndex(newParent.doctype) > getNodeIndex(child)) {
 			throwHierarchyRequestError('An element can not be moved before a doctype');
 		}

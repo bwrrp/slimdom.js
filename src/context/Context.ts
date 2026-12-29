@@ -29,8 +29,8 @@ export type DocumentConstructor = new () => Document;
 export type DocumentFragmentConstructor = new () => DocumentFragment;
 export type DocumentTypeConstructor = new (
 	name: string,
-	publicId?: string,
-	systemId?: string
+	publicId: string,
+	systemId: string
 ) => DocumentType;
 export type DOMImplementationConstructor = new (document: Document) => DOMImplementation;
 export type ElementConstructor = new (
