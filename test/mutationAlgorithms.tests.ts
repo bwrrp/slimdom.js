@@ -441,9 +441,7 @@ describe('DOM mutations', () => {
 		it('throws if the node is not an element or character data node', () => {
 			const fragment = document.createDocumentFragment();
 			const fragmentChild = fragment.appendChild(document.createElement('child'));
-			expect(() => fragmentChild.moveBefore(fragment, null)).toThrow(
-				'HierarchyRequestError'
-			);
+			expect(() => fragmentChild.moveBefore(fragment, null)).toThrow('HierarchyRequestError');
 			const doctype = document.insertBefore(
 				document.implementation.createDocumentType('html', '', ''),
 				parent
@@ -460,6 +458,15 @@ describe('DOM mutations', () => {
 			expect(() => document.moveBefore(a, null)).toThrow('HierarchyRequestError');
 		});
 
+		it('throws if moving the document element within its document', () => {
+			// This follows the current wording of the spec, which may not be intended, see
+			// https://github.com/whatwg/dom/issues/1553
+			const comment = document.insertBefore(document.createComment('comment'), parent);
+			expect(() => document.moveBefore(parent, comment)).toThrow('HierarchyRequestError');
+			expect(() => document.moveBefore(parent, null)).toThrow('HierarchyRequestError');
+			expect(document.childNodes).toEqual([comment, parent]);
+		});
+
 		it('allows moving comments and processing instructions under a document', () => {
 			const comment = a.appendChild(document.createComment('comment'));
 			const pi = a.appendChild(document.createProcessingInstruction('target', 'data'));
@@ -468,12 +475,26 @@ describe('DOM mutations', () => {
 			expect(document.childNodes).toEqual([comment, parent, pi]);
 		});
 
+		it('handles moving a node before itself under a document', () => {
+			const comment = document.insertBefore(document.createComment('comment'), parent);
+			document.moveBefore(comment, comment);
+			expect(document.childNodes).toEqual([comment, parent]);
+		});
+
 		it('works on document fragments', () => {
 			const fragment = document.createDocumentFragment();
 			const x = fragment.appendChild(document.createElement('x'));
 			const y = fragment.appendChild(document.createElement('y'));
 			fragment.moveBefore(y, x);
 			expect(fragment.childNodes).toEqual([y, x]);
+		});
+
+		it('handles moving a node before itself in a document fragment', () => {
+			const fragment = document.createDocumentFragment();
+			const x = fragment.appendChild(document.createElement('x'));
+			const y = fragment.appendChild(document.createElement('y'));
+			fragment.moveBefore(x, x);
+			expect(fragment.childNodes).toEqual([x, y]);
 		});
 
 		it('validates its arguments', () => {

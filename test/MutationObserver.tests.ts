@@ -850,6 +850,24 @@ describe('MutationObserver', () => {
 			]);
 		});
 
+		it('report mutations in a subtree that was removed, re-inserted and removed again', () => {
+			const root = document.appendChild(document.createElement('root'));
+			const child = root.appendChild(document.createElement('child'));
+			observer.observe(root, { attributes: true, childList: true, subtree: true });
+
+			root.removeChild(child);
+			root.appendChild(child);
+			root.removeChild(child);
+			child.setAttribute('test', 'value');
+
+			assertRecords(observer.takeRecords(), [
+				{ type: 'childList', target: root, removedNodes: [child] },
+				{ type: 'childList', target: root, addedNodes: [child] },
+				{ type: 'childList', target: root, removedNodes: [child] },
+				{ type: 'attributes', target: child, attributeName: 'test' },
+			]);
+		});
+
 		it('are all removed when the observer observes their source again', () => {
 			const root = document.appendChild(document.createElement('root'));
 			const other = document.createElement('other');

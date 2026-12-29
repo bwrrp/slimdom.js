@@ -108,7 +108,7 @@ export default class DocumentType extends Node implements ChildNode {
 	 * @param publicId - The public ID of the doctype
 	 * @param systemId - The system ID of the doctype
 	 */
-	constructor(name: string, publicId: string = '', systemId: string = '') {
+	constructor(name: string, publicId: string, systemId: string) {
 		super();
 
 		this.name = name;
