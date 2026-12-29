@@ -437,6 +437,12 @@ export default class Element
 	 * @param force         - If true, adds the attribute, if false removes it
 	 */
 	public toggleAttribute(qualifiedName: string, force?: boolean): boolean {
+		expectArity(arguments, 1);
+		qualifiedName = String(qualifiedName);
+		if (force !== undefined) {
+			force = Boolean(force);
+		}
+
 		// 1. If qualifiedName is not a valid attribute local name, then throw an
 		// "InvalidCharacterError" DOMException.
 		// Note: See the discussion above about why we validate it as a local name, instead of a
