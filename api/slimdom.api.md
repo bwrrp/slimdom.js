@@ -195,7 +195,7 @@ export class DocumentFragment extends Node implements NonElementParentNode, Pare
 
 // @public (undocumented)
 export class DocumentType extends Node implements ChildNode {
-    constructor(name: string, publicId?: string, systemId?: string);
+    constructor(name: string, publicId: string, systemId: string);
     // (undocumented)
     after(...nodes: (Node | string)[]): void;
     // (undocumented)
