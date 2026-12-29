@@ -77,12 +77,14 @@ export default class Element
 	}
 
 	public get textContent(): string | null {
-		// Return the descendant text content of this
+		// The descendant text content of node.
 		return getDescendantTextContent(this);
 	}
 
 	public set textContent(newValue: string | null) {
 		newValue = ifNullActAsIfEmptyString(newValue);
+
+		// String replace all with value within node.
 		stringReplaceAll(this, newValue);
 	}
 
@@ -95,8 +97,8 @@ export default class Element
 			return null;
 		}
 
-		// 2. Switch on this:
-		// Element - Return the result of locating a namespace prefix for this using namespace.
+		// 2. Switch on the interface this implements:
+		// Element: Return the result of locating a namespace prefix for this using namespace.
 		return locateNamespacePrefix(this, namespace);
 	}
 
@@ -111,7 +113,8 @@ export default class Element
 
 		// 2. Return the result of running locate a namespace for this using prefix.
 
-		// To locate a namespace for node given prefix, switch on node: Element
+		// To locate a namespace for node given prefix, switch on the interface node implements:
+		// Element
 		// 1. If prefix is "xml", then return the XML namespace.
 		if (prefix === 'xml') {
 			return XML_NAMESPACE;
@@ -276,8 +279,7 @@ export default class Element
 		expectArity(arguments, 1);
 		qualifiedName = String(qualifiedName);
 
-		// 1. Let attr be the result of getting an attribute given qualifiedName and the context
-		// object.
+		// 1. Let attr be the result of getting an attribute given qualifiedName and this.
 		const attr = getAttributeByName(qualifiedName, this);
 
 		// 2. If attr is null, return null.
@@ -302,8 +304,7 @@ export default class Element
 		namespace = asNullableString(namespace);
 		localName = String(localName);
 
-		// 1. Let attr be the result of getting an attribute given namespace, localName, and the
-		// this.
+		// 1. Let attr be the result of getting an attribute given namespace, localName, and this.
 		const attr = getAttributeByNamespaceAndLocalName(namespace, localName, this);
 
 		// 2. If attr is null, return null.
@@ -488,12 +489,12 @@ export default class Element
 		expectArity(arguments, 1);
 		qualifiedName = String(qualifiedName);
 
-		// 1. If this is in the HTML namespace and its node document is an HTML
-		// document, then set qualifiedName to qualifiedName in ASCII lowercase.
+		// 1. If this is in the HTML namespace and its node document is an HTML document, then set
+		// qualifiedName to qualifiedName in ASCII lowercase.
 		// (html documents not implemented)
 
-		// 2. Return true if this has an attribute whose qualified name is
-		// qualifiedName, and false otherwise.
+		// 2. Return true if this has an attribute whose qualified name is qualifiedName; otherwise
+		// false.
 		return getAttributeByName(qualifiedName, this) !== null;
 	}
 
@@ -508,10 +509,10 @@ export default class Element
 		namespace = asNullableString(namespace);
 		localName = String(localName);
 
-		// 1. If namespace is the empty string, set it to null.
+		// 1. If namespace is the empty string, then set it to null.
 		// (handled by getAttributeByNamespaceAndLocalName, called below)
-		// 2. Return true if this has an attribute whose namespace is namespace and
-		// local name is localName, and false otherwise.
+		// 2. Return true if this has an attribute whose namespace is namespace and local name is
+		// localName; otherwise false.
 		return getAttributeByNamespaceAndLocalName(namespace, localName, this) !== null;
 	}
 
@@ -636,7 +637,8 @@ export default class Element
 	 */
 	public _copy(document: Document): Element {
 		// 2.1. Let registry be node’s custom element registry.
-		// 2.2. If registry is null, then set registry to fallbackRegistry.
+		// 2.2. If registry is null and node’s keep custom element registry null is false, then set
+		// registry to fallbackRegistry.
 		// 2.3. If registry is a global custom element registry, then set registry to document’s
 		// custom element registry’s effective global custom element registry.
 		// (custom elements not implemented)
@@ -645,14 +647,18 @@ export default class Element
 		// node’s namespace, node’s namespace prefix, node’s is value, false, and registry.
 		const copyElement = createElement(document, this.localName, this.namespaceURI, this.prefix);
 
-		// 2.5. For each attribute of node’s attribute list:
+		// 2.5. Set copy’s keep custom element registry null to node’s keep custom element registry
+		// null.
+		// (custom elements not implemented)
+
+		// 2.6. For each attribute of node’s attribute list:
 		for (const attr of this.attributes) {
-			// 2.5.1. Let copyAttribute be the result of cloning a single node given attribute,
+			// 2.6.1. Let copyAttribute be the result of cloning a single node given attribute,
 			// document, and null.
 			const copyAttribute = attr._copy(document);
 
-			// 2.5.2. Append copyAttribute to copy.
-			copyElement.setAttributeNode(copyAttribute);
+			// 2.6.2. Append copyAttribute to copy.
+			appendAttribute(copyAttribute, copyElement);
 		}
 
 		return copyElement;
@@ -831,7 +837,7 @@ function getAttributeByName(qualifiedName: string, element: Element): Attr | nul
 	// (html documents not implemented)
 
 	// 2. Return the first attribute in element’s attribute list whose qualified name is
-	// qualifiedName, and null otherwise.
+	// qualifiedName; otherwise null.
 	return element.attributes.find((attr) => attr.name === qualifiedName) || null;
 }
 
@@ -850,13 +856,13 @@ function getAttributeByNamespaceAndLocalName(
 	localName: string,
 	element: Element
 ): Attr | null {
-	// 1. If namespace is the empty string, set it to null.
+	// 1. If namespace is the empty string, then set it to null.
 	if (namespace === '') {
 		namespace = null;
 	}
 
 	// 2. Return the attribute in element’s attribute list whose namespace is namespace and local
-	// name is localName, if any, and null otherwise.
+	// name is localName, if any; otherwise null.
 	return (
 		element.attributes.find(
 			(attr) => attr.namespaceURI === namespace && attr.localName === localName

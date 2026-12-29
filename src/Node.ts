@@ -288,7 +288,7 @@ export default abstract class Node {
 
 			// 5.2. If attr1 and node1 are non-null, and node2 is node1:
 			if (attr1 !== null && node1 !== null && node2 === node1) {
-				// 5.2.1. For each attr in node2’s attribute list:
+				// 5.2.1. For each attr of node2’s attribute list:
 				for (const attr of (node2 as Element).attributes) {
 					// 5.2.1.1. If attr equals attr1, then return the result of adding
 					// DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC and DOCUMENT_POSITION_PRECEDING.
@@ -420,7 +420,7 @@ export default abstract class Node {
 	public abstract lookupNamespaceURI(prefix: string | null): string | null;
 
 	/**
-	 * Return true if defaultNamespace is the same as namespace, and false otherwise.
+	 * Returns true if namespace is the default namespace of this node; otherwise false.
 	 *
 	 * @param namespace - The namespace to check
 	 *
@@ -439,7 +439,7 @@ export default abstract class Node {
 		// using null.
 		const defaultNamespace = this.lookupNamespaceURI(null);
 
-		// 3. Return true if defaultNamespace is the same as namespace, and false otherwise.
+		// 3. Return true if defaultNamespace is the same as namespace; otherwise false.
 		return defaultNamespace === namespace;
 	}
 
