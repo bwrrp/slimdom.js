@@ -449,24 +449,14 @@ function splitQualifiedName(
 		return fromCache;
 	}
 
-	// 3. Let prefix be null.
+	// The grammar ensures that qualifiedName matches the QName production from Namespaces in XML,
+	// so it contains at most one colon, which separates the prefix from the local part.
 	let prefix: string | null = null;
-
-	// 4.  Let localName be qualifiedName.
 	let localName = qualifiedName;
-
-	// 5. If qualifiedName contains a ":" (U+003A), then split the string on it and set prefix to
-	// the part before and localName to the part after.
 	const index = qualifiedName.indexOf(':');
 	if (index >= 0) {
 		prefix = qualifiedName.substring(0, index);
 		localName = qualifiedName.substring(index + 1);
-	}
-
-	// We already know (from the grammar) that qualifiedName is a valid Name, so only check if there
-	// aren't too many colons and that both parts are not empty
-	if (prefix === '' || localName === '' || localName.includes(':')) {
-		throwErrorWithContext(`the name "${qualifiedName}" is not a valid qualified name`, event);
 	}
 
 	const parts = { prefix, localName };

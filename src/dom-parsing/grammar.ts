@@ -240,7 +240,7 @@ const NCNameUpToColon = recognize(
 // [10] Prefix ::= NCName
 // [11] LocalPart ::= NCName
 const COLON = token(':');
-const QName = recognize(preceded(NCNameUpToColon, optional(preceded(COLON, NCNameUpToColon))));
+const QName = recognize(preceded(NCNameUpToColon, optional(preceded(COLON, cut(NCNameUpToColon)))));
 
 export const CompleteQName = complete(QName);
 
@@ -673,11 +673,13 @@ const XMLDecl: Parser<XMLDeclEvent> = delimited(
 	true
 );
 
-const NameWithPosition = withPosition(map(Name, (name) => ({ name })));
+const QNameWithPosition = withPosition(map(QName, (name) => ({ name })));
 
 // [41] Attribute ::= Name Eq AttValue
+// Namespaces spec makes this NSAttName Eq AttValue | QName Eq AttValue
+// (NSAttName is a subset of QName)
 const Attribute: Parser<AttributeEvent> = then(
-	NameWithPosition,
+	QNameWithPosition,
 	preceded(cut(Eq), cut(AttValue)),
 	(name, value) => ({
 		name,
@@ -688,13 +690,14 @@ const Attribute: Parser<AttributeEvent> = then(
 // [40] STag ::= '<' Name (S Attribute)* S? '>'
 // [44] EmptyElemTag ::= '<' Name (S Attribute)* S? '/>'
 // Combined to avoid reparsing all of the attributes when a tag turns out to be empty
+// Namespaces spec makes these use QName
 const Attributes = followed(star(preceded(S, Attribute)), optional(S));
 
 const SOLIDUS_CP = 0x2f;
 const STagOrEmptyElemTag: Parser<STagEvent | EmptyElemTagEvent> = map(
 	sequence(
 		ANGLE_BRACKET_OPEN,
-		NameWithPosition,
+		QNameWithPosition,
 		cut(Attributes),
 		cut(
 			dispatch(
@@ -713,8 +716,9 @@ const STagOrEmptyElemTag: Parser<STagEvent | EmptyElemTagEvent> = map(
 );
 
 // [42] ETag ::= '</' Name S? '>'
+// Namespaces spec makes this a QName
 const ETag: Parser<ETagEvent> = withPosition(
-	map(delimited(ETAG_START, followed(Name, optional(S)), ANGLE_BRACKET_CLOSE, true), (name) => ({
+	map(delimited(ETAG_START, followed(QName, optional(S)), ANGLE_BRACKET_CLOSE, true), (name) => ({
 		type: ParserEventType.ETag,
 		name,
 	}))
@@ -723,8 +727,9 @@ const ETag: Parser<ETagEvent> = withPosition(
 const Multiplicity = or([QUESTION_MARK, ASTERISK, PLUS]);
 
 // [48] cp ::= (Name | choice | seq) ('?' | '*' | '+')?
+// Namespaces spec makes this use QName
 const cp = followed(
-	or([consume(Name), choiceIndirect, seqIndirect]),
+	or([consume(QName), choiceIndirect, seqIndirect]),
 	consume(optional(Multiplicity))
 );
 
@@ -761,13 +766,14 @@ const children = followed(or([choice, seq]), optional(Multiplicity));
 
 // [51] Mixed ::= '(' S? '#PCDATA' (S? '|' S? Name)* S? ')*'
 //      | '(' S? '#PCDATA' S? ')'
+// Namespaces spec makes this use QName
 const Mixed = sequenceConsumed(
 	PARENTHESIS_OPEN,
 	optional(S),
 	PCDATA,
 	or([
 		sequenceConsumed(
-			starConsumed(sequenceConsumed(optional(S), VERTICAL_BAR, optional(S), Name)),
+			starConsumed(sequenceConsumed(optional(S), VERTICAL_BAR, optional(S), QName)),
 			optional(S),
 			PARENTHESIS_CLOSE,
 			ASTERISK
@@ -780,9 +786,10 @@ const Mixed = sequenceConsumed(
 const contentspec = or([consume(EMPTY), consume(ANY), consume(Mixed), consume(children)]);
 
 // [45] elementdecl ::= '<!ELEMENT' S Name S contentspec S? '>'
+// Namespaces spec makes this a QName
 const elementdecl = followed(
 	ELEMENT_DECL_START,
-	cut(sequenceConsumed(S, Name, S, contentspec, optional(S), ANGLE_BRACKET_CLOSE))
+	cut(sequenceConsumed(S, QName, S, contentspec, optional(S), ANGLE_BRACKET_CLOSE))
 );
 
 // [55] StringType ::= 'CDATA'
@@ -861,16 +868,19 @@ const DefaultDecl = or<DefaultDeclEvent>([
 ]);
 
 // [53] AttDef ::= S Name S AttType S DefaultDecl
+// Namespaces spec makes this S (QName | NSAttName) S AttType S DefaultDecl
+// (NSAttName is a subset of QName)
 const AttDef: Parser<AttDefEvent> = then(
-	preceded(S, NameWithPosition),
+	preceded(S, QNameWithPosition),
 	cut(then(preceded(S, AttType), preceded(S, DefaultDecl), (isCData, def) => ({ isCData, def }))),
 	(name, { isCData, def }) => ({ name, isCData, def })
 );
 
 // [52] AttlistDecl ::= '<!ATTLIST' S Name AttDef* S? '>'
+// Namespaces spec makes this a QName
 const AttlistDecl: Parser<AttlistDeclEvent> = delimited(
 	followed(ATTLIST_DECL_START, S),
-	then(Name, cut(star(AttDef)), (name, attdefs) => ({
+	then(QName, cut(star(AttDef)), (name, attdefs) => ({
 		type: MarkupdeclEventType.AttlistDecl,
 		name,
 		attdefs,

@@ -75,6 +75,17 @@ describe('parseXmlFragment', () => {
 		`);
 	});
 
+	it('returns an error if an element has a local name starting with an invalid character', () => {
+		const xml = `<a:1b xmlns:a="urn:a"/>`;
+		expect(() => slimdom.parseXmlFragment(xml)).toThrowErrorMatchingInlineSnapshot(`
+		"Parsing fragment failed, expected "valid name start character"
+		At line 1, character 4:
+
+		<a:1b xmlns:a="urn:a"/>
+		   ^"
+	`);
+	});
+
 	it('works with fragments starting with a PI that looks like the XML declaration', () => {
 		const xml = '<?xml-stylesheet type="text/css" href="styles.css"?>';
 		const doc = slimdom.parseXmlFragment(xml);
