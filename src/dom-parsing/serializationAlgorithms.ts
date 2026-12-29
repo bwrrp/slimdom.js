@@ -9,6 +9,7 @@ import Text from '../Text';
 import {
 	matchesCharProduction,
 	isValidXmlName,
+	isValidXmlQName,
 	matchesPubidCharProduction,
 } from '../dom-parsing/parsingAlgorithms';
 import { throwInvalidStateError } from '../util/errorHelpers';
@@ -306,6 +307,20 @@ function serializeElementNode(
 	// (getPreferredPrefix always returns "xmlns" for elements in the XMLNS namespace)
 	const prefix = map.getPreferredPrefix(element, prefixIndex);
 
+	// (we deviate from the spec here by also throwing if require well-formed is true and the
+	// chosen prefix contains the character ":" (U+003A COLON) or does not match the XML Name
+	// production. The spec assumes that names in the DOM are valid XML names, which the DOM no
+	// longer guarantees. See https://github.com/whatwg/html/issues/13542)
+	if (
+		requireWellFormed &&
+		prefix !== null &&
+		(prefix.indexOf(':') >= 0 || !isValidXmlName(prefix))
+	) {
+		throw new Error(
+			`Can not serialize an element because the prefix "${prefix}" is not allowed.`
+		);
+	}
+
 	if (prefix !== null) {
 		qualifiedName += `${prefix}:`;
 	}
@@ -554,6 +569,20 @@ function serializeAttributes(
 		) {
 			throw new Error(
 				`Can not serialize an attribute because the localName "${attr.localName}" is not allowed.`
+			);
+		}
+
+		// (we deviate from the spec here by also throwing if require well-formed is true and
+		// candidate prefix contains the character ":" (U+003A COLON) or does not match the XML
+		// Name production. The spec assumes that names in the DOM are valid XML names, which the
+		// DOM no longer guarantees. See https://github.com/whatwg/html/issues/13542)
+		if (
+			requireWellFormed &&
+			candidatePrefix !== null &&
+			(candidatePrefix.indexOf(':') >= 0 || !isValidXmlName(candidatePrefix))
+		) {
+			throw new Error(
+				`Can not serialize an attribute because the prefix "${candidatePrefix}" is not allowed.`
 			);
 		}
 
@@ -876,6 +905,16 @@ function serializeDocumentTypeNode(node: Node, requireWellFormed: boolean, resul
 	) {
 		throw new Error(
 			'Can not serialize a document type because the systemId contains invalid characters.'
+		);
+	}
+
+	// (we deviate from the spec here by also throwing if require well-formed is true and node's
+	// name does not match the XML QName production. The spec assumes that names in the DOM are
+	// valid XML names, which the DOM no longer guarantees. See
+	// https://github.com/whatwg/html/issues/13542)
+	if (requireWellFormed && !isValidXmlQName(dt.name)) {
+		throw new Error(
+			`Can not serialize a document type because the name "${dt.name}" is not allowed.`
 		);
 	}
 

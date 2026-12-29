@@ -413,6 +413,54 @@ describe('serializeToWellFormedString', () => {
 		expect(() => slimdom.serializeToWellFormedString(el)).toThrow('InvalidStateError');
 	});
 
+	it('throws if an element has a prefix that is not an XML NCName', () => {
+		for (const qualifiedName of ['1p:a', 'a<b:a', 'a=b:a']) {
+			const el = document.createElementNS('urn:x', qualifiedName);
+			expect(() => slimdom.serializeToWellFormedString(el)).toThrow('InvalidStateError');
+			expect(new slimdom.XMLSerializer().serializeToString(el)).toBe(
+				`<${qualifiedName} xmlns:${el.prefix}="urn:x"/>`
+			);
+		}
+	});
+
+	it('throws if an element would use a prefix containing a colon', () => {
+		// The local name of a namespace declaration can contain a colon, which makes it available
+		// as a prefix for the element
+		const el = document.createElementNS('urn:x', 'e');
+		el.setAttributeNS(XMLNS_NAMESPACE, 'xmlns:a:b', 'urn:x');
+		expect(() => slimdom.serializeToWellFormedString(el)).toThrow(
+			'the prefix "a:b" is not allowed'
+		);
+		expect(new slimdom.XMLSerializer().serializeToString(el)).toBe(
+			'<a:b:e xmlns:a:b="urn:x"/>'
+		);
+	});
+
+	it('throws if an attribute has a prefix that is not an XML NCName', () => {
+		for (const qualifiedName of ['1p:a', 'a<b:a', 'a=b:a']) {
+			const el = document.createElement('test');
+			el.setAttributeNS('urn:x', qualifiedName, 'value');
+			expect(() => slimdom.serializeToWellFormedString(el)).toThrow('InvalidStateError');
+			expect(new slimdom.XMLSerializer().serializeToString(el)).toBe(
+				`<test xmlns:${el.attributes[0].prefix}="urn:x" ${qualifiedName}="value"/>`
+			);
+		}
+	});
+
+	it('throws if an attribute would use a prefix containing a colon', () => {
+		// The local name of a namespace declaration can contain a colon, which makes it available
+		// as a prefix for attributes serialized before the declaration
+		const el = document.createElement('test');
+		el.setAttributeNS('urn:x', 'at', 'value');
+		el.setAttributeNS(XMLNS_NAMESPACE, 'xmlns:a:b', 'urn:x');
+		expect(() => slimdom.serializeToWellFormedString(el)).toThrow(
+			'the prefix "a:b" is not allowed'
+		);
+		expect(new slimdom.XMLSerializer().serializeToString(el)).toBe(
+			'<test a:b:at="value" xmlns:a:b="urn:x"/>'
+		);
+	});
+
 	it('throws if the xmlns attribute has the null namespace', () => {
 		const el = document.createElementNS('http://www.example.com/ns', 'test');
 		el.setAttribute('xmlns', 'http://www.example.com/ns');
@@ -476,6 +524,18 @@ describe('serializeToWellFormedString', () => {
 	it("throws if a doctype's systemId contains both single and double quotes", () => {
 		const doctype = document.implementation.createDocumentType('name', '', '\'"');
 		expect(() => slimdom.serializeToWellFormedString(doctype)).toThrow('InvalidStateError');
+	});
+
+	it("throws if a doctype's name is not an XML QName", () => {
+		for (const name of ['', 'a[b', 'a:b:c', '1a']) {
+			const doctype = document.implementation.createDocumentType(name, '', '');
+			expect(() => slimdom.serializeToWellFormedString(doctype)).toThrow('InvalidStateError');
+			expect(new slimdom.XMLSerializer().serializeToString(doctype)).toBe(
+				`<!DOCTYPE ${name}>`
+			);
+		}
+		const doctype = document.implementation.createDocumentType('a:b', '', '');
+		expect(slimdom.serializeToWellFormedString(doctype)).toBe('<!DOCTYPE a:b>');
 	});
 
 	it("throws if a processing instruction's target contains a colon", () => {
