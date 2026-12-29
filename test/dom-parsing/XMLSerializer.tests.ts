@@ -234,7 +234,6 @@ describe('XMLSerializer', () => {
 	});
 
 	it("doesn't generate a new prefix for namespaced attributes", () => {
-		// TODO: this depends on a deviation from the spec (see https://github.com/w3c/DOM-Parsing/issues/29)
 		const el = document.createElement('test');
 		el.setAttributeNS('http://www.example.com/ns', 'prf:test', 'value');
 		expect(serializer.serializeToString(el)).toBe(
