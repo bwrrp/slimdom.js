@@ -38,12 +38,14 @@ export default class DocumentFragment extends Node implements NonElementParentNo
 	}
 
 	public get textContent(): string | null {
-		// Return the descendant text content of this
+		// The descendant text content of node.
 		return getDescendantTextContent(this);
 	}
 
 	public set textContent(newValue: string | null) {
 		newValue = ifNullActAsIfEmptyString(newValue);
+
+		// String replace all with value within node.
 		stringReplaceAll(this, newValue);
 	}
 
@@ -53,8 +55,8 @@ export default class DocumentFragment extends Node implements NonElementParentNo
 		// 1. If namespace is null or the empty string, then return null.
 		// (not necessary due to return value)
 
-		// 2. Switch on this:
-		// DocumentFragment - Return null
+		// 2. Switch on the interface this implements:
+		// DocumentFragment: Return null.
 		return null;
 	}
 
@@ -66,7 +68,8 @@ export default class DocumentFragment extends Node implements NonElementParentNo
 
 		// 2. Return the result of running locate a namespace for this using prefix.
 
-		// To locate a namespace for node given prefix, switch on node: DocumentFragment
+		// To locate a namespace for node given prefix, switch on the interface node implements:
+		// DocumentFragment
 		// Return null.
 		return null;
 	}

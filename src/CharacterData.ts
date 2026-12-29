@@ -39,7 +39,7 @@ export default abstract class CharacterData
 	public set nodeValue(newValue: string | null) {
 		newValue = ifNullActAsIfEmptyString(newValue);
 
-		// Replace data with node node, offset 0, count node's length, and data value.
+		// Replace data of this with 0, this's length, and the given value.
 		replaceData(this, 0, this.length, newValue);
 	}
 
@@ -50,7 +50,7 @@ export default abstract class CharacterData
 	public set textContent(newValue: string | null) {
 		newValue = ifNullActAsIfEmptyString(newValue);
 
-		// Replace data with node node, offset 0, count node's length, and data value.
+		// Replace data of node with 0, node's length, and value.
 		replaceData(this, 0, this.length, newValue);
 	}
 
@@ -60,8 +60,8 @@ export default abstract class CharacterData
 		// 1. If namespace is null or the empty string, then return null.
 		// (not necessary due to recursion)
 
-		// 2. Switch on this:
-		// Any other node
+		// 2. Switch on the interface this implements:
+		// Otherwise
 		// 1. If this's parent element is null, then return null.
 		const parentElement = this.parentElement;
 		if (parentElement === null) {
@@ -81,7 +81,8 @@ export default abstract class CharacterData
 
 		// 2. Return the result of running locate a namespace for this using prefix.
 
-		// To locate a namespace for node given prefix, switch on node: Any other node
+		// To locate a namespace for node given prefix, switch on the interface node implements:
+		// Otherwise
 		// 1. If its parent element is null, then return null.
 		const parentElement = this.parentElement;
 		if (parentElement === null) {

@@ -83,7 +83,7 @@ export default class RegisteredObserver {
 			return;
 		}
 
-		// type is "attributes" and options["attributes"] is not true
+		// type is "attributes" and options["attributes"] either does not exist or is false
 		if (type === 'attributes' && !this.options.attributes) {
 			return;
 		}
@@ -106,7 +106,7 @@ export default class RegisteredObserver {
 
 		// 3.2.1. Let mo be registered's observer.
 		// 3.2.2. If interestedObservers[mo] does not exist, then set interestedObservers[mo] to
-		// null
+		// null.
 		let index = interestedObservers.indexOf(this.observer);
 		if (index < 0) {
 			index = interestedObservers.length;

@@ -95,7 +95,7 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		// 1. If namespace is null or the empty string, then return null.
 		// (not necessary due to recursion)
 
-		// 2. Switch on this:
+		// 2. Switch on the interface this implements:
 		// Document
 		// 1. If this's document element is null, then return null.
 		if (this.documentElement === null) {
@@ -115,7 +115,8 @@ export default class Document extends Node implements NonElementParentNode, Pare
 
 		// 2. Return the result of running locate a namespace for this using prefix.
 
-		// To locate a namespace for node given prefix, switch on node: Document
+		// To locate a namespace for node given prefix, switch on the interface node implements:
+		// Document
 		// 1. If its document element is null, then return null.
 		if (this.documentElement === null) {
 			return null;
@@ -508,7 +509,8 @@ export default class Document extends Node implements NonElementParentNode, Pare
 	public _copy(document: Document): Document {
 		// 1. Set copy’s encoding, content type, URL, origin, type, mode, and allow declarative
 		// shadow roots, to those of node.
-		// 2. If node’s custom element registry’s is scoped is true, then set copy’s custom element
+		// 2. Set copy’s base URL override to the result of running node’s get the base URL.
+		// 3. If node’s custom element registry’s is scoped is true, then set copy’s custom element
 		// registry to node’s custom element registry.
 		// (properties not implemented)
 

@@ -47,8 +47,8 @@ export default function queueMutationRecord(type: string, target: Node, data: Mu
 	interestedObservers.forEach((observer, index) => {
 		const mappedOldValue = pairedStrings[index];
 
-		// 5.1. Let record be a new MutationRecord object with its type set to type and target set
-		// to target,
+		// 5.1. Let record be a new MutationRecord object with its type set to type, target set to
+		// target,
 		const record = new MutationRecord(type, target);
 
 		// ...attributeName set to name, attributeNamespace set to namespace...

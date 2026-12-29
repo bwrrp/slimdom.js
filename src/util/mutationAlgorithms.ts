@@ -248,7 +248,7 @@ export function insertNode(
 	// 5. If child is non-null:
 	if (child !== null) {
 		const childIndex = getNodeIndex(child);
-		const context = getContext(node);
+		const context = getContext(parent);
 		context.forEachRange((range) => {
 			// 5.1. For each live range whose start node is parent and start offset is greater than
 			// child’s index: increase its start offset by count.
@@ -371,13 +371,13 @@ function runLiveRangePreRemoveSteps(node: Node): void {
 		}
 
 		// 6. For each live range whose start node is parent and start offset is greater than index,
-		// decrease its start offset by one.
+		// decrease its start offset by 1.
 		if (range.startContainer === parent && range.startOffset > index) {
 			range.startOffset -= 1;
 		}
 
 		// 7. For each live range whose end node is parent and end offset is greater than index,
-		// decrease its end offset by one.
+		// decrease its end offset by 1.
 		if (range.endContainer === parent && range.endOffset > index) {
 			range.endOffset -= 1;
 		}
