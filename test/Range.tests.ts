@@ -648,6 +648,14 @@ describe('Range', () => {
 			expect(() => range.insertNode(fragment)).toThrow('HierarchyRequestError');
 		});
 
+		it('throws when inserting a node into itself', () => {
+			range.setStart(text, 2);
+			range.collapse(true);
+			expect(() => range.insertNode(text)).toThrow('HierarchyRequestError');
+			expect(slimdom.serializeToWellFormedString(element)).toBe('<root>text</root>');
+			expect(element.childNodes.length).toBe(1);
+		});
+
 		it('can insert into an element at the start', () => {
 			range.setStart(element, 0);
 			range.collapse(true);
