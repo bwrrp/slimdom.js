@@ -197,33 +197,114 @@ describe('parseXmlDocument', () => {
 	it('returns an error if an element has a name with multiple colons', () => {
 		const xml = `<a:b:c/>`;
 		expect(() => slimdom.parseXmlDocument(xml)).toThrowErrorMatchingInlineSnapshot(`
-		"the name "a:b:c" is not a valid qualified name
-		At line 1, character 2:
+		"Parsing document failed, expected ">"
+		At line 1, character 5:
 
 		<a:b:c/>
-		 ^^^^^"
+		    ^"
 	`);
 	});
 
 	it('returns an error if an element has a name with an empty prefix', () => {
 		const xml = `<:b/>`;
 		expect(() => slimdom.parseXmlDocument(xml)).toThrowErrorMatchingInlineSnapshot(`
-		"the name ":b" is not a valid qualified name
+		"Parsing document failed, expected "valid name start character"
 		At line 1, character 2:
 
 		<:b/>
-		 ^^"
+		 ^"
 	`);
 	});
 
 	it('returns an error if an element has a name an empty localName', () => {
 		const xml = `<a:/>`;
 		expect(() => slimdom.parseXmlDocument(xml)).toThrowErrorMatchingInlineSnapshot(`
-		"the name "a:" is not a valid qualified name
-		At line 1, character 2:
+		"Parsing document failed, expected "valid name start character"
+		At line 1, character 4:
 
 		<a:/>
-		 ^^"
+		   ^"
+	`);
+	});
+
+	it('returns an error if an element has a local name starting with an invalid character', () => {
+		const xml = `<a:1b xmlns:a="urn:a"/>`;
+		expect(() => slimdom.parseXmlDocument(xml)).toThrowErrorMatchingInlineSnapshot(`
+		"Parsing document failed, expected "valid name start character"
+		At line 1, character 4:
+
+		<a:1b xmlns:a="urn:a"/>
+		   ^"
+	`);
+		for (const localName of ['-b', '.b', '\u00b7b', '\u0301b', '1']) {
+			expect(() => slimdom.parseXmlDocument(`<a:${localName} xmlns:a="urn:a"/>`)).toThrow(
+				'expected "valid name start character"'
+			);
+		}
+	});
+
+	it('returns an error if an attribute has a local name starting with an invalid character', () => {
+		const xml = `<root xmlns:a="urn:a" a:1b="value"/>`;
+		expect(() => slimdom.parseXmlDocument(xml)).toThrowErrorMatchingInlineSnapshot(`
+		"Parsing document failed, expected "valid name start character"
+		At line 1, character 25:
+
+		<root xmlns:a="urn:a" a:1b="value"/>
+		                        ^"
+	`);
+	});
+
+	it('returns an error if an end tag has a local name starting with an invalid character', () => {
+		const xml = `<a xmlns:a="urn:a"></a:1b>`;
+		expect(() => slimdom.parseXmlDocument(xml)).toThrowErrorMatchingInlineSnapshot(`
+		"Parsing document failed, expected "valid name start character"
+		At line 1, character 24:
+
+		<a xmlns:a="urn:a"></a:1b>
+		                       ^"
+	`);
+	});
+
+	it('returns an error if a DTD declaration uses a name that is not a QName', () => {
+		for (const decl of [
+			'<!ELEMENT a:1b ANY>',
+			'<!ELEMENT a:b:c ANY>',
+			'<!ELEMENT r (a:1b)>',
+			'<!ELEMENT r (#PCDATA|a:1b)*>',
+			'<!ATTLIST a:1b x CDATA #IMPLIED>',
+			'<!ATTLIST r a:1b CDATA #IMPLIED>',
+			'<!ATTLIST r xmlns:1b CDATA #IMPLIED>',
+		]) {
+			expect(() => slimdom.parseXmlDocument(`<!DOCTYPE r [${decl}]><r/>`)).toThrow(
+				'Parsing document failed'
+			);
+		}
+		expect(() =>
+			slimdom.parseXmlDocument(`<!DOCTYPE r [<!ATTLIST r a:1b CDATA #IMPLIED>]><r/>`)
+		).toThrowErrorMatchingInlineSnapshot(`
+		"Parsing document failed, expected "valid name start character"
+		At line 1, character 28:
+
+		<!DOCTYPE r [<!ATTLIST r a:1b CDATA #IMPLIED>]><r/>
+		                           ^"
+	`);
+	});
+
+	it('accepts DTD declarations that use QNames', () => {
+		const xml = `<!DOCTYPE a:r [<!ELEMENT a:r (a:b|c)*><!ATTLIST a:r xmlns:a CDATA #FIXED "urn:a" a:x CDATA "v">]><a:r/>`;
+		const doc = slimdom.parseXmlDocument(xml);
+		expect(doc.documentElement!.namespaceURI).toBe('urn:a');
+		expect(doc.documentElement!.getAttributeNS('urn:a', 'x')).toBe('v');
+	});
+
+	it('returns an error if a namespace declaration declares a prefix that is not an NCName', () => {
+		const xml = `<root xmlns:1b="urn:a"/>`;
+		expect(() => slimdom.parseXmlDocument(xml)).toThrowErrorMatchingInlineSnapshot(`
+		"Parsing document failed, expected "valid name start character"
+		At line 1, character 13:
+
+		<root xmlns:1b="urn:a"/>
+		            ^"
 	`);
 	});
 

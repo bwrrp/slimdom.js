@@ -62,6 +62,15 @@ describe('DOMParser', () => {
 	`);
 	});
 
+	it('returns an error document if the document is not namespace well-formed', () => {
+		const parser = new slimdom.DOMParser();
+		const doc = parser.parseFromString(`<a:1b xmlns:a="urn:a"/>`, 'text/xml');
+		expect(doc.documentElement!.namespaceURI).toBe(
+			'http://www.mozilla.org/newlayout/xml/parsererror.xml'
+		);
+		expect(doc.documentElement!.localName).toBe('parsererror');
+	});
+
 	it("doesn't support HTML parsing", () => {
 		const parser = new slimdom.DOMParser();
 		expect(() => parser.parseFromString('<p>hello!</p>', 'text/html')).toThrow(
