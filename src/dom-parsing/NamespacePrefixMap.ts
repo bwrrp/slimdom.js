@@ -8,17 +8,23 @@ export type PrefixIndex = { value: number };
 // 3.2.1.1.2 The Namespace Prefix Map
 
 /**
- * A namespace prefix map is a map that associates namespaceURI and namespace
- * prefix lists.
+ * A namespace prefix map is an ordered map from strings or null to lists of strings.
+ *
+ * The keys are namespaces, with null representing no namespace; the values are lists of prefixes
+ * that map to that namespace.
  *
  * This deviates from the specification to fix a number of bugs in the spec that
  * can cause it to otherwise produce non-well-formed markup or markup that does
- * not capture the author's intent.
+ * not capture the author's intent - see:
+ * - https://github.com/w3c/DOM-Parsing/issues/44
+ * - https://github.com/w3c/DOM-Parsing/issues/45
+ * - https://github.com/w3c/DOM-Parsing/issues/48
+ * - https://github.com/w3c/DOM-Parsing/issues/75
  *
  * Instead of only tracking candidate prefixes by namespace, this also tracks
  * the current prefix to namespace mapping so we can properly detect when
  * prefixes have been redefined. This implementation also tracks maps as a tree
- * to avoid copying as well as the need to separately track locally defined
+ * to avoid copying, as well as the need to separately track locally defined
  * prefixes.
  */
 export class NamespacePrefixMap {
@@ -42,32 +48,29 @@ export class NamespacePrefixMap {
 	}
 
 	/**
-	 * To add a prefix string prefix to the namespace prefix map map given a
-	 * namespace ns, the user agent must:
+	 * To add a string prefix to a namespace prefix map map given a namespace ns:
 	 *
 	 * @param prefix - The prefix to add
 	 * @param ns     - The namespace to add for prefix
 	 */
 	public add(prefix: string | null, ns: string | null): void {
-		// 1. Let candidates list be the result of retrieving a list from map where there exists a
-		// key in map that matches the value of ns or if there is no such key, then let candidates
-		// list be null.
-		// (undefined used instead of null for convenience)
-		const candidatesList = this._prefixCandidatesByNs.get(ns);
-
-		// 2. If candidates list is null, then create a new list with prefix as the only item in the
-		// list, and associate that list with a new key ns in map.
-		if (candidatesList === undefined) {
+		const candidates = this._prefixCandidatesByNs.get(ns);
+		// 1. If map does not contain ns:
+		if (candidates === undefined) {
+			// 1.1. Let candidates be « prefix ».
+			// 1.2. Set map[ns] to candidates.
 			this._prefixCandidatesByNs.set(ns, [prefix]);
 		} else {
-			// 3. Otherwise, append prefix to the end of candidates list.
-			candidatesList.push(prefix);
+			// 2. Otherwise:
+			// 2.1. Let candidates be map[ns].
+			// 2.2. Append prefix to candidates.
+			candidates.push(prefix);
 		}
 
 		// NOTE: The steps in retrieve a preferred prefix string use the list to track the most
-		// recently used (MRU) prefix associated with a given namespace, which will be the prefix at
-		// the end of the list. This list may contain duplicates of the same prefix value seen
-		// earlier (and that's OK).
+		// recently used prefix associated with a given namespace, which will be the prefix at the
+		// end of the list. This list can contain duplicates of the same prefix seen earlier (and
+		// that's OK).
 
 		this._nsByPrefix.set(prefix, ns);
 	}
