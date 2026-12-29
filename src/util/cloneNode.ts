@@ -139,7 +139,7 @@ export default function cloneNode<TNode extends Node>(
  * @param parent   - The node to append the clones to
  * @param document - The document used to create the clones
  */
-function cloneChildren(node: Node, parent: Node, document: Document = getNodeDocument(node)): void {
+function cloneChildren(node: Node, parent: Node, document: Document): void {
 	// 1. For each child of node’s children, in tree order:
 	for (let child = node.firstChild; child; child = child.nextSibling) {
 		// 1.1. If excludeDescendant is non-null and excludeDescendant given child returns true,
