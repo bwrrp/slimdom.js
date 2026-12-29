@@ -47,8 +47,8 @@ export default class DocumentType extends Node implements ChildNode {
 		// 1. If namespace is null or the empty string, then return null.
 		// (not necessary due to return value)
 
-		// 2. Switch on this:
-		// DocumentType - Return null
+		// 2. Switch on the interface this implements:
+		// DocumentType: Return null.
 		return null;
 	}
 
@@ -60,7 +60,8 @@ export default class DocumentType extends Node implements ChildNode {
 
 		// 2. Return the result of running locate a namespace for this using prefix.
 
-		// To locate a namespace for node given prefix, switch on node: DocumentType
+		// To locate a namespace for node given prefix, switch on the interface node implements:
+		// DocumentType
 		// Return null.
 		return null;
 	}

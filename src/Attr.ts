@@ -31,7 +31,7 @@ export default class Attr extends Node {
 	public set nodeValue(newValue: string | null) {
 		newValue = ifNullActAsIfEmptyString(newValue);
 
-		// Set an existing attribute value with this and new value.
+		// Set an existing attribute value with this and the given value.
 		setExistingAttributeValue(this, newValue);
 	}
 
@@ -42,7 +42,7 @@ export default class Attr extends Node {
 	public set textContent(newValue: string | null) {
 		newValue = ifNullActAsIfEmptyString(newValue);
 
-		// Set an existing attribute value with this and new value.
+		// Set an existing attribute value with node and value.
 		setExistingAttributeValue(this, newValue);
 	}
 
@@ -52,7 +52,7 @@ export default class Attr extends Node {
 		// 1. If namespace is null or the empty string, then return null.
 		// (not necessary due to recursion)
 
-		// 2. Switch on this:
+		// 2. Switch on the interface this implements:
 		// Attr
 		// 1. If this's element is null, then return null.
 		if (this.ownerElement === null) {
@@ -71,7 +71,8 @@ export default class Attr extends Node {
 
 		// 2. Return the result of running locate a namespace for this using prefix.
 
-		// To locate a namespace for node given prefix, switch on node: Attr
+		// To locate a namespace for node given prefix, switch on the interface node implements:
+		// Attr
 		// 1. If its element is null, then return null.
 		if (this.ownerElement === null) {
 			return null;
