@@ -1075,6 +1075,9 @@ export function insertNodeIntoRange(node: Node, range: Range): void {
 	if (isTextNode(startContainer) && startContainer.parentNode === null) {
 		throwHierarchyRequestError('Can not insert into a text node without a parent');
 	}
+	if (startContainer === node) {
+		throwHierarchyRequestError('Can not insert a node into itself');
+	}
 
 	// 2. Let referenceNode be null.
 	let referenceNode: Node | null = null;
