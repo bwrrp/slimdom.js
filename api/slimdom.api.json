@@ -4492,7 +4492,7 @@
                 },
                 {
                   "kind": "Content",
-                  "text": ", publicId?: "
+                  "text": ", publicId: "
                 },
                 {
                   "kind": "Content",
@@ -4500,7 +4500,7 @@
                 },
                 {
                   "kind": "Content",
-                  "text": ", systemId?: "
+                  "text": ", systemId: "
                 },
                 {
                   "kind": "Content",
@@ -4529,7 +4529,7 @@
                     "startIndex": 3,
                     "endIndex": 4
                   },
-                  "isOptional": true
+                  "isOptional": false
                 },
                 {
                   "parameterName": "systemId",
@@ -4537,7 +4537,7 @@
                     "startIndex": 5,
                     "endIndex": 6
                   },
-                  "isOptional": true
+                  "isOptional": false
                 }
               ]
             },
@@ -5532,7 +5532,7 @@
         {
           "kind": "Class",
           "canonicalReference": "slimdom!DOMParser:class",
-          "docComment": "/**\n * Interface DOMParser\n *\n * @public\n */\n",
+          "docComment": "/**\n * HTML Standard: The DOMParser interface\n *\n * The DOMParser interface allows authors to create new Document objects by parsing strings, as\n * either HTML or XML.\n *\n * @public\n */\n",
           "excerptTokens": [
             {
               "kind": "Content",
@@ -5563,7 +5563,7 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!DOMParser#parseFromString:member(1)",
-              "docComment": "/**\n * Parse str using a parser that matches type's supported MIME types (either XML or HTML), and\n * return a Document object containing the parsed content if successful. If not successful,\n * returns a Document describing the error.\n *\n * @param str - The string to parse\n *\n * @param type - The mime type to parse the string as\n *\n * @returns Either the document resulting from successfully parsing str, or a document\n *  describing the error.\n */\n",
+              "docComment": "/**\n * Parses string using either the HTML or XML parser, according to type, and returns the\n * resulting Document. type can be \"text/html\" (which will invoke the HTML parser), or any of\n * \"text/xml\", \"application/xml\", \"application/xhtml+xml\", or \"image/svg+xml\" (which will\n * invoke the XML parser).\n *\n * For the XML parser, if string cannot be parsed, then the returned Document will contain\n * elements describing the resulting error.\n *\n * Values other than the above for type will cause a TypeError exception to be thrown.\n *\n * Note: This implementation does not support HTML parsing.\n *\n * @param str - The string to parse\n *\n * @param type - The mime type to parse the string as\n *\n * @returns Either the document resulting from successfully parsing str, or a document\n *  describing the error.\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -6602,7 +6602,7 @@
             {
               "kind": "Property",
               "canonicalReference": "slimdom!Element#innerHTML:member",
-              "docComment": "/**\n * Returns a fragment of HTML or XML that represents the element's contents.\n */\n",
+              "docComment": "/**\n * Returns a fragment of HTML or XML that represents the element's contents.\n *\n * In the case of an XML document, throws an \"InvalidStateError\" DOMException if the element\n * cannot be serialized to XML.\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -7018,7 +7018,7 @@
             {
               "kind": "Property",
               "canonicalReference": "slimdom!Element#outerHTML:member",
-              "docComment": "/**\n * Returns a fragment of HTML or XML that represents the element and its contents.\n */\n",
+              "docComment": "/**\n * Returns a fragment of HTML or XML that represents the element and its contents.\n *\n * In the case of an XML document, throws an \"InvalidStateError\" DOMException if the element\n * cannot be serialized to XML.\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -9956,7 +9956,7 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!Node#isDefaultNamespace:member(1)",
-              "docComment": "/**\n * Return true if defaultNamespace is the same as namespace, and false otherwise.\n *\n * @param namespace - The namespace to check\n *\n * @returns Whether namespace is the default namespace\n */\n",
+              "docComment": "/**\n * Returns true if namespace is the default namespace of this node; otherwise false.\n *\n * @param namespace - The namespace to check\n *\n * @returns Whether namespace is the default namespace\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -12536,7 +12536,7 @@
         {
           "kind": "Function",
           "canonicalReference": "slimdom!serializeToWellFormedString:function(1)",
-          "docComment": "/**\n * Serializes root into a string using an XML serialization. Throws if the result would not be\n * well-formed XML.\n *\n * Non-standard: the dom-parsing spec does not provide a way to serialize arbitrary nodes while\n * enforcing well-formedness.\n *\n * @param root - The node to serialize\n *\n * @returns The XML resulting from serialization\n *\n * @public\n */\n",
+          "docComment": "/**\n * Serializes root into a string using an XML serialization. Throws if the result would not be\n * well-formed XML.\n *\n * Non-standard: the HTML Standard does not provide a way to serialize arbitrary nodes while\n * enforcing well-formedness.\n *\n * @param root - The node to serialize\n *\n * @returns The XML resulting from serialization\n *\n * @public\n */\n",
           "excerptTokens": [
             {
               "kind": "Content",
@@ -13408,7 +13408,7 @@
         {
           "kind": "Class",
           "canonicalReference": "slimdom!XMLSerializer:class",
-          "docComment": "/**\n * 2.2 The XMLSerializer interface\n *\n * @public\n */\n",
+          "docComment": "/**\n * HTML Standard: The XMLSerializer interface\n *\n * @public\n */\n",
           "excerptTokens": [
             {
               "kind": "Content",
@@ -13439,7 +13439,7 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!XMLSerializer#serializeToString:member(1)",
-              "docComment": "/**\n * Serializes root into a string using an XML serialization. Throws a TypeError exception if\n * root is not a Node.\n *\n * @param root - The node to serialize\n *\n * @returns The XML resulting from serialization\n */\n",
+              "docComment": "/**\n * Returns the result of serializing root to XML.\n *\n * Throws an \"InvalidStateError\" DOMException if root cannot be serialized to XML.\n *\n * @param root - The node to serialize\n *\n * @returns The XML resulting from serialization\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
