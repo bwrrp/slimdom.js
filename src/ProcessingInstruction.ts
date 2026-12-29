@@ -65,10 +65,10 @@ export default class ProcessingInstruction extends CharacterData {
 	 * @param data   - The data of the processing instruction
 	 */
 	constructor(target: string, data: string = '') {
-		super(data);
 		expectArity(arguments, 1);
 		target = String(target);
 		data = String(data);
+		super(data);
 
 		// 1. Set this’s node document to current global object’s associated Document.
 		const context = getContext(this);

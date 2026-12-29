@@ -307,6 +307,18 @@ describe('Element', () => {
 			expect(element.hasAttribute('toggle')).toBe(false);
 		});
 
+		it('converts the arguments of toggleAttribute', () => {
+			expect((element as any).toggleAttribute({ toString: () => 'toggle' }, 1)).toBe(true);
+			expect(element.getAttribute('toggle')).toBe('');
+			expect((element as any).toggleAttribute('toggle', 1)).toBe(true);
+			expect(element.hasAttribute('toggle')).toBe(true);
+			expect((element as any).toggleAttribute('toggle', 0)).toBe(false);
+			expect(element.hasAttribute('toggle')).toBe(false);
+			expect((element as any).toggleAttribute('toggle', '')).toBe(false);
+			expect(element.hasAttribute('toggle')).toBe(false);
+			expect(() => (element as any).toggleAttribute()).toThrow(TypeError);
+		});
+
 		it('throws when trying to toggle an attribute with an invalid name', () => {
 			expect(() => element.toggleAttribute('a=b')).toThrow('InvalidCharacterError');
 		});
