@@ -76,6 +76,13 @@ describe('MutationObserver', () => {
 				})
 			).toThrow(TypeError);
 		});
+
+		it('does not modify the options object', () => {
+			const observer = new slimdom.MutationObserver(() => {});
+			const options = { attributeOldValue: true, characterDataOldValue: true };
+			observer.observe(document, options);
+			expect(options).toEqual({ attributeOldValue: true, characterDataOldValue: true });
+		});
 	});
 
 	type TestCase = (observer: slimdom.MutationObserver) => ExpectedRecord[] | null;
