@@ -91,12 +91,12 @@ export default class DOMImplementation {
 
 		// 4. If doctype is non-null, append doctype to document.
 		if (doctype) {
-			document.appendChild(doctype);
+			appendNode(doctype, document);
 		}
 
 		// 5. If element is non-null, append element to document.
 		if (element) {
-			document.appendChild(element);
+			appendNode(element, document);
 		}
 
 		// 6. document’s origin is this’s associated document’s origin.

@@ -12,7 +12,7 @@ import {
 	preRemoveChild,
 	removeNode,
 } from './util/mutationAlgorithms';
-import { NodeType, isNodeOfType, isAttrNode, isExclusiveTextNode } from './util/NodeType';
+import { NodeType, isAttrNode, isElement, isExclusiveTextNode } from './util/NodeType';
 import { getInclusiveAncestors, getNodeIndex, getRootOfNode } from './util/treeHelpers';
 import { asNullableObject, asNullableString, asObject } from './util/typeHelpers';
 
@@ -91,9 +91,7 @@ export default abstract class Node {
 	 * The parent if it is an element, or null otherwise.
 	 */
 	public get parentElement(): Element | null {
-		return this.parentNode && isNodeOfType(this.parentNode, NodeType.ELEMENT_NODE)
-			? (this.parentNode as Element)
-			: null;
+		return this.parentNode && isElement(this.parentNode) ? this.parentNode : null;
 	}
 
 	/**

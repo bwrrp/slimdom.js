@@ -6,7 +6,7 @@ import DocumentType from '../DocumentType';
 import Element from '../Element';
 import Node from '../Node';
 
-import { NodeType, isNodeOfType, isElement, isDocument, isDocumentType } from './NodeType';
+import { isElement, isDocument, isDocumentType } from './NodeType';
 
 /**
  * Insert node into parent's children before referenceNode.
@@ -97,9 +97,9 @@ export function insertIntoChildren(node: Node, parent: Node, referenceChild: Nod
 export function removeFromChildren(node: Node, parent: Node) {
 	const previousSibling = node.previousSibling;
 	const nextSibling = node.nextSibling;
-	const isElement = isNodeOfType(node, NodeType.ELEMENT_NODE);
-	const previousElementSibling = isElement ? (node as Element).previousElementSibling : null;
-	const nextElementSibling = isElement ? (node as Element).nextElementSibling : null;
+	const nodeIsElement = isElement(node);
+	const previousElementSibling = nodeIsElement ? node.previousElementSibling : null;
+	const nextElementSibling = nodeIsElement ? node.nextElementSibling : null;
 
 	// Node
 	node.parentNode = null;
@@ -118,7 +118,7 @@ export function removeFromChildren(node: Node, parent: Node) {
 	parent.childNodes.splice(parent.childNodes.indexOf(node), 1);
 
 	// ParentNode
-	if (isElement) {
+	if (nodeIsElement) {
 		const parentNode = asParentNode(parent);
 		// Functions calling this will ensure parent is always a ParentNode
 		/* istanbul ignore else */
@@ -134,12 +134,11 @@ export function removeFromChildren(node: Node, parent: Node) {
 	}
 
 	// Document
-	if (isNodeOfType(parent, NodeType.DOCUMENT_NODE)) {
-		const parentDocument = parent as Document;
-		if (isNodeOfType(node, NodeType.ELEMENT_NODE)) {
-			parentDocument.documentElement = null;
-		} else if (isNodeOfType(node, NodeType.DOCUMENT_TYPE_NODE)) {
-			parentDocument.doctype = null;
+	if (isDocument(parent)) {
+		if (nodeIsElement) {
+			parent.documentElement = null;
+		} else if (isDocumentType(node)) {
+			parent.doctype = null;
 		}
 	}
 }
