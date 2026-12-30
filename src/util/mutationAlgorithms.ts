@@ -562,7 +562,11 @@ export function replaceChildWithNode<TChild extends Node>(
 	}
 
 	// 4. Let previousSibling be child’s previous sibling.
-	const previousSibling = child.previousSibling;
+	// (we deviate from the spec here: if previousSibling is node, use node's previous sibling
+	// instead, as node is removed from its old position when it is adopted in step 6. This matches
+	// browsers, see https://github.com/whatwg/dom/issues/1537)
+	const previousSibling =
+		child.previousSibling === node ? node.previousSibling : child.previousSibling;
 
 	// 5. Let removedNodes be the empty set.
 	let removedNodes: Node[] = [];

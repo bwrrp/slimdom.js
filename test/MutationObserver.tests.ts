@@ -611,6 +611,39 @@ describe('MutationObserver', () => {
 			];
 		},
 
+		'records the correct siblings when replacing a child with its previous sibling': (
+			observer
+		) => {
+			// The spec reports node as its own previous sibling here, browsers do not (see
+			// https://github.com/whatwg/dom/issues/1537)
+			const parent = document.createElement('parent');
+			const a = parent.appendChild(document.createElement('a'));
+			const b = parent.appendChild(document.createElement('b'));
+			const c = parent.appendChild(document.createElement('c'));
+			const d = parent.appendChild(document.createElement('d'));
+			observer.observe(parent, { childList: true });
+
+			parent.replaceChild(b, c);
+
+			return [
+				{
+					type: 'childList',
+					target: parent,
+					removedNodes: [b],
+					previousSibling: a,
+					nextSibling: c,
+				},
+				{
+					type: 'childList',
+					target: parent,
+					addedNodes: [b],
+					removedNodes: [c],
+					previousSibling: a,
+					nextSibling: d,
+				},
+			];
+		},
+
 		'records a single record when replacing children with an existing child': (observer) => {
 			const parent = document.createElement('parent');
 			const a = parent.appendChild(document.createElement('a'));
