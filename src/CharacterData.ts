@@ -176,6 +176,8 @@ export default abstract class CharacterData
 	 */
 	public appendData(data: string): void {
 		expectArity(arguments, 1);
+		data = String(data);
+
 		replaceData(this, this.length, 0, data);
 	}
 
@@ -186,7 +188,10 @@ export default abstract class CharacterData
 	 * @param data   - Data to insert
 	 */
 	public insertData(offset: number, data: string): void {
-		expectArity(arguments, 1);
+		expectArity(arguments, 2);
+		offset = asUnsignedLong(offset);
+		data = String(data);
+
 		replaceData(this, offset, 0, data);
 	}
 
@@ -210,6 +215,10 @@ export default abstract class CharacterData
 	 */
 	public replaceData(offset: number, count: number, data: string): void {
 		expectArity(arguments, 3);
+		offset = asUnsignedLong(offset);
+		count = asUnsignedLong(count);
+		data = String(data);
+
 		replaceData(this, offset, count, data);
 	}
 }
