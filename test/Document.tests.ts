@@ -581,6 +581,28 @@ describe('Document', () => {
 			expect(document.lastChild).toBe(newElement);
 		});
 
+		it('can replace the doctype and the document element with a new doctype', () => {
+			document.appendChild(document.implementation.createDocumentType('html', '', ''));
+			document.appendChild(document.createElement('old'));
+			const newDoctype = document.implementation.createDocumentType('new', '', '');
+
+			document.replaceChildren(newDoctype);
+
+			expect(document.childNodes).toEqual([newDoctype]);
+			expect(document.doctype).toBe(newDoctype);
+		});
+
+		it('can not add a doctype together with other nodes', () => {
+			const element = document.appendChild(document.createElement('old'));
+			expect(() =>
+				document.replaceChildren(
+					document.implementation.createDocumentType('html', '', ''),
+					document.createElement('new')
+				)
+			).toThrow('HierarchyRequestError');
+			expect(document.childNodes).toEqual([element]);
+		});
+
 		it('can not add two elements', () => {
 			document.appendChild(document.createElement('old'));
 			expect(() =>

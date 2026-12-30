@@ -330,6 +330,37 @@ describe('DOM mutations', () => {
 			expect(document.doctype).toBe(doctype);
 		});
 
+		it('allows replacing the doctype with a document element', () => {
+			const doctype = document.appendChild(
+				document.implementation.createDocumentType('html', '', '')
+			);
+			const comment = document.appendChild(document.createComment(''));
+			const element = document.createElement('test');
+			document.replaceChild(element, doctype);
+			expect(document.childNodes).toEqual([element, comment]);
+			expect(document.doctype).toBe(null);
+		});
+
+		it('allows replacing the document element with a doctype', () => {
+			const comment = document.appendChild(document.createComment(''));
+			const element = document.appendChild(document.createElement('test'));
+			const doctype = document.implementation.createDocumentType('html', '', '');
+			document.replaceChild(doctype, element);
+			expect(document.childNodes).toEqual([comment, doctype]);
+			expect(document.documentElement).toBe(null);
+		});
+
+		it('throws if replacing the doctype with an element while there is a document element', () => {
+			const doctype = document.appendChild(
+				document.implementation.createDocumentType('html', '', '')
+			);
+			const element = document.appendChild(document.createElement('test'));
+			expect(() => document.replaceChild(document.createElement('other'), doctype)).toThrow(
+				'HierarchyRequestError'
+			);
+			expect(document.childNodes).toEqual([doctype, element]);
+		});
+
 		it('correctly handles replacing a node with itself', () => {
 			const parent = document.appendChild(document.createElement('parent'));
 			const element = parent.appendChild(document.createElement('child'));

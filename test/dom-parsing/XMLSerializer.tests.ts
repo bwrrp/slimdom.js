@@ -407,6 +407,25 @@ describe('serializeToWellFormedString', () => {
 		expect(() => slimdom.serializeToWellFormedString(el)).toThrow('InvalidStateError');
 	});
 
+	it('throws if an element has a local name that is not an XML Name', () => {
+		for (const localName of ['a@b', 'a!b']) {
+			const el = document.createElement(localName);
+			expect(() => slimdom.serializeToWellFormedString(el)).toThrow('InvalidStateError');
+			expect(new slimdom.XMLSerializer().serializeToString(el)).toBe(`<${localName}/>`);
+		}
+	});
+
+	it('throws if an attribute has a local name that is not an XML Name', () => {
+		for (const localName of ['a@b', '1a']) {
+			const el = document.createElement('test');
+			el.setAttribute(localName, 'value');
+			expect(() => slimdom.serializeToWellFormedString(el)).toThrow('InvalidStateError');
+			expect(new slimdom.XMLSerializer().serializeToString(el)).toBe(
+				`<test ${localName}="value"/>`
+			);
+		}
+	});
+
 	it('throws if an attribute has a prefixed local name', () => {
 		const el = document.createElement('test');
 		el.setAttribute('prf:test', 'value');

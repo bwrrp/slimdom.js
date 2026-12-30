@@ -762,6 +762,76 @@ describe('MutationObserver', () => {
 			otherObserver.disconnect();
 		});
 
+		it('are not called if the observer is disconnected before notification', async () => {
+			const element = document.appendChild(document.createElement('element'));
+			observer.observe(element, { attributes: true });
+			element.setAttribute('test', 'value');
+			observer.disconnect();
+
+			await waitForNextTask();
+
+			expect(callbackCalled).toBe(false);
+		});
+
+		it('are not called for an observer disconnected by an earlier callback', async () => {
+			const element = document.appendChild(document.createElement('element'));
+			let secondCalled = false;
+			const first = new slimdom.MutationObserver(() => second.disconnect());
+			const second = new slimdom.MutationObserver(() => {
+				secondCalled = true;
+			});
+			first.observe(element, { attributes: true });
+			second.observe(element, { attributes: true });
+			element.setAttribute('test', 'value');
+
+			await waitForNextTask();
+
+			expect(secondCalled).toBe(false);
+			first.disconnect();
+		});
+
+		it('are called again for mutations made by a callback', async () => {
+			const element = document.appendChild(document.createElement('element'));
+			const attributeNames: string[][] = [];
+			const mutatingObserver = new slimdom.MutationObserver((records) => {
+				attributeNames.push(records.map((record) => record.attributeName!));
+				if (attributeNames.length === 1) {
+					element.setAttribute('second', 'value');
+				}
+			});
+			mutatingObserver.observe(element, { attributes: true });
+			element.setAttribute('first', 'value');
+
+			await waitForNextTask();
+
+			expect(attributeNames).toEqual([['first'], ['second']]);
+			mutatingObserver.disconnect();
+		});
+
+		describe('in environments without WeakRef', () => {
+			let oldWeakRef: any;
+			beforeAll(() => {
+				oldWeakRef = (global as any).WeakRef;
+				delete (global as any).WeakRef;
+			});
+			afterAll(() => {
+				(global as any).WeakRef = oldWeakRef;
+			});
+
+			it('are called until the observer is disconnected', async () => {
+				const element = document.appendChild(document.createElement('element'));
+				observer.observe(element, { attributes: true });
+				element.setAttribute('first', 'value');
+				await waitForNextTask();
+				expect(calls.length).toBe(1);
+
+				observer.disconnect();
+				element.setAttribute('second', 'value');
+				await waitForNextTask();
+				expect(calls.length).toBe(1);
+			});
+		});
+
 		it('report exceptions and still call the other callbacks', () => {
 			const microtasks: (() => void)[] = [];
 			const queueMicrotaskSpy = jest

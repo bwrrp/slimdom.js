@@ -622,6 +622,64 @@ describe('Range', () => {
 		});
 	});
 
+	describe('partially selected character data other than text', () => {
+		it('clones a CDATA section when cloning within it', () => {
+			const cdata = element.appendChild(document.createCDATASection('123456'));
+			range.setStart(cdata, 1);
+			range.setEnd(cdata, 4);
+			const fragment = range.cloneContents();
+			expect(fragment.childNodes.length).toBe(1);
+			expect(fragment.firstChild!.nodeType).toBe(slimdom.Node.CDATA_SECTION_NODE);
+			expect((fragment.firstChild as slimdom.CDATASection).data).toBe('234');
+			expect(cdata.data).toBe('123456');
+		});
+
+		it('extracts from within a CDATA section', () => {
+			const cdata = element.appendChild(document.createCDATASection('123456'));
+			range.setStart(cdata, 1);
+			range.setEnd(cdata, 4);
+			const fragment = range.extractContents();
+			expect(fragment.childNodes.length).toBe(1);
+			expect(fragment.firstChild!.nodeType).toBe(slimdom.Node.CDATA_SECTION_NODE);
+			expect((fragment.firstChild as slimdom.CDATASection).data).toBe('234');
+			expect(cdata.data).toBe('156');
+			expect(range.startContainer).toBe(cdata);
+			expect(range.startOffset).toBe(1);
+			expect(range.collapsed).toBe(true);
+		});
+
+		it('extracts across CDATA sections', () => {
+			const first = element.appendChild(document.createCDATASection('abc'));
+			const second = element.appendChild(document.createCDATASection('def'));
+			range.setStart(first, 1);
+			range.setEnd(second, 2);
+			const fragment = range.extractContents();
+			expect(slimdom.serializeToWellFormedString(fragment)).toBe(
+				'<![CDATA[bc]]><![CDATA[de]]>'
+			);
+			expect(first.data).toBe('a');
+			expect(second.data).toBe('f');
+		});
+
+		it('clones and extracts from a processing instruction whose data contains "?>"', () => {
+			const pi = element.appendChild(document.createProcessingInstruction('target', 'data'));
+			pi.data = 'a?>b';
+			range.setStart(pi, 0);
+			range.setEnd(pi, 3);
+
+			const clone = range.cloneContents().firstChild as slimdom.ProcessingInstruction;
+			expect(clone.nodeType).toBe(slimdom.Node.PROCESSING_INSTRUCTION_NODE);
+			expect(clone.target).toBe('target');
+			expect(clone.data).toBe('a?>');
+			expect(pi.data).toBe('a?>b');
+
+			const extracted = range.extractContents().firstChild as slimdom.ProcessingInstruction;
+			expect(extracted.target).toBe('target');
+			expect(extracted.data).toBe('a?>');
+			expect(pi.data).toBe('b');
+		});
+	});
+
 	describe('insertNode', () => {
 		let fragment: slimdom.DocumentFragment;
 		beforeEach(() => {
