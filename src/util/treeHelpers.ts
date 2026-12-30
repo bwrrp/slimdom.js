@@ -1,7 +1,7 @@
 import Document from '../Document';
 import Element from '../Element';
 import Node from '../Node';
-import { NodeType, isCharacterDataNode, isNodeOfType } from './NodeType';
+import { NodeType, isCharacterDataNode, isDocument } from './NodeType';
 
 /**
  * To determine the length of node (a node):
@@ -50,8 +50,8 @@ export function getInclusiveAncestors(node: Node): Node[] {
  */
 export function getNodeDocument(node: Node): Document {
 	// A document's node document is itself.
-	if (isNodeOfType(node, NodeType.DOCUMENT_NODE)) {
-		return node as Document;
+	if (isDocument(node)) {
+		return node;
 	}
 
 	return node.ownerDocument!;

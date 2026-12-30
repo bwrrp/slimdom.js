@@ -1,5 +1,10 @@
 import { ParentNode, NonDocumentTypeChildNode, ChildNode } from './mixins';
-import { getChildren, getPreviousElementSibling, getNextElementSibling } from './mixins';
+import {
+	getChildren,
+	getPreviousElementSibling,
+	getNextElementSibling,
+	moveBefore,
+} from './mixins';
 import Attr from './Attr';
 import Document from './Document';
 import Node from './Node';
@@ -10,7 +15,6 @@ import {
 	getDescendantTextContent,
 	insertNodesAfter,
 	insertNodesBefore,
-	moveNode,
 	prependNodes,
 	removeFromParent,
 	replaceChildren,
@@ -206,16 +210,7 @@ export default class Element
 		node = asObject(node, Node);
 		child = asNullableObject(child, Node);
 
-		// 1. Let referenceChild be child.
-		let referenceChild = child;
-
-		// 2. If referenceChild is node, then set referenceChild to node’s next sibling.
-		if (referenceChild === node) {
-			referenceChild = node.nextSibling;
-		}
-
-		// 3. Move node into this before referenceChild.
-		moveNode(node, this, referenceChild);
+		moveBefore(this, node, child);
 	}
 
 	// NonDocumentTypeChildNode

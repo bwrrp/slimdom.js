@@ -1,4 +1,4 @@
-import { NonElementParentNode, ParentNode, getChildren } from './mixins';
+import { NonElementParentNode, ParentNode, getChildren, moveBefore } from './mixins';
 import Document from './Document';
 import Element from './Element';
 import Node from './Node';
@@ -10,7 +10,6 @@ import {
 	getDescendantTextContent,
 	stringReplaceAll,
 	replaceChildren,
-	moveNode,
 } from './util/mutationAlgorithms';
 import { NodeType } from './util/NodeType';
 import { asNullableObject, asObject, ifNullActAsIfEmptyString } from './util/typeHelpers';
@@ -101,16 +100,7 @@ export default class DocumentFragment extends Node implements NonElementParentNo
 		node = asObject(node, Node);
 		child = asNullableObject(child, Node);
 
-		// 1. Let referenceChild be child.
-		let referenceChild = child;
-
-		// 2. If referenceChild is node, then set referenceChild to node’s next sibling.
-		if (referenceChild === node) {
-			referenceChild = node.nextSibling;
-		}
-
-		// 3. Move node into this before referenceChild.
-		moveNode(node, this, referenceChild);
+		moveBefore(this, node, child);
 	}
 
 	/**
