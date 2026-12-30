@@ -1,7 +1,7 @@
 import Document from '../Document';
 import Node from '../Node';
 
-import { appendNode } from './mutationAlgorithms';
+import { insertNode } from './mutationAlgorithms';
 import { getNodeDocument } from './treeHelpers';
 
 /**
@@ -92,8 +92,14 @@ export default function cloneNode<TNode extends Node>(
 	// (cloning steps not implemented)
 
 	// 4. If parent is non-null, then append copy to parent.
+	// (we deviate from the spec here by inserting copy without the pre-insert validity checks and
+	// with suppressObservers set to true. The checks can not fail as parent is a copy of node's
+	// parent and copies are appended in the same order as their originals. As the copies are not
+	// reachable until clone returns, they can not have registered observers or be part of a live
+	// range. Running these steps would make cloning a deeply nested tree quadratic in its depth,
+	// as each of them walks the ancestors of parent.)
 	if (parent !== null) {
-		appendNode(copy, parent);
+		insertNode(copy, parent, null, true);
 	}
 
 	// 5. If subtree is true:
