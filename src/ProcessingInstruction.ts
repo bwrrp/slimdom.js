@@ -1,7 +1,7 @@
 import CharacterData from './CharacterData';
 import Document from './Document';
 import { getContext } from './context/Context';
-import { isValidXmlName } from './dom-parsing/parsingAlgorithms';
+import { isValidXmlName } from './dom-parsing/xmlProductions';
 import { expectArity, throwInvalidCharacterError } from './util/errorHelpers';
 import { NodeType } from './util/NodeType';
 

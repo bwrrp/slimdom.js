@@ -1,5 +1,5 @@
 import { EntityRefEvent } from './parserEvents';
-import { throwErrorWithContext } from './parsingAlgorithms';
+import { throwErrorWithContext } from './parseErrors';
 
 /*
  * Guard against entity expansion attacks by keeping track of the initial input

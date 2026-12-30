@@ -4,7 +4,7 @@ import DocumentFragment from './DocumentFragment';
 import Element from './Element';
 import Node from './Node';
 
-import { NodeType, isNodeOfType, isElement } from './util/NodeType';
+import { isElement } from './util/NodeType';
 import { moveNode } from './util/mutationAlgorithms';
 
 /**
@@ -33,22 +33,22 @@ export interface ParentNode {
 // DocumentFragment implements ParentNode;
 // Element implements ParentNode;
 
-export function asParentNode(node: Node): ParentNode | null {
-	// This is only called from treeMutations.js, where node can never be anything other than these
-	/* istanbul ignore else */
-	if (
-		isNodeOfType(
-			node,
-			NodeType.ELEMENT_NODE,
-			NodeType.DOCUMENT_NODE,
-			NodeType.DOCUMENT_FRAGMENT_NODE
-		)
-	) {
-		return node as Element | Document | DocumentFragment;
+/**
+ * Converts the nodes argument of the ParentNode and ChildNode methods to a list of (Node or
+ * DOMString) values, as WebIDL does: each value that is not a node is converted to a string.
+ *
+ * @param nodes - The rest argument of the method, which is converted in place
+ *
+ * @returns nodes
+ */
+export function asNodesOrStrings(nodes: unknown[]): (Node | string)[] {
+	for (let i = 0; i < nodes.length; ++i) {
+		const value = nodes[i];
+		if (!(value instanceof Node)) {
+			nodes[i] = String(value);
+		}
 	}
-
-	/* istanbul ignore next */
-	return null;
+	return nodes as (Node | string)[];
 }
 
 /**
