@@ -1,6 +1,20 @@
 import * as slimdom from '../src/index';
 
 describe('Range', () => {
+	it('exposes its constants on the constructor and on instances', () => {
+		const constants = {
+			START_TO_START: 0,
+			START_TO_END: 1,
+			END_TO_END: 2,
+			END_TO_START: 3,
+		} as const;
+		const range = new slimdom.Range();
+		for (const [name, value] of Object.entries(constants)) {
+			expect(slimdom.Range[name as keyof typeof constants]).toBe(value);
+			expect(range[name as keyof typeof constants]).toBe(value);
+		}
+	});
+
 	let document: slimdom.Document;
 	let element: slimdom.Element;
 	let text: slimdom.Text;
@@ -859,13 +873,6 @@ describe('Range', () => {
 			expect(range.compareBoundaryPoints(65536 + 3, range2)).toBe(-1);
 			expect(range2.compareBoundaryPoints(2.5, range)).toBe(1);
 			range2.detach();
-		});
-
-		it('exposes the comparison types on instances', () => {
-			expect(range.START_TO_START).toBe(0);
-			expect(range.START_TO_END).toBe(1);
-			expect(range.END_TO_END).toBe(2);
-			expect(range.END_TO_START).toBe(3);
 		});
 
 		it('can not compare boundary points if the ranges are in different documents', () => {
