@@ -191,7 +191,7 @@
         {
           "kind": "Class",
           "canonicalReference": "slimdom!Attr:class",
-          "docComment": "/**\n * 3.9.2. Interface Attr\n *\n * @public\n */\n",
+          "docComment": "/**\n * 4.9.2. Interface Attr\n *\n * @public\n */\n",
           "excerptTokens": [
             {
               "kind": "Content",
@@ -949,7 +949,7 @@
         {
           "kind": "Class",
           "canonicalReference": "slimdom!CharacterData:class",
-          "docComment": "/**\n * 3.10. Interface CharacterData\n *\n * @public\n */\n",
+          "docComment": "/**\n * 4.10. Interface CharacterData\n *\n * @public\n */\n",
           "excerptTokens": [
             {
               "kind": "Content",
@@ -2052,7 +2052,7 @@
         {
           "kind": "Class",
           "canonicalReference": "slimdom!Document:class",
-          "docComment": "/**\n * 3.5. Interface Document\n *\n * @public\n */\n",
+          "docComment": "/**\n * 4.5. Interface Document\n *\n * @public\n */\n",
           "excerptTokens": [
             {
               "kind": "Content",
@@ -5631,7 +5631,7 @@
         {
           "kind": "Class",
           "canonicalReference": "slimdom!Element:class",
-          "docComment": "/**\n * 3.9. Interface Element\n *\n * @public\n */\n",
+          "docComment": "/**\n * 4.9. Interface Element\n *\n * @public\n */\n",
           "excerptTokens": [
             {
               "kind": "Content",
@@ -7941,7 +7941,7 @@
               "text": ";"
             }
           ],
-          "fileUrlPath": "lib/dom-parsing/parsingAlgorithms.d.ts",
+          "fileUrlPath": "lib/dom-parsing/xmlProductions.d.ts",
           "returnTypeTokenRange": {
             "startIndex": 3,
             "endIndex": 4
@@ -7986,7 +7986,7 @@
               "text": ";"
             }
           ],
-          "fileUrlPath": "lib/dom-parsing/parsingAlgorithms.d.ts",
+          "fileUrlPath": "lib/dom-parsing/xmlProductions.d.ts",
           "returnTypeTokenRange": {
             "startIndex": 3,
             "endIndex": 4
@@ -8008,7 +8008,7 @@
         {
           "kind": "Class",
           "canonicalReference": "slimdom!MutationObserver:class",
-          "docComment": "/**\n * 3.3.1. Interface MutationObserver\n *\n * A MutationObserver object can be used to observe mutations to the tree of nodes.\n *\n * @public\n */\n",
+          "docComment": "/**\n * 4.3.1. Interface MutationObserver\n *\n * A MutationObserver object can be used to observe mutations to the tree of nodes.\n *\n * @public\n */\n",
           "excerptTokens": [
             {
               "kind": "Content",
@@ -8368,7 +8368,7 @@
         {
           "kind": "Class",
           "canonicalReference": "slimdom!MutationRecord:class",
-          "docComment": "/**\n * 3.3.3. Interface MutationRecord\n *\n * A helper class which describes a specific mutation as it is observed by a MutationObserver.\n *\n * @public\n */\n",
+          "docComment": "/**\n * 4.3.3. Interface MutationRecord\n *\n * A helper class which describes a specific mutation as it is observed by a MutationObserver.\n *\n * @public\n */\n",
           "excerptTokens": [
             {
               "kind": "Content",
@@ -8727,7 +8727,7 @@
         {
           "kind": "Class",
           "canonicalReference": "slimdom!Node:class",
-          "docComment": "/**\n * 3.4. Interface Node\n *\n * @public\n */\n",
+          "docComment": "/**\n * 4.4. Interface Node\n *\n * @public\n */\n",
           "excerptTokens": [
             {
               "kind": "Content",
@@ -11142,7 +11142,7 @@
         {
           "kind": "Class",
           "canonicalReference": "slimdom!ProcessingInstruction:class",
-          "docComment": "/**\n * 3.13. Interface ProcessingInstruction\n *\n * @public\n */\n",
+          "docComment": "/**\n * 4.13. Interface ProcessingInstruction\n *\n * @public\n */\n",
           "excerptTokens": [
             {
               "kind": "Content",
@@ -12306,7 +12306,7 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!Range#setEndAfter:member(1)",
-              "docComment": "/**\n * Sets the end boundary point of the range to the position just after the given node.\n *\n * @param node - The node to set the range's end before\n */\n",
+              "docComment": "/**\n * Sets the end boundary point of the range to the position just after the given node.\n *\n * @param node - The node to set the range's end after\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -12469,7 +12469,7 @@
             {
               "kind": "Method",
               "canonicalReference": "slimdom!Range#setStartAfter:member(1)",
-              "docComment": "/**\n * Sets the start boundary point of the range to the position just after the given node.\n *\n * @param node - The node to set the range's start before\n */\n",
+              "docComment": "/**\n * Sets the start boundary point of the range to the position just after the given node.\n *\n * @param node - The node to set the range's start after\n */\n",
               "excerptTokens": [
                 {
                   "kind": "Content",
@@ -13100,7 +13100,7 @@
         {
           "kind": "Class",
           "canonicalReference": "slimdom!Text:class",
-          "docComment": "/**\n * 3.11. Interface Text\n *\n * @public\n */\n",
+          "docComment": "/**\n * 4.11. Interface Text\n *\n * @public\n */\n",
           "excerptTokens": [
             {
               "kind": "Content",
