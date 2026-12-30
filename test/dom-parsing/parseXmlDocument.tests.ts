@@ -603,6 +603,12 @@ describe('parseXmlDocument', () => {
 		expect(slimdom.serializeToWellFormedString(doc)).toBe(out);
 	});
 
+	it('allows references to predefined entities in attribute defaults in the DTD', () => {
+		const xml = `<!DOCTYPE root [<!ATTLIST root attr CDATA "&lt;&gt;&amp;&apos;&quot;">]><root/>`;
+		const doc = slimdom.parseXmlDocument(xml);
+		expect(doc.documentElement!.getAttribute('attr')).toBe(`<>&'"`);
+	});
+
 	it('ignores duplicate declarations for attributes but merges duplicate attribute lists for elements', () => {
 		const xml = `<!DOCTYPE root [<!ATTLIST root a CDATA "a" b CDATA "b"><!ATTLIST root b CDATA "bbb" c CDATA "c">]><root/>`;
 		const out = `<!DOCTYPE root><root a="a" b="b" c="c"/>`;
