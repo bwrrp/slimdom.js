@@ -221,6 +221,14 @@ function constructReplacementText(value: EntityValueEvent[]): string {
 	return replacementText.join('');
 }
 
+const predefinedEntitiesReplacementText = new Map([
+	['lt', '&#60;'],
+	['gt', '>'],
+	['amp', '&#38;'],
+	['apos', "'"],
+	['quot', '"'],
+]);
+
 class Dtd {
 	private _attlistByName = new Map<string, Map<string, AttDefEvent>>();
 
@@ -247,6 +255,7 @@ class Dtd {
 								}
 								if (event.type === ParserEventType.EntityRef) {
 									if (
+										!predefinedEntitiesReplacementText.has(event.name) &&
 										!this._entityReplacementTextByName.has(event.name) &&
 										!this._externalEntityNames.has(event.name) &&
 										!this._unparsedEntityNames.has(event.name)
@@ -354,14 +363,6 @@ class Dtd {
 		return value;
 	}
 }
-
-const predefinedEntitiesReplacementText = new Map([
-	['lt', '&#60;'],
-	['gt', '>'],
-	['amp', '&#38;'],
-	['apos', "'"],
-	['quot', '"'],
-]);
 
 function normalizeAndIncludeEntities(
 	normalized: string[],
