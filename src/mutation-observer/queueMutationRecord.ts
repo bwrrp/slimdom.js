@@ -4,7 +4,7 @@ import { MutationRecordInit, default as MutationRecord } from './MutationRecord'
 import Node from '../Node';
 
 /**
- * 3.3.2. Queuing a mutation record
+ * 4.3.2. Queuing a mutation record
  *
  * To queue a mutation record of type for target given name, namespace, oldValue, addedNodes,
  * removedNodes, previousSibling, and nextSibling:

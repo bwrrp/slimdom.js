@@ -11,7 +11,7 @@ export interface MutationRecordInit {
 }
 
 /**
- * 3.3.3. Interface MutationRecord
+ * 4.3.3. Interface MutationRecord
  *
  * A helper class which describes a specific mutation as it is observed by a MutationObserver.
  *

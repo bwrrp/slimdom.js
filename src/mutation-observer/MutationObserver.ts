@@ -50,7 +50,7 @@ export type MutationCallback = (records: MutationRecord[], observer: MutationObs
 let mutationObserverCounter = 0;
 
 /**
- * 3.3.1. Interface MutationObserver
+ * 4.3.1. Interface MutationObserver
  *
  * A MutationObserver object can be used to observe mutations to the tree of nodes.
  *

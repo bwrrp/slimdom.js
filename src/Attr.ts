@@ -8,7 +8,7 @@ import { NodeType } from './util/NodeType';
 import { ifNullActAsIfEmptyString } from './util/typeHelpers';
 
 /**
- * 3.9.2. Interface Attr
+ * 4.9.2. Interface Attr
  *
  * @public
  */

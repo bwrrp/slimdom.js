@@ -423,13 +423,14 @@ function serializeElementNode(
  * boolean ignore namespace definition attribute, and a boolean require well-formed, is the result
  * of the following algorithm:
  *
- * @param element                            - The element for which to serialize attributes
- * @param prefixMap                          - The namespace prefix map
- * @param prefixIndex                        - The generated namespace prefix index, by reference
- * @param localPrefixesMap                   - The local prefixes map
- * @param ignoreNamespaceDefinitionAttribute - The ignore namespace definition attribute flag
- * @param requireWellFormed                  - The require well-formed flag
- * @param result                             - Array of strings in which to construct the result
+ * (local prefixes map and ignore namespace definition attribute are tracked in map, see
+ * serializeElementNode)
+ *
+ * @param element           - The element for which to serialize attributes
+ * @param map               - The namespace prefix map
+ * @param prefixIndex       - The generated namespace prefix index, by reference
+ * @param requireWellFormed - The require well-formed flag
+ * @param result            - Array of strings in which to construct the result
  */
 function serializeAttributes(
 	element: Element,
@@ -480,6 +481,10 @@ function serializeAttributes(
 			// namespace via XML parsing.
 			// NOTE: DOM APIs do allow creation of elements in the XMLNS namespace but with strict
 			// qualifications.
+			// (we deviate from the spec here by performing this step before step 3.6.3.1, as we
+			// also skip declarations of the XMLNS namespace there. As a result, a declaration of the
+			// XMLNS namespace always throws if require well-formed is true, even if the spec would
+			// skip it in step 3.6.3.1)
 			if (requireWellFormed && declaredNamespaceUri === XMLNS_NAMESPACE) {
 				throw new Error(
 					'The serialization of this attribute would produce invalid XML because ' +
@@ -518,6 +523,7 @@ function serializeAttributes(
 				);
 			}
 
+			// (the remaining conditions of step 3.6.3.1, checked after step 3.6.3.3)
 			// - prefix is null and ignore namespace definition attribute is true (the Element's
 			// default namespace attribute is to be skipped);
 			// - prefix is not null and either

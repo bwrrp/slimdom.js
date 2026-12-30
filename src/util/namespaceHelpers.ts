@@ -3,7 +3,7 @@ import { codepoint, codepoints, complete, or, preceded } from 'prsc';
 import Element from '../Element';
 import { throwInvalidCharacterError, throwNamespaceError } from './errorHelpers';
 
-// 1.5. Name validation
+// 1.4. Name validation
 
 export const HTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
 export const XML_NAMESPACE = 'http://www.w3.org/XML/1998/namespace';
