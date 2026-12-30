@@ -34,7 +34,7 @@ function getOrderKey(node: Node): number {
 }
 
 /**
- * 3.4. Interface Node
+ * 4.4. Interface Node
  *
  * @public
  */

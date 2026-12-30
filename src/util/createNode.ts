@@ -8,7 +8,7 @@ import ProcessingInstruction from '../ProcessingInstruction';
 import Text from '../Text';
 import { getContext } from '../context/Context';
 
-// 3.6. Interface DocumentType
+// 4.6. Interface DocumentType
 
 /**
  * To create a doctype given document (a document), name (a string), publicId (a string) with
@@ -38,7 +38,7 @@ export function createDoctype(
 	return doctype;
 }
 
-// 3.7. Interface DocumentFragment
+// 4.7. Interface DocumentFragment
 
 /**
  * To create a document fragment given document (a document): return the result of creating a node
@@ -55,7 +55,7 @@ export function createDocumentFragment(document: Document): DocumentFragment {
 	return fragment;
 }
 
-// 3.9.2. Interface Attr
+// 4.9.2. Interface Attr
 
 /**
  * To create an attribute given document (a document), localName (a string), namespace (a string or
@@ -88,7 +88,7 @@ export function createAttribute(
 	return attribute;
 }
 
-// 3.11. Interface Text
+// 4.11. Interface Text
 
 /**
  * To create a text node given document (a document) and data (a string):
@@ -109,7 +109,7 @@ export function createTextNode(document: Document, data: string): Text {
 	return text;
 }
 
-// 3.12. Interface CDATASection
+// 4.12. Interface CDATASection
 
 /**
  * To create a CDATA section node given document (a document) and data (a string):
@@ -130,7 +130,7 @@ export function createCDATASectionNode(document: Document, data: string): CDATAS
 	return node;
 }
 
-// 3.13. Interface ProcessingInstruction
+// 4.13. Interface ProcessingInstruction
 
 /**
  * To create a processing instruction node given document (a document), target (a string), and data
@@ -159,7 +159,7 @@ export function createProcessingInstructionNode(
 	return pi;
 }
 
-// 3.14. Interface Comment
+// 4.14. Interface Comment
 
 /**
  * To create a comment node given document (a document) and data (a string):

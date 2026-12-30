@@ -2,7 +2,7 @@ import Document from '../Document';
 import { createElement, default as Element } from '../Element';
 import { validateAndExtract } from './namespaceHelpers';
 
-// 3.5. Interface Document
+// 4.5. Interface Document
 
 /**
  * The internal createElementNS steps, given document, namespace, qualifiedName, and options, are as

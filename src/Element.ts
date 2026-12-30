@@ -50,7 +50,7 @@ import {
 } from './util/treeHelpers';
 
 /**
- * 3.9. Interface Element
+ * 4.9. Interface Element
  *
  * @public
  */
