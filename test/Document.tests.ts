@@ -249,6 +249,21 @@ describe('Document', () => {
 			expect(copy).not.toBe(document);
 			expect(copy.documentElement).not.toBe(document.documentElement);
 		});
+
+		it('sets the node document of all copied nodes to the copy', () => {
+			const root = document.documentElement!;
+			root.setAttribute('attr', 'value');
+			root.appendChild(document.createElement('child')).appendChild(
+				document.createTextNode('text')
+			);
+			const copy = document.cloneNode(true);
+
+			const copiedRoot = copy.documentElement!;
+			expect(copiedRoot.ownerDocument).toBe(copy);
+			expect(copiedRoot.getAttributeNode('attr')!.ownerDocument).toBe(copy);
+			expect(copiedRoot.firstChild!.ownerDocument).toBe(copy);
+			expect(copiedRoot.firstChild!.firstChild!.ownerDocument).toBe(copy);
+		});
 	});
 
 	it('can lookup a prefix or namespace on its document element', () => {
