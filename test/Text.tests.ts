@@ -172,6 +172,36 @@ describe('Text', () => {
 		expect(() => text.replaceData(123, 2, 'text')).toThrow('IndexSizeError');
 	});
 
+	it('converts the arguments of appendData, insertData and replaceData', () => {
+		const text = document.createTextNode('ab');
+		const range = document.createRange();
+		range.setStart(text, 1);
+		range.setEnd(text, 2);
+
+		text.appendData(1 as any);
+		expect(text.data).toBe('ab1');
+
+		text.insertData('1' as any, null as any);
+		expect(text.data).toBe('anullb1');
+
+		text.replaceData(0, 1, 5 as any);
+		expect(text.data).toBe('5nullb1');
+		expect(range.startOffset).toBe(0);
+		expect(range.endOffset).toBe(6);
+
+		const calls: string[] = [];
+		text.replaceData(
+			{ valueOf: () => (calls.push('offset'), 0) } as any,
+			{ valueOf: () => (calls.push('count'), 1) } as any,
+			{ toString: () => (calls.push('data'), 'x') } as any
+		);
+		expect(text.data).toBe('xnullb1');
+		expect(calls).toEqual(['offset', 'count', 'data']);
+
+		expect(() => (text as any).insertData(1)).toThrow(TypeError);
+		expect(text.data).toBe('xnullb1');
+	});
+
 	describe('splitting', () => {
 		it('can be split', () => {
 			const text = document.createTextNode('text');
