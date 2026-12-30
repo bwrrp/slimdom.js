@@ -108,7 +108,7 @@ export default abstract class Node {
 	 *
 	 * Non-standard: implemented as an array rather than a NodeList.
 	 */
-	public childNodes: Node[] = [];
+	public readonly childNodes: Node[] = [];
 
 	/**
 	 * The first child node of the current node, or null if it has no children.

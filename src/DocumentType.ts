@@ -89,17 +89,17 @@ export default class DocumentType extends Node implements ChildNode {
 	/**
 	 * The name of the doctype.
 	 */
-	public name: string;
+	public readonly name: string;
 
 	/**
 	 * The public ID of the doctype.
 	 */
-	public publicId: string;
+	public readonly publicId: string;
 
 	/**
 	 * The system ID of the doctype.
 	 */
-	public systemId: string;
+	public readonly systemId: string;
 
 	/**
 	 * (non-standard) Use DOMImplementation#createDocumentType instead.

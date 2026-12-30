@@ -205,7 +205,7 @@ export class DocumentType extends Node implements ChildNode {
     lookupNamespaceURI(prefix: string | null): string | null;
     // (undocumented)
     lookupPrefix(namespace: string | null): string | null;
-    name: string;
+    readonly name: string;
     // (undocumented)
     get nodeName(): string;
     // (undocumented)
@@ -213,12 +213,12 @@ export class DocumentType extends Node implements ChildNode {
     // (undocumented)
     get nodeValue(): string | null;
     set nodeValue(_newValue: string | null);
-    publicId: string;
+    readonly publicId: string;
     // (undocumented)
     remove(): void;
     // (undocumented)
     replaceWith(...nodes: (Node | string)[]): void;
-    systemId: string;
+    readonly systemId: string;
     // (undocumented)
     get textContent(): string | null;
     set textContent(_newValue: string | null);
@@ -366,8 +366,8 @@ export class MutationRecord {
     oldValue: string | null;
     previousSibling: Node | null;
     removedNodes: Node[];
-    target: Node;
-    type: string;
+    readonly target: Node;
+    readonly type: string;
 }
 
 // @public
@@ -381,7 +381,7 @@ export abstract class Node {
     static CDATA_SECTION_NODE: number;
     // (undocumented)
     CDATA_SECTION_NODE: number;
-    childNodes: Node[];
+    readonly childNodes: Node[];
     cloneNode(subtree?: boolean): this;
     // (undocumented)
     static COMMENT_NODE: number;
