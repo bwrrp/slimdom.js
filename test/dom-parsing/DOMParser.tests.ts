@@ -71,6 +71,21 @@ describe('DOMParser', () => {
 		expect(doc.documentElement!.localName).toBe('parsererror');
 	});
 
+	it('converts its arguments', () => {
+		const parser = new slimdom.DOMParser();
+		const doc = parser.parseFromString(
+			{ toString: () => '<a/>' } as any,
+			{ toString: () => 'text/xml' } as any
+		);
+		expect(doc.documentElement!.localName).toBe('a');
+
+		const errorDoc = parser.parseFromString(5 as any, 'text/xml');
+		expect(errorDoc.documentElement!.localName).toBe('parsererror');
+		expect(errorDoc.documentElement!.textContent).toContain('5');
+
+		expect(() => (parser as any).parseFromString('<a/>')).toThrow(TypeError);
+	});
+
 	it("doesn't support HTML parsing", () => {
 		const parser = new slimdom.DOMParser();
 		expect(() => parser.parseFromString('<p>hello!</p>', 'text/html')).toThrow(
