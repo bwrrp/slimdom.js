@@ -4758,7 +4758,7 @@
               "excerptTokens": [
                 {
                   "kind": "Content",
-                  "text": "name: "
+                  "text": "readonly name: "
                 },
                 {
                   "kind": "Content",
@@ -4769,7 +4769,7 @@
                   "text": ";"
                 }
               ],
-              "isReadonly": false,
+              "isReadonly": true,
               "isOptional": false,
               "releaseTag": "Public",
               "name": "name",
@@ -4878,7 +4878,7 @@
               "excerptTokens": [
                 {
                   "kind": "Content",
-                  "text": "publicId: "
+                  "text": "readonly publicId: "
                 },
                 {
                   "kind": "Content",
@@ -4889,7 +4889,7 @@
                   "text": ";"
                 }
               ],
-              "isReadonly": false,
+              "isReadonly": true,
               "isOptional": false,
               "releaseTag": "Public",
               "name": "publicId",
@@ -4996,7 +4996,7 @@
               "excerptTokens": [
                 {
                   "kind": "Content",
-                  "text": "systemId: "
+                  "text": "readonly systemId: "
                 },
                 {
                   "kind": "Content",
@@ -5007,7 +5007,7 @@
                   "text": ";"
                 }
               ],
-              "isReadonly": false,
+              "isReadonly": true,
               "isOptional": false,
               "releaseTag": "Public",
               "name": "systemId",
@@ -8667,7 +8667,7 @@
               "excerptTokens": [
                 {
                   "kind": "Content",
-                  "text": "target: "
+                  "text": "readonly target: "
                 },
                 {
                   "kind": "Reference",
@@ -8679,7 +8679,7 @@
                   "text": ";"
                 }
               ],
-              "isReadonly": false,
+              "isReadonly": true,
               "isOptional": false,
               "releaseTag": "Public",
               "name": "target",
@@ -8698,7 +8698,7 @@
               "excerptTokens": [
                 {
                   "kind": "Content",
-                  "text": "type: "
+                  "text": "readonly type: "
                 },
                 {
                   "kind": "Content",
@@ -8709,7 +8709,7 @@
                   "text": ";"
                 }
               ],
-              "isReadonly": false,
+              "isReadonly": true,
               "isOptional": false,
               "releaseTag": "Public",
               "name": "type",
@@ -9018,7 +9018,7 @@
               "excerptTokens": [
                 {
                   "kind": "Content",
-                  "text": "childNodes: "
+                  "text": "readonly childNodes: "
                 },
                 {
                   "kind": "Reference",
@@ -9034,7 +9034,7 @@
                   "text": ";"
                 }
               ],
-              "isReadonly": false,
+              "isReadonly": true,
               "isOptional": false,
               "releaseTag": "Public",
               "name": "childNodes",

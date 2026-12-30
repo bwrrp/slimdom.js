@@ -22,14 +22,14 @@ export default class MutationRecord {
 	 * Returns "attributes" if it was an attribute mutation. "characterData" if it was a mutation to
 	 * a CharacterData node. And "childList" if it was a mutation to the tree of nodes.
 	 */
-	public type: string;
+	public readonly type: string;
 
 	/**
 	 * Returns the node the mutation affected, depending on the type. For "attributes", it is the
 	 * element whose attribute changed. For "characterData", it is the CharacterData node. For
 	 * "childList", it is the node whose children changed.
 	 */
-	public target: Node;
+	public readonly target: Node;
 
 	/**
 	 * Children of target added in this mutation.
