@@ -61,6 +61,20 @@ describe('DOMImplementation', () => {
 			expect(document.firstChild).toBe(document.documentElement);
 			expect(document.documentElement!.nodeName).toBe('someRootElementName');
 		});
+
+		it('accepts names that are valid in the DOM but not in XML', () => {
+			const doctype = domImplementation.createDocumentType('', '', '');
+			const document = domImplementation.createDocument('urn:x', 'p:a@b', doctype);
+			expect(document.doctype!.name).toBe('');
+			expect(document.documentElement!.prefix).toBe('p');
+			expect(document.documentElement!.localName).toBe('a@b');
+		});
+
+		it('throws if the qualified name is not valid', () => {
+			expect(() => domImplementation.createDocument(null, '1a')).toThrow(
+				'InvalidCharacterError'
+			);
+		});
 	});
 
 	describe('.createHTMLDocument()', () => {

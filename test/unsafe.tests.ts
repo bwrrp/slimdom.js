@@ -42,5 +42,14 @@ describe('unsafe methods', () => {
 			unsafeAppendAttribute(attr, el);
 			expect([...el.attributes].map((attr) => attr.name)).toEqual(['test', 'test']);
 		});
+
+		it('sets the attribute node document to that of the element', () => {
+			const doc = new Document();
+			const el = doc.createElement('el');
+			const attr = document.createAttribute('test');
+			unsafeAppendAttribute(attr, el);
+			expect(attr.ownerDocument).toBe(doc);
+			expect(attr.ownerElement).toBe(el);
+		});
 	});
 });
