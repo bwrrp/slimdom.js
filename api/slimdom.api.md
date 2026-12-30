@@ -374,58 +374,70 @@ export class MutationRecord {
 export abstract class Node {
     appendChild<TNode extends Node>(node: TNode): TNode;
     // (undocumented)
-    static ATTRIBUTE_NODE: number;
+    static readonly ATTRIBUTE_NODE: number;
     // (undocumented)
-    ATTRIBUTE_NODE: number;
+    readonly ATTRIBUTE_NODE: number;
     // (undocumented)
-    static CDATA_SECTION_NODE: number;
+    static readonly CDATA_SECTION_NODE: number;
     // (undocumented)
-    CDATA_SECTION_NODE: number;
+    readonly CDATA_SECTION_NODE: number;
     readonly childNodes: Node[];
     cloneNode(subtree?: boolean): this;
     // (undocumented)
-    static COMMENT_NODE: number;
+    static readonly COMMENT_NODE: number;
     // (undocumented)
-    COMMENT_NODE: number;
+    readonly COMMENT_NODE: number;
     compareDocumentPosition(other: Node): number;
     contains(other: Node | null): boolean;
     abstract _copy(document: Document): Node;
     // (undocumented)
-    static DOCUMENT_FRAGMENT_NODE: number;
+    static readonly DOCUMENT_FRAGMENT_NODE: number;
     // (undocumented)
-    DOCUMENT_FRAGMENT_NODE: number;
+    readonly DOCUMENT_FRAGMENT_NODE: number;
     // (undocumented)
-    static DOCUMENT_NODE: number;
+    static readonly DOCUMENT_NODE: number;
     // (undocumented)
-    DOCUMENT_NODE: number;
+    readonly DOCUMENT_NODE: number;
     // (undocumented)
-    static DOCUMENT_POSITION_CONTAINED_BY: number;
+    static readonly DOCUMENT_POSITION_CONTAINED_BY: number;
     // (undocumented)
-    static DOCUMENT_POSITION_CONTAINS: number;
+    readonly DOCUMENT_POSITION_CONTAINED_BY: number;
     // (undocumented)
-    static DOCUMENT_POSITION_DISCONNECTED: number;
+    static readonly DOCUMENT_POSITION_CONTAINS: number;
     // (undocumented)
-    static DOCUMENT_POSITION_FOLLOWING: number;
+    readonly DOCUMENT_POSITION_CONTAINS: number;
     // (undocumented)
-    static DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC: number;
+    static readonly DOCUMENT_POSITION_DISCONNECTED: number;
     // (undocumented)
-    static DOCUMENT_POSITION_PRECEDING: number;
+    readonly DOCUMENT_POSITION_DISCONNECTED: number;
     // (undocumented)
-    static DOCUMENT_TYPE_NODE: number;
+    static readonly DOCUMENT_POSITION_FOLLOWING: number;
     // (undocumented)
-    DOCUMENT_TYPE_NODE: number;
+    readonly DOCUMENT_POSITION_FOLLOWING: number;
     // (undocumented)
-    static ELEMENT_NODE: number;
+    static readonly DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC: number;
     // (undocumented)
-    ELEMENT_NODE: number;
+    readonly DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC: number;
     // (undocumented)
-    static ENTITY_NODE: number;
+    static readonly DOCUMENT_POSITION_PRECEDING: number;
     // (undocumented)
-    ENTITY_NODE: number;
+    readonly DOCUMENT_POSITION_PRECEDING: number;
     // (undocumented)
-    static ENTITY_REFERENCE_NODE: number;
+    static readonly DOCUMENT_TYPE_NODE: number;
     // (undocumented)
-    ENTITY_REFERENCE_NODE: number;
+    readonly DOCUMENT_TYPE_NODE: number;
+    // (undocumented)
+    static readonly ELEMENT_NODE: number;
+    // (undocumented)
+    readonly ELEMENT_NODE: number;
+    // (undocumented)
+    static readonly ENTITY_NODE: number;
+    // (undocumented)
+    readonly ENTITY_NODE: number;
+    // (undocumented)
+    static readonly ENTITY_REFERENCE_NODE: number;
+    // (undocumented)
+    readonly ENTITY_REFERENCE_NODE: number;
     firstChild: Node | null;
     hasChildNodes(): boolean;
     insertBefore<TNode extends Node>(node: TNode, child: Node | null): TNode;
@@ -441,25 +453,25 @@ export abstract class Node {
     abstract set nodeValue(value: string | null);
     normalize(): void;
     // (undocumented)
-    static NOTATION_NODE: number;
+    static readonly NOTATION_NODE: number;
     // (undocumented)
-    NOTATION_NODE: number;
+    readonly NOTATION_NODE: number;
     ownerDocument: Document | null;
     get parentElement(): Element | null;
     parentNode: Node | null;
     previousSibling: Node | null;
     // (undocumented)
-    static PROCESSING_INSTRUCTION_NODE: number;
+    static readonly PROCESSING_INSTRUCTION_NODE: number;
     // (undocumented)
-    PROCESSING_INSTRUCTION_NODE: number;
+    readonly PROCESSING_INSTRUCTION_NODE: number;
     // Warning: (ae-forgotten-export) The symbol "RegisteredObservers" needs to be exported by the entry point index.d.ts
     _registeredObservers: RegisteredObservers;
     removeChild<TChild extends Node>(child: TChild): TChild;
     replaceChild<TChild extends Node>(node: Node, child: TChild): TChild;
     // (undocumented)
-    static TEXT_NODE: number;
+    static readonly TEXT_NODE: number;
     // (undocumented)
-    TEXT_NODE: number;
+    readonly TEXT_NODE: number;
     abstract get textContent(): string | null;
     abstract set textContent(value: string | null);
 }
@@ -509,13 +521,13 @@ export class Range implements NodeRange {
     deleteContents(): void;
     detach(): void;
     // (undocumented)
-    static END_TO_END: number;
+    static readonly END_TO_END: number;
     // (undocumented)
-    END_TO_END: number;
+    readonly END_TO_END: number;
     // (undocumented)
-    static END_TO_START: number;
+    static readonly END_TO_START: number;
     // (undocumented)
-    END_TO_START: number;
+    readonly END_TO_START: number;
     // (undocumented)
     endContainer: Node;
     // (undocumented)
@@ -535,13 +547,13 @@ export class Range implements NodeRange {
     setStartAfter(node: Node): void;
     setStartBefore(node: Node): void;
     // (undocumented)
-    static START_TO_END: number;
+    static readonly START_TO_END: number;
     // (undocumented)
-    START_TO_END: number;
+    readonly START_TO_END: number;
     // (undocumented)
-    static START_TO_START: number;
+    static readonly START_TO_START: number;
     // (undocumented)
-    START_TO_START: number;
+    readonly START_TO_START: number;
     // (undocumented)
     startContainer: Node;
     // (undocumented)
