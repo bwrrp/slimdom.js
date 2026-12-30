@@ -40,32 +40,32 @@ function getOrderKey(node: Node): number {
  */
 export default abstract class Node {
 	// Node types are exposed as properties of the constructor
-	static ELEMENT_NODE: number = NodeType.ELEMENT_NODE;
-	static ATTRIBUTE_NODE: number = NodeType.ATTRIBUTE_NODE;
-	static TEXT_NODE: number = NodeType.TEXT_NODE;
-	static CDATA_SECTION_NODE: number = NodeType.CDATA_SECTION_NODE;
-	static ENTITY_REFERENCE_NODE: number = NodeType.ENTITY_REFERENCE_NODE; // legacy
-	static ENTITY_NODE: number = NodeType.ENTITY_NODE; // legacy
-	static PROCESSING_INSTRUCTION_NODE: number = NodeType.PROCESSING_INSTRUCTION_NODE;
-	static COMMENT_NODE: number = NodeType.COMMENT_NODE;
-	static DOCUMENT_NODE: number = NodeType.DOCUMENT_NODE;
-	static DOCUMENT_TYPE_NODE: number = NodeType.DOCUMENT_TYPE_NODE;
-	static DOCUMENT_FRAGMENT_NODE: number = NodeType.DOCUMENT_FRAGMENT_NODE;
-	static NOTATION_NODE: number = NodeType.NOTATION_NODE; // legacy
+	static readonly ELEMENT_NODE: number = NodeType.ELEMENT_NODE;
+	static readonly ATTRIBUTE_NODE: number = NodeType.ATTRIBUTE_NODE;
+	static readonly TEXT_NODE: number = NodeType.TEXT_NODE;
+	static readonly CDATA_SECTION_NODE: number = NodeType.CDATA_SECTION_NODE;
+	static readonly ENTITY_REFERENCE_NODE: number = NodeType.ENTITY_REFERENCE_NODE; // legacy
+	static readonly ENTITY_NODE: number = NodeType.ENTITY_NODE; // legacy
+	static readonly PROCESSING_INSTRUCTION_NODE: number = NodeType.PROCESSING_INSTRUCTION_NODE;
+	static readonly COMMENT_NODE: number = NodeType.COMMENT_NODE;
+	static readonly DOCUMENT_NODE: number = NodeType.DOCUMENT_NODE;
+	static readonly DOCUMENT_TYPE_NODE: number = NodeType.DOCUMENT_TYPE_NODE;
+	static readonly DOCUMENT_FRAGMENT_NODE: number = NodeType.DOCUMENT_FRAGMENT_NODE;
+	static readonly NOTATION_NODE: number = NodeType.NOTATION_NODE; // legacy
 
 	// Node types also exist as instance properties, assigned to the prototype below
-	public ELEMENT_NODE!: number;
-	public ATTRIBUTE_NODE!: number;
-	public TEXT_NODE!: number;
-	public CDATA_SECTION_NODE!: number;
-	public ENTITY_REFERENCE_NODE!: number; // legacy
-	public ENTITY_NODE!: number; // legacy
-	public PROCESSING_INSTRUCTION_NODE!: number;
-	public COMMENT_NODE!: number;
-	public DOCUMENT_NODE!: number;
-	public DOCUMENT_TYPE_NODE!: number;
-	public DOCUMENT_FRAGMENT_NODE!: number;
-	public NOTATION_NODE!: number; // legacy
+	public readonly ELEMENT_NODE!: number;
+	public readonly ATTRIBUTE_NODE!: number;
+	public readonly TEXT_NODE!: number;
+	public readonly CDATA_SECTION_NODE!: number;
+	public readonly ENTITY_REFERENCE_NODE!: number; // legacy
+	public readonly ENTITY_NODE!: number; // legacy
+	public readonly PROCESSING_INSTRUCTION_NODE!: number;
+	public readonly COMMENT_NODE!: number;
+	public readonly DOCUMENT_NODE!: number;
+	public readonly DOCUMENT_TYPE_NODE!: number;
+	public readonly DOCUMENT_FRAGMENT_NODE!: number;
+	public readonly NOTATION_NODE!: number; // legacy
 
 	/**
 	 * Returns the type of node, represented by a number.
@@ -243,12 +243,20 @@ export default abstract class Node {
 		return cloneNode(this, undefined, subtree);
 	}
 
-	static DOCUMENT_POSITION_DISCONNECTED = 0x1;
-	static DOCUMENT_POSITION_PRECEDING = 0x2;
-	static DOCUMENT_POSITION_FOLLOWING = 0x4;
-	static DOCUMENT_POSITION_CONTAINS = 0x8;
-	static DOCUMENT_POSITION_CONTAINED_BY = 0x10;
-	static DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC = 0x20;
+	static readonly DOCUMENT_POSITION_DISCONNECTED: number = 0x1;
+	static readonly DOCUMENT_POSITION_PRECEDING: number = 0x2;
+	static readonly DOCUMENT_POSITION_FOLLOWING: number = 0x4;
+	static readonly DOCUMENT_POSITION_CONTAINS: number = 0x8;
+	static readonly DOCUMENT_POSITION_CONTAINED_BY: number = 0x10;
+	static readonly DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC: number = 0x20;
+
+	// Document position flags also exist as instance properties, assigned to the prototype below
+	public readonly DOCUMENT_POSITION_DISCONNECTED!: number;
+	public readonly DOCUMENT_POSITION_PRECEDING!: number;
+	public readonly DOCUMENT_POSITION_FOLLOWING!: number;
+	public readonly DOCUMENT_POSITION_CONTAINS!: number;
+	public readonly DOCUMENT_POSITION_CONTAINED_BY!: number;
+	public readonly DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC!: number;
 
 	/**
 	 * Compare the position of this node with the given one.
@@ -518,15 +526,24 @@ export default abstract class Node {
 	public abstract _copy(document: Document): Node;
 }
 
-Node.prototype.ELEMENT_NODE = NodeType.ELEMENT_NODE;
-Node.prototype.ATTRIBUTE_NODE = NodeType.ATTRIBUTE_NODE;
-Node.prototype.TEXT_NODE = NodeType.TEXT_NODE;
-Node.prototype.CDATA_SECTION_NODE = NodeType.CDATA_SECTION_NODE;
-Node.prototype.ENTITY_REFERENCE_NODE = NodeType.ENTITY_REFERENCE_NODE; // legacy
-Node.prototype.ENTITY_NODE = NodeType.ENTITY_NODE; // legacy
-Node.prototype.PROCESSING_INSTRUCTION_NODE = NodeType.PROCESSING_INSTRUCTION_NODE;
-Node.prototype.COMMENT_NODE = NodeType.COMMENT_NODE;
-Node.prototype.DOCUMENT_NODE = NodeType.DOCUMENT_NODE;
-Node.prototype.DOCUMENT_TYPE_NODE = NodeType.DOCUMENT_TYPE_NODE;
-Node.prototype.DOCUMENT_FRAGMENT_NODE = NodeType.DOCUMENT_FRAGMENT_NODE;
-Node.prototype.NOTATION_NODE = NodeType.NOTATION_NODE; // legacy
+// The constants are readonly in the typings, so assign them through a mutable view
+const nodePrototype = Node.prototype as { -readonly [K in keyof Node]: Node[K] };
+nodePrototype.ELEMENT_NODE = NodeType.ELEMENT_NODE;
+nodePrototype.ATTRIBUTE_NODE = NodeType.ATTRIBUTE_NODE;
+nodePrototype.TEXT_NODE = NodeType.TEXT_NODE;
+nodePrototype.CDATA_SECTION_NODE = NodeType.CDATA_SECTION_NODE;
+nodePrototype.ENTITY_REFERENCE_NODE = NodeType.ENTITY_REFERENCE_NODE; // legacy
+nodePrototype.ENTITY_NODE = NodeType.ENTITY_NODE; // legacy
+nodePrototype.PROCESSING_INSTRUCTION_NODE = NodeType.PROCESSING_INSTRUCTION_NODE;
+nodePrototype.COMMENT_NODE = NodeType.COMMENT_NODE;
+nodePrototype.DOCUMENT_NODE = NodeType.DOCUMENT_NODE;
+nodePrototype.DOCUMENT_TYPE_NODE = NodeType.DOCUMENT_TYPE_NODE;
+nodePrototype.DOCUMENT_FRAGMENT_NODE = NodeType.DOCUMENT_FRAGMENT_NODE;
+nodePrototype.NOTATION_NODE = NodeType.NOTATION_NODE; // legacy
+nodePrototype.DOCUMENT_POSITION_DISCONNECTED = Node.DOCUMENT_POSITION_DISCONNECTED;
+nodePrototype.DOCUMENT_POSITION_PRECEDING = Node.DOCUMENT_POSITION_PRECEDING;
+nodePrototype.DOCUMENT_POSITION_FOLLOWING = Node.DOCUMENT_POSITION_FOLLOWING;
+nodePrototype.DOCUMENT_POSITION_CONTAINS = Node.DOCUMENT_POSITION_CONTAINS;
+nodePrototype.DOCUMENT_POSITION_CONTAINED_BY = Node.DOCUMENT_POSITION_CONTAINED_BY;
+nodePrototype.DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC =
+	Node.DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC;
