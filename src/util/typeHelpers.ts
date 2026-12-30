@@ -4,6 +4,11 @@ export function asUnsignedLong(number: number): number {
 	return number >>> 0;
 }
 
+export function asOptionalBoolean(value: boolean | undefined): boolean | undefined {
+	// Keep a missing optional dictionary member missing, convert others to boolean
+	return value === undefined ? undefined : Boolean(value);
+}
+
 export function legacyNullToEmptyString(value: string | null): string {
 	// Treat null as empty string
 	if (value === null) {
