@@ -1,5 +1,6 @@
 import { ParentNode, NonDocumentTypeChildNode, ChildNode } from './mixins';
 import {
+	asNodesOrStrings,
 	getChildren,
 	getPreviousElementSibling,
 	getNextElementSibling,
@@ -168,15 +169,15 @@ export default class Element
 	// ChildNode
 
 	public before(...nodes: (Node | string)[]): void {
-		insertNodesBefore(this, nodes);
+		insertNodesBefore(this, asNodesOrStrings(nodes));
 	}
 
 	public after(...nodes: (Node | string)[]): void {
-		insertNodesAfter(this, nodes);
+		insertNodesAfter(this, asNodesOrStrings(nodes));
 	}
 
 	public replaceWith(...nodes: (Node | string)[]): void {
-		replaceWithNodes(this, nodes);
+		replaceWithNodes(this, asNodesOrStrings(nodes));
 	}
 
 	public remove(): void {
@@ -194,15 +195,15 @@ export default class Element
 	public childElementCount: number = 0;
 
 	public prepend(...nodes: (Node | string)[]): void {
-		prependNodes(this, nodes);
+		prependNodes(this, asNodesOrStrings(nodes));
 	}
 
 	public append(...nodes: (Node | string)[]): void {
-		appendNodes(this, nodes);
+		appendNodes(this, asNodesOrStrings(nodes));
 	}
 
 	public replaceChildren(...nodes: (Node | string)[]): void {
-		replaceChildren(this, nodes);
+		replaceChildren(this, asNodesOrStrings(nodes));
 	}
 
 	public moveBefore(node: Node, child: Node | null): void {

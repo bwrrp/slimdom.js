@@ -1,6 +1,7 @@
 import {
 	NonDocumentTypeChildNode,
 	ChildNode,
+	asNodesOrStrings,
 	getNextElementSibling,
 	getPreviousElementSibling,
 } from './mixins';
@@ -96,15 +97,15 @@ export default abstract class CharacterData
 	// ChildNode
 
 	public before(...nodes: (Node | string)[]): void {
-		insertNodesBefore(this, nodes);
+		insertNodesBefore(this, asNodesOrStrings(nodes));
 	}
 
 	public after(...nodes: (Node | string)[]): void {
-		insertNodesAfter(this, nodes);
+		insertNodesAfter(this, asNodesOrStrings(nodes));
 	}
 
 	public replaceWith(...nodes: (Node | string)[]): void {
-		replaceWithNodes(this, nodes);
+		replaceWithNodes(this, asNodesOrStrings(nodes));
 	}
 
 	public remove(): void {

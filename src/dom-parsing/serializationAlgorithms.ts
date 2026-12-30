@@ -11,7 +11,7 @@ import {
 	isValidXmlName,
 	isValidXmlQName,
 	matchesPubidCharProduction,
-} from '../dom-parsing/parsingAlgorithms';
+} from './xmlProductions';
 import { throwInvalidStateError } from '../util/errorHelpers';
 import { HTML_NAMESPACE, XML_NAMESPACE, XMLNS_NAMESPACE } from '../util/namespaceHelpers';
 import { NodeType } from '../util/NodeType';
