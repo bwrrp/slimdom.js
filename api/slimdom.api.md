@@ -511,7 +511,11 @@ export class Range implements NodeRange {
     // (undocumented)
     static END_TO_END: number;
     // (undocumented)
+    END_TO_END: number;
+    // (undocumented)
     static END_TO_START: number;
+    // (undocumented)
+    END_TO_START: number;
     // (undocumented)
     endContainer: Node;
     // (undocumented)
@@ -533,7 +537,11 @@ export class Range implements NodeRange {
     // (undocumented)
     static START_TO_END: number;
     // (undocumented)
+    START_TO_END: number;
+    // (undocumented)
     static START_TO_START: number;
+    // (undocumented)
+    START_TO_START: number;
     // (undocumented)
     startContainer: Node;
     // (undocumented)
