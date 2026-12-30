@@ -1,5 +1,6 @@
 import Document from '../Document';
 import { createElement } from '../Element';
+import { expectArity } from '../util/errorHelpers';
 import { appendNode } from '../util/mutationAlgorithms';
 import { parseXmlDocument } from './parsingAlgorithms';
 
@@ -47,8 +48,12 @@ export default class DOMParser {
 	 *           describing the error.
 	 */
 	public parseFromString(str: string, type: string): Document {
+		expectArity(arguments, 2);
+		str = String(str);
+		type = String(type);
+
 		// (conversion of type to the DOMParserSupportedType enum)
-		if (SUPPORTED_TYPES.indexOf(type) < 0) {
+		if (!SUPPORTED_TYPES.includes(type)) {
 			throw new TypeError(
 				`The type "${type}" is not a valid value in the DOMParserSupportedType enumeration.`
 			);
