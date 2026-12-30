@@ -3810,7 +3810,7 @@ exports[`XML Conformance Test Suite James Clark XML 1.0 tests not-wf-sa-090 - At
 "Parsing replacement text for entity e failed, expected "'"
 At line 1, character 9:
 
-<!DOCTYPE doc [
+<foo a='<'></foo>
         ^"
 `;
 
@@ -3826,7 +3826,7 @@ exports[`XML Conformance Test Suite James Clark XML 1.0 tests not-wf-sa-092 - Th
 "Parsing replacement text for entity e failed, expected "'"
 At line 1, character 9:
 
-<!DOCTYPE doc [
+<foo a='&'></foo>
         ^"
 `;
 
@@ -4018,7 +4018,7 @@ exports[`XML Conformance Test Suite James Clark XML 1.0 tests not-wf-sa-116 - In
 "Parsing replacement text for entity e failed, expected ";"
 At line 1, character 4:
 
-<!DOCTYPE doc [
+&#9
    ^"
 `;
 
@@ -4026,7 +4026,7 @@ exports[`XML Conformance Test Suite James Clark XML 1.0 tests not-wf-sa-117 - In
 "Parsing replacement text for entity e failed, expected "end of input"
 At line 1, character 1:
 
-<!DOCTYPE doc [
+&
 ^"
 `;
 
@@ -4042,7 +4042,7 @@ exports[`XML Conformance Test Suite James Clark XML 1.0 tests not-wf-sa-119 - In
 "Parsing replacement text for entity e failed, expected "end of input"
 At line 1, character 1:
 
-<!DOCTYPE doc [
+&
 ^"
 `;
 
@@ -4050,7 +4050,7 @@ exports[`XML Conformance Test Suite James Clark XML 1.0 tests not-wf-sa-120 - Ch
 "Parsing replacement text for entity e failed, expected "end of input"
 At line 1, character 1:
 
-<!DOCTYPE doc [
+&
 ^"
 `;
 
@@ -4298,7 +4298,7 @@ exports[`XML Conformance Test Suite James Clark XML 1.0 tests not-wf-sa-153 - Te
 "Parsing replacement text for entity e failed, expected 'processing instruction target must not be "xml"'
 At line 1, character 3:
 
-<!DOCTYPE doc [
+<?xml encoding='UTF-8'?>
   ^"
 `;
 
@@ -4498,7 +4498,7 @@ exports[`XML Conformance Test Suite James Clark XML 1.0 tests not-wf-sa-181 - In
 "Parsing replacement text for entity e failed, expected "]]>"
 At line 1, character 10:
 
-<!DOCTYPE doc [
+<![CDATA[
          ^"
 `;
 
@@ -4506,7 +4506,7 @@ exports[`XML Conformance Test Suite James Clark XML 1.0 tests not-wf-sa-182 - In
 "Parsing replacement text for entity e failed, expected "-->"
 At line 1, character 5:
 
-<!DOCTYPE doc [
+<!--
     ^"
 `;
 

@@ -642,6 +642,7 @@ type DomContext = {
 type EntityContext = {
 	parent: EntityContext | null;
 	entity: string | null;
+	input: string;
 	iterator: Iterator<DocumentParseEvent>;
 };
 
@@ -746,6 +747,7 @@ export function parseXml(
 	let entityContext: EntityContext | null = {
 		parent: null,
 		entity: null,
+		input,
 		iterator: generator(input),
 	};
 	while (entityContext) {
@@ -803,6 +805,7 @@ export function parseXml(
 					entityContext = {
 						parent: entityContext,
 						entity: event.name,
+						input: replacementText,
 						iterator: parseContent(replacementText),
 					};
 					continue;
@@ -967,7 +970,7 @@ export function parseXml(
 					: into === doc
 					? 'document'
 					: 'fragment',
-				input,
+				entityContext.input,
 				it.value.expected,
 				it.value.offset
 			);

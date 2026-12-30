@@ -496,8 +496,30 @@ describe('parseXmlDocument', () => {
 		"Parsing replacement text for entity wrong failed, expected one of ">", "/>"
 		At line 1, character 3:
 
-		<!DOCTYPE root [<!ENTITY wrong "<p">]><root>&wrong;</root>
+		<p
 		  ^"
+	`);
+	});
+
+	it('returns an error for entities that expand to content with an invalid qualified name', () => {
+		const xml = `<!DOCTYPE root [<!ENTITY wrong "<a:b:c/>">]><root>&wrong;</root>`;
+		expect(() => slimdom.parseXmlDocument(xml)).toThrowErrorMatchingInlineSnapshot(`
+		"Parsing replacement text for entity wrong failed, expected ">"
+		At line 1, character 5:
+
+		<a:b:c/>
+		    ^"
+	`);
+	});
+
+	it('returns an error for nested entities that expand to content that does not match the content production', () => {
+		const xml = `<!DOCTYPE root [<!ENTITY inner "text <p x/>"><!ENTITY outer "&inner;">]><root>&outer;</root>`;
+		expect(() => slimdom.parseXmlDocument(xml)).toThrowErrorMatchingInlineSnapshot(`
+		"Parsing replacement text for entity inner failed, expected "="
+		At line 1, character 10:
+
+		text <p x/>
+		         ^"
 	`);
 	});
 
