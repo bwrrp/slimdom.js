@@ -489,7 +489,7 @@ export class ProcessingInstruction extends CharacterData {
     // (undocumented)
     get nodeType(): number;
     // (undocumented)
-    target: string;
+    readonly target: string;
 }
 
 // Warning: (ae-forgotten-export) The symbol "NodeRange" needs to be exported by the entry point index.d.ts
