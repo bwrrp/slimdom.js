@@ -5,7 +5,7 @@ import { removeTransientRegisteredObservers } from './RegisteredObservers';
 import Node from '../Node';
 import { WeakRef } from '../context/WeakRef';
 import { expectArity } from '../util/errorHelpers';
-import { asObject } from '../util/typeHelpers';
+import { asObject, asOptionalBoolean } from '../util/typeHelpers';
 
 /**
  * @public
@@ -129,9 +129,18 @@ export default class MutationObserver {
 		expectArity(arguments, 2);
 		target = asObject(target, Node);
 
-		// Defaults from IDL
-		options.childList = !!options.childList;
-		options.subtree = !!options.subtree;
+		// Convert options to a MutationObserverInit dictionary, converting its members in
+		// lexicographical order and applying defaults from IDL. This creates a new object, so the
+		// steps below do not modify the object passed by the caller. (attributeFilter not yet
+		// implemented)
+		options = {
+			attributeOldValue: asOptionalBoolean(options.attributeOldValue),
+			attributes: asOptionalBoolean(options.attributes),
+			characterData: asOptionalBoolean(options.characterData),
+			characterDataOldValue: asOptionalBoolean(options.characterDataOldValue),
+			childList: Boolean(options.childList),
+			subtree: Boolean(options.subtree),
+		};
 
 		// 1. If either options["attributeOldValue"] or options["attributeFilter"] exists, and
 		// options["attributes"] does not exist, then set options["attributes"] to true.
