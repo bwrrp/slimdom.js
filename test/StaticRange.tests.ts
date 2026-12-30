@@ -54,6 +54,33 @@ describe('StaticRange', () => {
 		expect(r.collapsed).toBe(false);
 	});
 
+	it('converts its init dictionary', () => {
+		const root = document.appendChild(document.createElement('root'));
+		const r = new slimdom.StaticRange({
+			startContainer: root,
+			startOffset: '1' as any,
+			endContainer: root,
+			endOffset: -1,
+		});
+		expect(r.startOffset).toBe(1);
+		expect(r.endOffset).toBe(4294967295);
+
+		expect(
+			() => new slimdom.StaticRange({ startContainer: root, endContainer: root } as any)
+		).toThrow(TypeError);
+		expect(
+			() =>
+				new slimdom.StaticRange({
+					startContainer: root,
+					startOffset: 0,
+					endContainer: {} as any,
+					endOffset: 0,
+				})
+		).toThrow(TypeError);
+		expect(() => new slimdom.StaticRange(null as any)).toThrow(TypeError);
+		expect(() => new (slimdom.StaticRange as any)()).toThrow(TypeError);
+	});
+
 	it('throws when attempting to create a range in an attribute', () => {
 		const root = document.appendChild(document.createElement('root'));
 		root.setAttribute('attr', 'value');
