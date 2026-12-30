@@ -848,6 +848,26 @@ describe('Range', () => {
 			range2.detach();
 		});
 
+		it('converts how to an unsigned short when comparing boundary points', () => {
+			const range2 = document.createRange();
+			range.setStart(element, 0);
+			range.setEnd(text, 2);
+			range2.setStart(text, 2);
+			range2.setEnd(document, 1);
+
+			expect(range.compareBoundaryPoints('1' as any, range2)).toBe(0);
+			expect(range.compareBoundaryPoints(65536 + 3, range2)).toBe(-1);
+			expect(range2.compareBoundaryPoints(2.5, range)).toBe(1);
+			range2.detach();
+		});
+
+		it('exposes the comparison types on instances', () => {
+			expect(range.START_TO_START).toBe(0);
+			expect(range.START_TO_END).toBe(1);
+			expect(range.END_TO_END).toBe(2);
+			expect(range.END_TO_START).toBe(3);
+		});
+
 		it('can not compare boundary points if the ranges are in different documents', () => {
 			const range2 = new slimdom.Range();
 			expect(() => range.compareBoundaryPoints(slimdom.Range.START_TO_START, range2)).toThrow(

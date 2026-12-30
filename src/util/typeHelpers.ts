@@ -4,6 +4,19 @@ export function asUnsignedLong(number: number): number {
 	return number >>> 0;
 }
 
+export function asUnsignedShort(number: number): number {
+	return number & 0xffff;
+}
+
+export function asRequiredMember<T>(value: T | undefined, name: string): T {
+	// A required dictionary member must be present
+	if (value === undefined) {
+		throw new TypeError(`Required dictionary member "${name}" is missing`);
+	}
+
+	return value;
+}
+
 export function asOptionalBoolean(value: boolean | undefined): boolean | undefined {
 	// Keep a missing optional dictionary member missing, convert others to boolean
 	return value === undefined ? undefined : Boolean(value);

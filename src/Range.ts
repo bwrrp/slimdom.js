@@ -21,7 +21,7 @@ import {
 	getNodeIndex,
 	getRootOfNode,
 } from './util/treeHelpers';
-import { asObject, asUnsignedLong } from './util/typeHelpers';
+import { asObject, asRequiredMember, asUnsignedLong, asUnsignedShort } from './util/typeHelpers';
 import {
 	appendNode,
 	insertNodeIntoRange,
@@ -84,6 +84,18 @@ export class StaticRange implements NodeRange {
 	 * @param init - Dictionary representing the properties to set on the StaticRange
 	 */
 	constructor(init: StaticRangeInit) {
+		expectArity(arguments, 1);
+
+		// Convert init to a StaticRangeInit dictionary, converting its members in lexicographical
+		// order. All of its members are required.
+		const dict = init ?? ({} as StaticRangeInit);
+		init = {
+			endContainer: asObject(asRequiredMember(dict.endContainer, 'endContainer'), Node),
+			endOffset: asUnsignedLong(asRequiredMember(dict.endOffset, 'endOffset')),
+			startContainer: asObject(asRequiredMember(dict.startContainer, 'startContainer'), Node),
+			startOffset: asUnsignedLong(asRequiredMember(dict.startOffset, 'startOffset')),
+		};
+
 		// 1. If init["startContainer"] or init["endContainer"] is a DocumentType or Attr node, then
 		// throw an "InvalidNodeTypeError" DOMException.
 		if (
@@ -791,13 +803,21 @@ export default class Range implements NodeRange {
 		this.endOffset = length;
 	}
 
+	// Comparison types are exposed as properties of the constructor
 	static START_TO_START = 0;
 	static START_TO_END = 1;
 	static END_TO_END = 2;
 	static END_TO_START = 3;
 
+	// Comparison types also exist as instance properties, assigned to the prototype below
+	public START_TO_START!: number;
+	public START_TO_END!: number;
+	public END_TO_END!: number;
+	public END_TO_START!: number;
+
 	compareBoundaryPoints(how: number, sourceRange: Range): number {
 		expectArity(arguments, 2);
+		how = asUnsignedShort(how);
 		sourceRange = asObject(sourceRange, Range);
 
 		// 1. If how is not one of START_TO_START, START_TO_END, END_TO_END, and END_TO_START, then
@@ -1272,6 +1292,11 @@ export default class Range implements NodeRange {
 		return s.join('');
 	}
 }
+
+Range.prototype.START_TO_START = Range.START_TO_START;
+Range.prototype.START_TO_END = Range.START_TO_END;
+Range.prototype.END_TO_END = Range.END_TO_END;
+Range.prototype.END_TO_START = Range.END_TO_START;
 
 const POSITION_BEFORE = -1;
 const POSITION_EQUAL = 0;
