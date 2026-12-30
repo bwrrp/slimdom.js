@@ -6,38 +6,6 @@ import { expectArity, throwInvalidCharacterError } from './util/errorHelpers';
 import { NodeType } from './util/NodeType';
 
 /**
- * To initialize pi (a ProcessingInstruction node), given target and data:
- *
- * @param pi     - The processing instruction to initialize
- * @param target - The target of the processing instruction
- * @param data   - The data of the processing instruction
- */
-function initializeProcessingInstruction(
-	pi: ProcessingInstruction,
-	target: string,
-	data: string
-): void {
-	// 1. If target does not match the Name production, then throw an InvalidCharacterError.
-	if (!isValidXmlName(target)) {
-		throwInvalidCharacterError('The target is not a valid Name');
-	}
-
-	// 2. If data contains the string "?>", then throw an InvalidCharacterError.
-	if (data.indexOf('?>') >= 0) {
-		throwInvalidCharacterError('Data must not contain the string "?>"');
-	}
-
-	// 3. Set pi’s target to target.
-	pi.target = target;
-
-	// 4. Set pi’s data to data.
-	// (already handled by the base class constructor)
-
-	// 5. Update attributes from data given pi.
-	// (processing instruction attributes not implemented)
-}
-
-/**
  * 3.13. Interface ProcessingInstruction
  *
  * @public
@@ -55,7 +23,7 @@ export default class ProcessingInstruction extends CharacterData {
 
 	// ProcessingInstruction
 
-	public target!: string;
+	public readonly target: string;
 
 	/**
 	 * Returns a new ProcessingInstruction node whose target is target, data is data, and node
@@ -75,7 +43,26 @@ export default class ProcessingInstruction extends CharacterData {
 		this.ownerDocument = context.document;
 
 		// 2. Initialize this with target and data.
-		initializeProcessingInstruction(this, target, data);
+		// (the steps to initialize pi (a ProcessingInstruction node), given target and data, are
+		// inlined here so target can be readonly)
+		// 2.1. If target does not match the Name production, then throw an InvalidCharacterError.
+		if (!isValidXmlName(target)) {
+			throwInvalidCharacterError('The target is not a valid Name');
+		}
+
+		// 2.2. If data contains the string "?>", then throw an InvalidCharacterError.
+		if (data.indexOf('?>') >= 0) {
+			throwInvalidCharacterError('Data must not contain the string "?>"');
+		}
+
+		// 2.3. Set pi’s target to target.
+		this.target = target;
+
+		// 2.4. Set pi’s data to data.
+		// (already handled by the base class constructor)
+
+		// 2.5. Update attributes from data given pi.
+		// (processing instruction attributes not implemented)
 	}
 
 	/**

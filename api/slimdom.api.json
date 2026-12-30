@@ -11149,7 +11149,7 @@
               "excerptTokens": [
                 {
                   "kind": "Content",
-                  "text": "target: "
+                  "text": "readonly target: "
                 },
                 {
                   "kind": "Content",
@@ -11160,7 +11160,7 @@
                   "text": ";"
                 }
               ],
-              "isReadonly": false,
+              "isReadonly": true,
               "isOptional": false,
               "releaseTag": "Public",
               "name": "target",
