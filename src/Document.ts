@@ -58,7 +58,7 @@ export interface ImportNodeOptions {
 }
 
 /**
- * 3.5. Interface Document
+ * 4.5. Interface Document
  *
  * @public
  */

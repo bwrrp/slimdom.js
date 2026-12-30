@@ -22,7 +22,7 @@ import {
 } from './util/mutationAlgorithms';
 
 /**
- * 3.10. Interface CharacterData
+ * 4.10. Interface CharacterData
  *
  * @public
  */

@@ -28,7 +28,7 @@ import Node from '../Node';
 import Range from '../Range';
 import Text from '../Text';
 
-// 3.2.3. Mutation algorithms
+// 4.2.3. Mutation algorithms
 
 /**
  * To ensure pre-insert validity given node (a node), parent (a node), child (null or a node), and
@@ -745,7 +745,7 @@ export function removeNode(node: Node, suppressObservers: boolean = false): void
 }
 
 /**
- * 3.5. Interface Document
+ * 4.5. Interface Document
  *
  * To adopt node (a node) into document (a document):
  *

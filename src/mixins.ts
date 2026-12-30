@@ -7,14 +7,14 @@ import Node from './Node';
 import { NodeType, isNodeOfType, isElement } from './util/NodeType';
 
 /**
- * 3.2.4. Mixin NonElementParentNode
+ * 4.2.4. Mixin NonElementParentNode
  */
 export interface NonElementParentNode {}
 // Document implements NonElementParentNode;
 // DocumentFragment implements NonElementParentNode;
 
 /**
- * 3.2.6. Mixin ParentNode
+ * 4.2.6. Mixin ParentNode
  */
 export interface ParentNode {
 	readonly children: Element[];
@@ -69,7 +69,7 @@ export function getChildren(node: ParentNode): Element[] {
 }
 
 /**
- * 3.2.7. Mixin NonDocumentTypeChildNode
+ * 4.2.7. Mixin NonDocumentTypeChildNode
  */
 export interface NonDocumentTypeChildNode {
 	readonly previousElementSibling: Element | null;
@@ -99,7 +99,7 @@ export function getNextElementSibling(node: Node): Element | null {
 }
 
 /**
- * 3.2.8. Mixin ChildNode
+ * 4.2.8. Mixin ChildNode
  */
 export interface ChildNode {
 	before(...nodes: (Node | string)[]): void;

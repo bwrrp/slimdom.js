@@ -6,7 +6,7 @@ import { expectArity, throwInvalidCharacterError } from './util/errorHelpers';
 import { NodeType } from './util/NodeType';
 
 /**
- * 3.13. Interface ProcessingInstruction
+ * 4.13. Interface ProcessingInstruction
  *
  * @public
  */

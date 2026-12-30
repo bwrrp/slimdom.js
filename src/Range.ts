@@ -682,7 +682,7 @@ export default class Range implements NodeRange {
 	/**
 	 * Sets the start boundary point of the range to the position just after the given node.
 	 *
-	 * @param node - The node to set the range's start before
+	 * @param node - The node to set the range's start after
 	 */
 	setStartAfter(node: Node): void {
 		expectArity(arguments, 1);
@@ -693,7 +693,7 @@ export default class Range implements NodeRange {
 
 		// 2. If parent is null, then throw an InvalidNodeTypeError.
 		if (parent === null) {
-			return throwInvalidNodeTypeError('Can not set range before node without a parent');
+			return throwInvalidNodeTypeError('Can not set range after node without a parent');
 		}
 
 		// 3. Set the start of this to boundary point (parent, node’s index plus 1).
@@ -724,7 +724,7 @@ export default class Range implements NodeRange {
 	/**
 	 * Sets the end boundary point of the range to the position just after the given node.
 	 *
-	 * @param node - The node to set the range's end before
+	 * @param node - The node to set the range's end after
 	 */
 	setEndAfter(node: Node): void {
 		expectArity(arguments, 1);
@@ -735,7 +735,7 @@ export default class Range implements NodeRange {
 
 		// 2. If parent is null, then throw an InvalidNodeTypeError.
 		if (parent === null) {
-			return throwInvalidNodeTypeError('Can not set range before node without a parent');
+			return throwInvalidNodeTypeError('Can not set range after node without a parent');
 		}
 
 		// 3. Set the end of this to boundary point (parent, node’s index plus 1).
@@ -1305,12 +1305,13 @@ const POSITION_EQUAL = 0;
 const POSITION_AFTER = 1;
 
 /**
- * If the two nodes of boundary points (node A, offset A) and (node B, offset B) have the same root,
- * the position of the first relative to the second is either before, equal, or after.
+ * The position of a boundary point (nodeA, offsetA) relative to a boundary point (nodeB, offsetB)
+ * is before, equal, or after, as returned by these steps:
  *
- * Note: for efficiency reasons, this implementation deviates from the algorithm given in 4.2.
+ * Note: for efficiency reasons, this implementation deviates from the algorithm given in 5.2.
  *
- * This implementation assumes it is called on nodes under the same root.
+ * This implementation assumes it is called on nodes under the same root (step 1 of the spec
+ * asserts that nodeA and nodeB have the same root).
  *
  * @param nodeA   - First boundary point's node
  * @param offsetA - First boundary point's offset
@@ -1353,7 +1354,7 @@ function compareBoundaryPointPositions(
 }
 
 /**
- * The root of a range is the root of its start node.
+ * The root of a live range is the root of its start node.
  *
  * @param range - The range to get the root of
  *

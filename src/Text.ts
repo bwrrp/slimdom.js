@@ -9,7 +9,7 @@ import { getNodeIndex } from './util/treeHelpers';
 import { asUnsignedLong } from './util/typeHelpers';
 
 /**
- * 3.11. Interface Text
+ * 4.11. Interface Text
  *
  * @public
  */
