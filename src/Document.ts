@@ -1,4 +1,10 @@
-import { NonElementParentNode, ParentNode, getChildren, moveBefore } from './mixins';
+import {
+	NonElementParentNode,
+	ParentNode,
+	asNodesOrStrings,
+	getChildren,
+	moveBefore,
+} from './mixins';
 import Attr from './Attr';
 import CDATASection from './CDATASection';
 import Comment from './Comment';
@@ -131,15 +137,15 @@ export default class Document extends Node implements NonElementParentNode, Pare
 	public childElementCount: number = 0;
 
 	public prepend(...nodes: (Node | string)[]): void {
-		prependNodes(this, nodes);
+		prependNodes(this, asNodesOrStrings(nodes));
 	}
 
 	public append(...nodes: (Node | string)[]): void {
-		appendNodes(this, nodes);
+		appendNodes(this, asNodesOrStrings(nodes));
 	}
 
 	public replaceChildren(...nodes: (Node | string)[]): void {
-		replaceChildren(this, nodes);
+		replaceChildren(this, asNodesOrStrings(nodes));
 	}
 
 	public moveBefore(node: Node, child: Node | null): void {

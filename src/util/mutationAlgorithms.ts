@@ -871,13 +871,10 @@ export function stringReplaceAll(parent: Node, newValue: string): void {
 function convertNodesIntoNode(nodes: (Node | string)[], document: Document): Node {
 	// 1. Replace each string in nodes with the result of creating a text node given document and
 	// the string.
-	const actualNodes: Node[] = nodes.map((nodeOrString) => {
-		// IDL actually coerces every non-node (e.g., null) into a string here
-		if (nodeOrString instanceof Node) {
-			return nodeOrString;
-		}
-		return createTextNode(document, String(nodeOrString));
-	});
+	// (the methods calling this have already converted any value that is not a node to a string)
+	const actualNodes: Node[] = nodes.map((nodeOrString) =>
+		typeof nodeOrString === 'string' ? createTextNode(document, nodeOrString) : nodeOrString
+	);
 
 	// 2. If nodes's size is 1, then return nodes[0].
 	if (actualNodes.length === 1) {

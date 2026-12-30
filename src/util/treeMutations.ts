@@ -1,4 +1,3 @@
-import { asParentNode } from '../mixins';
 import CharacterData from '../CharacterData';
 import Document from '../Document';
 import DocumentFragment from '../DocumentFragment';
@@ -119,18 +118,15 @@ export function removeFromChildren(node: Node, parent: Node) {
 
 	// ParentNode
 	if (nodeIsElement) {
-		const parentNode = asParentNode(parent);
 		// Functions calling this will ensure parent is always a ParentNode
-		/* istanbul ignore else */
-		if (parentNode) {
-			if (parentNode.firstElementChild === node) {
-				parentNode.firstElementChild = nextElementSibling;
-			}
-			if (parentNode.lastElementChild === node) {
-				parentNode.lastElementChild = previousElementSibling;
-			}
-			parentNode.childElementCount -= 1;
+		const parentNode = parent as Element | Document | DocumentFragment;
+		if (parentNode.firstElementChild === node) {
+			parentNode.firstElementChild = nextElementSibling;
 		}
+		if (parentNode.lastElementChild === node) {
+			parentNode.lastElementChild = previousElementSibling;
+		}
+		parentNode.childElementCount -= 1;
 	}
 
 	// Document

@@ -1,4 +1,4 @@
-import { ChildNode } from './mixins';
+import { ChildNode, asNodesOrStrings } from './mixins';
 import Document from './Document';
 import Node from './Node';
 import { getContext } from './context/Context';
@@ -69,15 +69,15 @@ export default class DocumentType extends Node implements ChildNode {
 	// ChildNode
 
 	public before(...nodes: (Node | string)[]): void {
-		insertNodesBefore(this, nodes);
+		insertNodesBefore(this, asNodesOrStrings(nodes));
 	}
 
 	public after(...nodes: (Node | string)[]): void {
-		insertNodesAfter(this, nodes);
+		insertNodesAfter(this, asNodesOrStrings(nodes));
 	}
 
 	public replaceWith(...nodes: (Node | string)[]): void {
-		replaceWithNodes(this, nodes);
+		replaceWithNodes(this, asNodesOrStrings(nodes));
 	}
 
 	public remove(): void {
