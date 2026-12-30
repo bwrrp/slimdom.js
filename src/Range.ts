@@ -804,16 +804,16 @@ export default class Range implements NodeRange {
 	}
 
 	// Comparison types are exposed as properties of the constructor
-	static START_TO_START = 0;
-	static START_TO_END = 1;
-	static END_TO_END = 2;
-	static END_TO_START = 3;
+	static readonly START_TO_START: number = 0;
+	static readonly START_TO_END: number = 1;
+	static readonly END_TO_END: number = 2;
+	static readonly END_TO_START: number = 3;
 
 	// Comparison types also exist as instance properties, assigned to the prototype below
-	public START_TO_START!: number;
-	public START_TO_END!: number;
-	public END_TO_END!: number;
-	public END_TO_START!: number;
+	public readonly START_TO_START!: number;
+	public readonly START_TO_END!: number;
+	public readonly END_TO_END!: number;
+	public readonly END_TO_START!: number;
 
 	compareBoundaryPoints(how: number, sourceRange: Range): number {
 		expectArity(arguments, 2);
@@ -1293,10 +1293,12 @@ export default class Range implements NodeRange {
 	}
 }
 
-Range.prototype.START_TO_START = Range.START_TO_START;
-Range.prototype.START_TO_END = Range.START_TO_END;
-Range.prototype.END_TO_END = Range.END_TO_END;
-Range.prototype.END_TO_START = Range.END_TO_START;
+// The constants are readonly in the typings, so assign them through a mutable view
+const rangePrototype = Range.prototype as { -readonly [K in keyof Range]: Range[K] };
+rangePrototype.START_TO_START = Range.START_TO_START;
+rangePrototype.START_TO_END = Range.START_TO_END;
+rangePrototype.END_TO_END = Range.END_TO_END;
+rangePrototype.END_TO_START = Range.END_TO_START;
 
 const POSITION_BEFORE = -1;
 const POSITION_EQUAL = 0;
