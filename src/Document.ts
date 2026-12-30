@@ -1,4 +1,4 @@
-import { NonElementParentNode, ParentNode, getChildren } from './mixins';
+import { NonElementParentNode, ParentNode, getChildren, moveBefore } from './mixins';
 import Attr from './Attr';
 import CDATASection from './CDATASection';
 import Comment from './Comment';
@@ -26,13 +26,7 @@ import {
 	throwInvalidCharacterError,
 	throwNotSupportedError,
 } from './util/errorHelpers';
-import {
-	adoptNode,
-	appendNodes,
-	moveNode,
-	prependNodes,
-	replaceChildren,
-} from './util/mutationAlgorithms';
+import { adoptNode, appendNodes, prependNodes, replaceChildren } from './util/mutationAlgorithms';
 import { NodeType, isNodeOfType } from './util/NodeType';
 import {
 	isValidAttributeLocalName,
@@ -153,16 +147,7 @@ export default class Document extends Node implements NonElementParentNode, Pare
 		node = asObject(node, Node);
 		child = asNullableObject(child, Node);
 
-		// 1. Let referenceChild be child.
-		let referenceChild = child;
-
-		// 2. If referenceChild is node, then set referenceChild to node’s next sibling.
-		if (referenceChild === node) {
-			referenceChild = node.nextSibling;
-		}
-
-		// 3. Move node into this before referenceChild.
-		moveNode(node, this, referenceChild);
+		moveBefore(this, node, child);
 	}
 
 	// Document

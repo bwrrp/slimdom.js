@@ -5,6 +5,7 @@ import Element from './Element';
 import Node from './Node';
 
 import { NodeType, isNodeOfType, isElement } from './util/NodeType';
+import { moveNode } from './util/mutationAlgorithms';
 
 /**
  * 4.2.4. Mixin NonElementParentNode
@@ -66,6 +67,26 @@ export function getChildren(node: ParentNode): Element[] {
 		elements.push(child);
 	}
 	return elements;
+}
+
+/**
+ * The moveBefore(node, child) method steps are:
+ *
+ * @param thisObject - The node on which the method is called
+ * @param node       - The node to move
+ * @param child      - The child before which to move node, or null to move it to the end
+ */
+export function moveBefore(thisObject: Node & ParentNode, node: Node, child: Node | null): void {
+	// 1. Let referenceChild be child.
+	let referenceChild = child;
+
+	// 2. If referenceChild is node, then set referenceChild to node’s next sibling.
+	if (referenceChild === node) {
+		referenceChild = node.nextSibling;
+	}
+
+	// 3. Move node into this before referenceChild.
+	moveNode(node, thisObject, referenceChild);
 }
 
 /**
